@@ -16,7 +16,7 @@ from csi_common import CSIParser
 
 ap = argparse.ArgumentParser()
 ap.add_argument("-p", "--port", required=True)
-ap.add_argument("-b", "--baud", type=int, default=2000000)
+ap.add_argument("-b", "--baud", type=int, default=1500000)
 ap.add_argument("-n", "--name", required=True, help="情境名稱，會變成檔名")
 ap.add_argument("-t", "--seconds", type=float, default=60)
 ap.add_argument("--delay", type=float, default=5, help="開始前倒數秒數")

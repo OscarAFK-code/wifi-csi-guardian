@@ -32,7 +32,7 @@ Claude Code 每次開啟這個專案都會先讀這份檔案。原始完整計�
 ## 硬體（已確認）
 - 兩片 **ESP32-S3（模組 S3-N16R8，16 MB Flash / 8 MB PSRAM）**，同款。
   - **A = 發射端**（MAC `d8:85:ac:d4:e9:28`），燒 `csi_send`，接行動電源或插座充電頭
-  - **B = 接收端**（MAC `d8:85:ac:d3:cb:c8`），燒 `csi_recv`，接 Mac
+  - **B = 接收端**（MAC `d8:85:ac:d3:cb:c8`），燒 **`firmware/csi_recv_custom`**（2026/11/28 起；原本是官方 `csi_recv`），接 Mac
   - 兩片都用 `idf.py set-target esp32s3`
 - 序列埠：**`/dev/cu.usbserial-A5069RR4`**（兩片的名稱一樣，因為一次只接一片到 Mac）。一律插 **UART 孔**（會出現 `usbserial-…`）；另一個孔是晶片原生 USB（`usbmodem…`），不要用。
 - 天線：PCB 天線在模組下方的黑色凸出區（另有 IPEX 接頭，未接外接天線；目前走 PCB 天線，RSSI 正常）。擺放：直立、天線朝上、模組正面相對、天線 30 cm 內避開金屬。
@@ -40,37 +40,46 @@ Claude Code 每次開啟這個專案都會先讀這份檔案。原始完整計�
 - 行動電源可能因為電流太小而自動斷電：每秒筆數突然變 0 時先檢查電源。
 
 ## CSI 資料格式（ESP32-S3 實測）
-- 每行：`CSI_DATA,<24 個欄位>,"[...]"`；表頭：
-  `type,id,mac,rssi,rate,sig_mode,mcs,bandwidth,smoothing,not_sounding,aggregation,stbc,fec_coding,sgi,noise_floor,ampdu_cnt,channel,secondary_channel,local_timestamp,ant,sig_len,rx_format,len,first_word,data`
-- 頻道 11、HT40（secondary below）、ESP-NOW、發射端 MAC `1a:00:00:00:00:00`。
-- 陣列長度 **384** = LLTF（前 128 個數字，幾乎全是 0/±1，沒用）+ **HT-LTF（第 128～383 個數字 → 128 個子載波，有效約 110 個）**。每兩個數字：先虛部、再實部。`tools/csi_common.py` 會自動選 HT-LTF。
-- 每行 CSI 前面有一行 `I (...) csi_recv: compensate_gain x, agc_gain y, fft_gain z`，parser 會抓下來，logger 會存進 CSV。
+- 頻道 11、HT40（secondary below）、ESP-NOW 廣播、發射端 MAC `1a:00:00:00:00:00`。`id` 欄位 = **A 的封包流水號**（跳號 = 遺失）。
+- **csi_recv_custom（現在用的）**：**1500000 baud**。每行 `CSI_DATA,<26 個欄位>,"[...]"`，表頭：
+  `type,id,mac,rssi,rate,sig_mode,mcs,bandwidth,smoothing,not_sounding,aggregation,stbc,fec_coding,sgi,noise_floor,ampdu_cnt,channel,secondary_channel,local_timestamp,ant,sig_len,rx_format,agc_gain,fft_gain,len,first_word,data`
+  - 陣列長度 **256 = 只有 HT-LTF**（128 個子載波，有效約 110 個），**原始 int8**。每兩個數字：先虛部、再實部。
+  - 開機後前 100 筆（約 1 秒）用來算增益基準然後**鎖定**，這段不輸出，會印 `gain locked: agc_gain X, fft_gain Y`。**開機那 1 秒浴室要沒人、不要碰板子**；每次開機的基準可能不同，每個 session 都要記下這行。
+  - 不再每筆印 gain 行，gain 改在行內。每筆約 900 B，序列埠可容納約 167 筆/秒。
+- 官方 csi_recv（舊資料）：921600 baud，24 個欄位（沒有 agc_gain/fft_gain），陣列 384 = LLTF 128 + HT-LTF 256，數值乘過 `compensate_gain`，每行前面另有一行 `compensate_gain x, agc_gain y, fft_gain z`。
+- `tools/csi_common.py` 依欄位數自動判斷是哪一版，並自動選 HT-LTF。**兩版的資料不能混用**。
 
-## 已知問題（收訓練資料前要修）
-1. **封包率只有約 60～79 筆/秒**（目標 90～100）：921600 baud 約 92 KB/s，**已實測確認用滿**（2026/11/28：A 實際發送 91 筆/秒，B 只印出 69 筆，遺失 24%）。每筆約 1340 B（CSI 行約 1256 B + gain 行 84 B），長度隨 compensate_gain 變動，所以封包率也會跟著浮動。修法：baud 提高到 2000000（USB 轉序列晶片看起來是 FTDI），並少印沒用的資料（LLTF 段、每筆的 gain log）。
-2. **AGC 增益沒鎖定、而且輸出前已乘上補償值**：`csi_recv/main/app_main.c` 中 `CONFIG_GAIN_CONTROL=1`、`CONFIG_FORCE_GAIN=0`，而且 printf 輸出的是 `(int16_t)(compensate_gain * buf[i])`（compensate_gain ≈ 0.17），解析度損失約 80%。修法：`CONFIG_FORCE_GAIN=1` 鎖定增益，移除 `compensate_gain *`，輸出原始 int8。
-3. 修改韌體時，**先把 `csi_recv` 複製成 `firmware/csi_recv_custom/` 再改**，並納入 git（`firmware/esp-csi/` 是官方原始碼，不進 git）。改了韌體就要重新驗證封包率，**之前收的資料可能不能和之後的混用**，要在 progress.md 註明。
+## 韌體狀態與已知問題
+1. ✅ **封包率**（2026/11/28 修好）：官方版 921600 baud 被塞滿，B 收到 69 筆/秒、遺失 24% → csi_recv_custom @ 1.5 Mbaud：**88.6 筆/秒、遺失 2.6%**，序列埠只用到 53%。
+2. ✅ **增益鎖定、原始值**（2026/11/28 修好）：`CONFIG_FORCE_GAIN=1`、不乘 `compensate_gain`、只輸出 HT-LTF。改版前 AGC 30～45、FFT -25～+20 會跳 → 改版後固定。
+3. ⚠️ **不要用 2000000 baud**：esptool 在 2M 讀 flash 正常，但 ESP-IDF 的輸出（連 bootloader）有 34～42% 亂碼，原因未明；3M 連 esptool 都失敗。FT232R 能穩定用的速度：921600、1500000。
+4. 待改善（不急）：剩下 2.6% 遺失，推測是 ESP-NOW 廣播沒有重傳造成的空中遺失（未驗證）；A 實際只送 91 筆/秒（`csi_send` 用 `usleep(10 ms)`），要到 100 筆要改 A 的韌體。
+- 改韌體的規則：在 `firmware/csi_recv_custom/` 上改並 commit（`firmware/esp-csi/` 是官方原始碼，不進 git）。改了韌體就要用 `tools/rate_diag.py` 重新驗證封包率、亂碼、增益，**之前收的資料可能不能和之後的混用**，要在 progress.md 註明。燒錄：`cd firmware/csi_recv_custom && idf.py -p /dev/cu.usbserial-A5069RR4 flash`。
 
 ## 工具程式（tools/）
 | 檔案 | 用途 | 互動？ |
 |---|---|---|
 | `csi_common.py` | 解析、振幅、保護頻帶 mask、動作指數；沒抓到表頭時自動套用上面的 S3 表頭 | — |
-| `csi_rate.py` | 每秒筆數、RSSI、AGC | 持續輸出，Ctrl+C 結束 |
+| `csi_rate.py` | 每秒筆數、遺失率、RSSI、AGC/FFT | 持續輸出，Ctrl+C 結束（Claude 可用 `perl -e 'alarm 8; exec @ARGV' python -u ...` 跑幾秒） |
+| `rate_diag.py` | 韌體驗證：A 發送率、B 遺失率、序列埠用量、亂碼、增益是否固定；`-t 秒數`、`--save` 存原始位元組、`--load` 重新分析 | — |
 | `csi_live.py` | 即時熱圖 + 動作指數（matplotlib 視窗） | **GUI，請使用者自己在終端機執行** |
 | `csi_logger.py` | 錄一段存 CSV：`-n 名稱 -t 秒數 --note` | 有倒數 |
 | `bath_session.py` | 浴室可行性測試 b01～b10，Mac `say` 語音提示；`--only b07`、`--prep 20`、`--seconds` | **需要按 Enter，請使用者自己執行** |
 | `analyze.py` | 封包率、掉包率、動作指數統計 + 每檔一張 png | — |
 
-- CSV 欄位：`t_host,local_ts,rssi,agc_gain,fft_gain,comp_gain,raw`，第一行是 `# name=... note=...`。資料存 `data/raw/<YYYYMMDD>/`。
+- 所有讀序列埠的工具預設 **1500000 baud**（配合 csi_recv_custom）；讀官方韌體要加 `-b 921600`。
+- CSV 欄位：`t_host,local_ts,rssi,agc_gain,fft_gain,comp_gain,raw`，第一行是 `# name=... note=...`。csi_recv_custom 的 `comp_gain` 是空的（None）。資料存 `data/raw/<YYYYMMDD>/`。
 - 需要使用者按鍵、會開視窗、或要使用者在浴室做動作的程式，**不要自己執行**，請使用者在自己的終端機跑，再把輸出貼回來。
 
 ## 目前進度（2026/11/28）
 - ✅ 階段 0：環境、燒錄、CSI 正常輸出
 - ✅ 階段 1：書桌測試，揮手時熱圖有明顯變化
-- ⏳ **浴室可行性測試（Go / No-Go）**：組員要先確認浴室行不行，再決定要不要繼續這個主題。用 `bath_session.py` 錄 b01～b10，再用 `analyze.py` 判斷：
+- ✅ 韌體修改（csi_recv_custom，2026/11/28）：88.6 筆/秒、遺失 2.6%、增益鎖定、0 亂碼（詳見 progress.md）
+- ⏳ **浴室可行性測試（Go / No-Go）**，用 csi_recv_custom 錄：組員要先確認浴室行不行，再決定要不要繼續這個主題。用 `bath_session.py` 錄 b01～b10，再用 `analyze.py` 判斷：
   - Go 條件：走動 vs 沒人的動作指數 ≥ 2 倍（b02 vs b01）；淋浴區也偵測得到（b03 vs b01）；重錄結果接近（b10 vs b02、b09 vs b01）；b07 的圖看得出「尖峰 → 低平」
   - 只有淋浴區失敗 → 不換主題，限縮在乾區或調整擺位
-- 之後：修韌體（上面的已知問題）→ 正式收訓練資料 → 前處理 → 訓練 → 即時系統 → 儀表板 / LLM 報告
+- 之後：正式收訓練資料 → 前處理 → 訓練 → 即時系統 → 儀表板 / LLM 報告
+- 紀錄原則（使用者要求，比賽報告要用）：每次修改都要記下「改了什麼、為什麼、修改前後的實測數據、走過的錯路與更正」，寫進 progress.md，並用 git commit 保留每一步；原始量測檔存在 `data/raw/<日期>/`。
 
 ## 浴室擺位
 - 浴室全乾、不開水。中間有壓克力乾濕分離門；左邊淋浴區，右邊馬桶與洗手台，門在右側。

@@ -62,7 +62,9 @@
  *   2. 輸出原始 int8，不再乘 compensate_gain
  *   3. 只輸出 HT-LTF 段（buf[128..383]，128 子載波 × 虛/實），不輸出 LLTF 段
  *   4. 不再每筆印 gain log，agc_gain / fft_gain 改放在 CSI_DATA 行裡（在 len 前面）
- *   5. baud 921600 → 2000000（見 sdkconfig.defaults）
+ *   5. baud 921600 → 1500000（見 sdkconfig.defaults）
+ *      先試過 2000000：esptool 讀 flash 正常，但本韌體的輸出有 34～42% 亂碼（連 bootloader 都是），
+ *      1500000（FT232R 的整數除頻 3 MHz ÷ 2）實測 0 亂碼，頻寬也夠（約 167 筆/秒 > A 的 91 筆/秒）
  * 只支援 ESP32-S3（其他晶片的 CSI 格式不同，沒有測試過）。
  */
 #if !CONFIG_IDF_TARGET_ESP32S3

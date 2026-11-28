@@ -3,7 +3,7 @@ rate_diag.py — 封包率診斷：A 送了幾筆、B 收到幾筆、序列埠�
 原理：CSI_DATA 的 id 欄位是 A（發射端）的封包流水號，local_timestamp 是 B 的微秒時鐘。
       流水號跳號 = B 漏收；比較序列埠位元組/秒和 baud 上限，就知道瓶頸是不是序列埠。
 用法：
-  python tools/rate_diag.py -p /dev/cu.usbserial-A5069RR4                 # csi_recv_custom（2000000 baud）
+  python tools/rate_diag.py -p /dev/cu.usbserial-A5069RR4                 # csi_recv_custom（1500000 baud）
   python tools/rate_diag.py -p /dev/cu.usbserial-A5069RR4 -b 921600       # 官方 csi_recv
   python tools/rate_diag.py -p ... -t 30 --save data/raw/20261128/diag.bin  # 錄 30 秒並存原始位元組
 """
@@ -18,7 +18,7 @@ from csi_common import CSIParser
 
 ap = argparse.ArgumentParser()
 ap.add_argument("-p", "--port", default="/dev/cu.usbserial-A5069RR4")
-ap.add_argument("-b", "--baud", type=int, default=2000000)
+ap.add_argument("-b", "--baud", type=int, default=1500000)
 ap.add_argument("-t", "--seconds", type=float, default=10)
 ap.add_argument("--save", default="", help="把原始位元組存成檔案（之後可重新分析）")
 ap.add_argument("--load", default="", help="改成分析 --save 存下來的檔案，不讀序列埠（要配合錄的時候的 -b）")
@@ -66,6 +66,12 @@ per_rec = (sum(csi_bytes) + sum(gain_bytes)) / max(1, len(csi_bytes))
 print(f"CSI 行 {len(csi_bytes)}（平均 {st.mean(csi_bytes) if csi_bytes else 0:.0f} B）  "
       f"gain 行 {len(gain_bytes)}（平均 {st.mean(gain_bytes) if gain_bytes else 0:.0f} B）  壞行 {bad}  "
       f"→ 每筆約 {per_rec:.0f} B，序列埠最多可送 {limit / max(1, per_rec):.0f} 筆/秒")
+# 亂碼檢查：CSI 輸出全是 ASCII，出現 >127 的位元組代表傳輸有位元錯誤（例如 baud 兩端對不上）
+# 只算完整的行：剛開序列埠時第一段不完整的資料本來就可能有雜訊
+body = sum(len(l) + 1 for l in lines)
+nonascii = sum(1 for l in lines for b in l if b > 127)
+print(f"完整行中的非 ASCII 位元組 {nonascii}（{100 * nonascii / max(1, body):.3f}%）"
+      f"{'  ⚠ 有亂碼，檢查 baud 是否和韌體一致' if nonascii else '  → 沒有亂碼'}")
 
 recs = [r for r in recs if r["id"] is not None and r["local_timestamp"] is not None]
 if len(recs) < 3:

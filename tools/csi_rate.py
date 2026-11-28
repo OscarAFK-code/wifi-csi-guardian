@@ -1,6 +1,6 @@
 """
 csi_rate.py — 確認接收端有沒有正常吐 CSI、每秒幾筆
-用法：python csi_rate.py -p /dev/cu.usbserial-A5069RR4            （csi_recv_custom，2000000 baud）
+用法：python csi_rate.py -p /dev/cu.usbserial-A5069RR4            （csi_recv_custom，1500000 baud）
       python csi_rate.py -p /dev/cu.usbserial-A5069RR4 -b 921600  （官方 csi_recv）
 Ctrl+C 結束
 """
@@ -11,7 +11,7 @@ from csi_common import CSIParser, amplitude
 
 ap = argparse.ArgumentParser()
 ap.add_argument("-p", "--port", required=True)
-ap.add_argument("-b", "--baud", type=int, default=2000000)
+ap.add_argument("-b", "--baud", type=int, default=1500000)
 args = ap.parse_args()
 
 ser = serial.Serial(args.port, args.baud, timeout=1)

@@ -5,7 +5,7 @@
 
 ## 架構
 ```
-ESP32-S3 A (csi_send) ──ESP-NOW 100Hz──> ESP32-S3 B (csi_recv) ──USB──> Mac
+ESP32-S3 A (csi_send) ──ESP-NOW 約 91Hz──> ESP32-S3 B (csi_recv_custom) ──UART 1.5Mbaud──> Mac
                                                         │
               解析 → 前處理 → 1D-CNN 推論 → 狀態機 → 跌倒警報 / 活動紀錄 → LLM 作息報告
 ```
