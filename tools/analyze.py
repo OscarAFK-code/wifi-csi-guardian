@@ -15,7 +15,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from csi_common import amplitude, valid_subcarrier_mask, unwrap_us
+from csi_common import amplitude, valid_subcarrier_mask, unwrap_us, normalize_packets
 
 plt.rcParams["font.sans-serif"] = ["Microsoft JhengHei", "PingFang TC", "Heiti TC",
                                    "Noto Sans CJK TC", "Arial Unicode MS", "DejaVu Sans"]
@@ -31,7 +31,7 @@ files = sorted({p for pat in args.files for p in glob.glob(pat)})
 
 def load(path):
     """讀 csi_logger 的 CSV。依表頭欄位名稱讀取，新舊格式都支援。回傳 t, local_ts, rssi, amp"""
-    t, ts, rssi, amps = [], [], [], []
+    t, ts, rssi, amps, ids = [], [], [], [], []
     cols = None
     with open(path, encoding="utf-8") as f:
         for line in f:
@@ -51,7 +51,8 @@ def load(path):
             ts.append(int(d["local_ts"]) if d["local_ts"] not in ("None", "") else -1)
             rssi.append(int(d["rssi"]) if d["rssi"].lstrip("-").isdigit() else np.nan)
             amps.append(amplitude(raw))
-    return np.array(t), np.array(ts), np.array(rssi, dtype=float), np.array(amps)
+            ids.append(int(d["id"]) if d.get("id", "").isdigit() else -1)  # 新格式才有 id（A 的流水號）
+    return np.array(t), np.array(ts), np.array(rssi, dtype=float), np.array(amps), np.array(ids)
 
 
 def rolling_motion(amp, win):
@@ -64,10 +65,13 @@ def rolling_motion(amp, win):
     return idx, out[idx]
 
 
-print(f"{'情境':<32}{'筆數':>7}{'筆/秒':>8}{'掉包%':>7}{'動作指數中位數':>14}{'95百分位':>10}{'RSSI':>7}")
-print("-" * 90)
+# 動作指數有兩種：
+#   正規化（主要看這個）：每個封包先除以自己的平均振幅（csi_common.normalize_packets），×100 → 單位是「%」
+#   原始：直接用振幅算，會被「整包變 2 倍」的封包干擾，只留著對照
+print(f"{'情境':<26}{'筆數':>6}{'筆/秒':>7}{'掉包%':>6}  {'正規化動作指數':>8}{'(95%)':>7}  {'原始動作指數':>7}{'(95%)':>7}{'RSSI':>6}")
+print("-" * 92)
 for path in files:
-    t, ts, rssi_arr, amp = load(path)
+    t, ts, rssi_arr, amp, ids = load(path)
     if len(t) < args.win + 10:
         print(f"{os.path.basename(path):<32}  資料太少，跳過")
         continue
@@ -77,7 +81,11 @@ for path in files:
     rate = len(t) / dur if dur > 0 else 0
 
     loss = float("nan")
-    if (ts >= 0).all():
+    if (ids >= 0).all() and (np.diff(ids) > 0).all():
+        # 新格式：用 A 的流水號算，最準
+        loss = 100.0 * (1 - len(ids) / (ids[-1] - ids[0] + 1))
+    elif (ts >= 0).all():
+        # 舊格式：用板子時間戳的間隔估計
         us = unwrap_us(ts)
         dt = np.diff(us)
         med = np.median(dt)
@@ -87,25 +95,27 @@ for path in files:
             expected = (us[-1] - us[0]) / med + 1
             loss = min(100.0, max(0.0, 1 - len(us) / expected) * 100)
 
-    idx, mi = rolling_motion(a, args.win)
+    an = normalize_packets(a) * 100            # 相對振幅（%），去掉整包縮放
+    idx, mi_raw = rolling_motion(a, args.win)
+    idx, mi = rolling_motion(an, args.win)
     with open(path, encoding="utf-8") as f:
         first = f.readline()
     rssi = np.nanmedian(rssi_arr) if np.isfinite(rssi_arr).any() else float("nan")
 
     name = os.path.splitext(os.path.basename(path))[0]
-    print(f"{name:<32}{len(t):>7}{rate:>8.1f}{loss:>7.1f}{np.median(mi):>14.2f}"
-          f"{np.percentile(mi, 95):>10.2f}{rssi:>7.0f}")
+    print(f"{name:<26}{len(t):>6}{rate:>7.1f}{loss:>6.1f}  {np.median(mi):>8.2f}{np.percentile(mi, 95):>7.2f}"
+          f"  {np.median(mi_raw):>7.2f}{np.percentile(mi_raw, 95):>7.2f}{rssi:>6.0f}")
 
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(11, 6), sharex=True,
                                    gridspec_kw={"height_ratios": [2, 1]})
     tt = t - t[0]
-    ax1.imshow(a.T, aspect="auto", origin="lower", cmap="viridis",
-               extent=[0, tt[-1], 0, a.shape[1]],
-               vmin=0, vmax=np.percentile(a, 99))
-    ax1.set_ylabel("有效子載波")
+    ax1.imshow(an.T, aspect="auto", origin="lower", cmap="viridis",
+               extent=[0, tt[-1], 0, an.shape[1]],
+               vmin=np.percentile(an, 1), vmax=np.percentile(an, 99))
+    ax1.set_ylabel("有效子載波（正規化振幅）")
     ax1.set_title(f"{name}   {first.strip('# ').strip()}", fontsize=9)
     ax2.plot(tt[idx], mi)
-    ax2.set_ylabel("動作指數")
+    ax2.set_ylabel("正規化動作指數")
     ax2.set_xlabel("秒")
     ax2.grid(alpha=0.3)
     plt.tight_layout()

@@ -44,7 +44,8 @@ Claude Code 每次開啟這個專案都會先讀這份檔案。原始完整計�
 - **csi_recv_custom（現在用的）**：**1500000 baud**。每行 `CSI_DATA,<26 個欄位>,"[...]"`，表頭：
   `type,id,mac,rssi,rate,sig_mode,mcs,bandwidth,smoothing,not_sounding,aggregation,stbc,fec_coding,sgi,noise_floor,ampdu_cnt,channel,secondary_channel,local_timestamp,ant,sig_len,rx_format,agc_gain,fft_gain,len,first_word,data`
   - 陣列長度 **256 = 只有 HT-LTF**（128 個子載波，有效約 110 個），**原始 int8**。每兩個數字：先虛部、再實部。
-  - 開機後前 100 筆（約 1 秒）用來算增益基準然後**鎖定**，這段不輸出，會印 `gain locked: agc_gain X, fft_gain Y`。**開機那 1 秒浴室要沒人、不要碰板子**；每次開機的基準可能不同，每個 session 都要記下這行。
+  - 開機後前 100 筆（約 1 秒）用來算增益基準然後**鎖定**，這段不輸出，會印 `gain locked: agc_gain X, fft_gain Y`。**開機那 1 秒浴室要沒人、不要碰板子**。做法：板子擺好、人都出來、門關好後，在門外 Mac 上跑 `tools/b_reset.py`（用 RTS 遠端重開 B，結果記在 `data/raw/<日期>/gain_lock.log`）。開序列埠、跑工具都**不會**重開 B；拔 USB、按 RST、燒錄、Mac 睡眠斷電才會。
+  - ⚠️ **約 17% 的封包整包振幅剛好 2 倍**，標頭欄位看不出來（原因待查）。分析一律先用 `csi_common.normalize_packets()`（每封包除以自己的平均振幅）；沒人時的動作指數：原始 10.1 → 正規化 2.3%。
   - 不再每筆印 gain 行，gain 改在行內。每筆約 900 B，序列埠可容納約 167 筆/秒。
 - 官方 csi_recv（舊資料）：921600 baud，24 個欄位（沒有 agc_gain/fft_gain），陣列 384 = LLTF 128 + HT-LTF 256，數值乘過 `compensate_gain`，每行前面另有一行 `compensate_gain x, agc_gain y, fft_gain z`。
 - `tools/csi_common.py` 依欄位數自動判斷是哪一版，並自動選 HT-LTF。**兩版的資料不能混用**。
@@ -61,6 +62,7 @@ Claude Code 每次開啟這個專案都會先讀這份檔案。原始完整計�
 |---|---|---|
 | `csi_common.py` | 解析、振幅、保護頻帶 mask、動作指數；沒抓到表頭時自動套用上面的 S3 表頭 | — |
 | `csi_rate.py` | 每秒筆數、遺失率、RSSI、AGC/FFT | 持續輸出，Ctrl+C 結束（Claude 可用 `perl -e 'alarm 8; exec @ARGV' python -u ...` 跑幾秒） |
+| `b_reset.py` | 從 Mac 遠端重開 B、等增益鎖定、記到 gain_lock.log；`--delay 15` 倒數後才重開 | 人要在浴室外（Claude 可以跑） |
 | `rate_diag.py` | 韌體驗證：A 發送率、B 遺失率、序列埠用量、亂碼、增益是否固定；`-t 秒數`、`--save` 存原始位元組、`--load` 重新分析 | — |
 | `csi_live.py` | 即時熱圖 + 動作指數（matplotlib 視窗） | **GUI，請使用者自己在終端機執行** |
 | `csi_logger.py` | 錄一段存 CSV：`-n 名稱 -t 秒數 --note` | 有倒數 |
@@ -68,7 +70,8 @@ Claude Code 每次開啟這個專案都會先讀這份檔案。原始完整計�
 | `analyze.py` | 封包率、掉包率、動作指數統計 + 每檔一張 png | — |
 
 - 所有讀序列埠的工具預設 **1500000 baud**（配合 csi_recv_custom）；讀官方韌體要加 `-b 921600`。
-- CSV 欄位：`t_host,local_ts,rssi,agc_gain,fft_gain,comp_gain,raw`，第一行是 `# name=... note=...`。csi_recv_custom 的 `comp_gain` 是空的（None）。資料存 `data/raw/<YYYYMMDD>/`。
+- CSV 欄位：`t_host,local_ts,id,rssi,agc_gain,fft_gain,comp_gain,raw`（`id` = A 的流水號，2026/11/28 b01 起才有），第一行是 `# name=... note=...`。csi_recv_custom 的 `comp_gain` 是空的（None）。資料存 `data/raw/<YYYYMMDD>/`。
+- `analyze.py` 同時列「正規化動作指數」（主要看這個，單位 %）和「原始動作指數」（對照）；png 畫的是正規化的。
 - 需要使用者按鍵、會開視窗、或要使用者在浴室做動作的程式，**不要自己執行**，請使用者在自己的終端機跑，再把輸出貼回來。
 
 ## 目前進度（2026/11/28）
@@ -76,7 +79,8 @@ Claude Code 每次開啟這個專案都會先讀這份檔案。原始完整計�
 - ✅ 階段 1：書桌測試，揮手時熱圖有明顯變化
 - ✅ 韌體修改（csi_recv_custom，2026/11/28）：88.6 筆/秒、遺失 2.6%、增益鎖定、0 亂碼（詳見 progress.md）
 - ⏳ **浴室可行性測試（Go / No-Go）**，用 csi_recv_custom 錄：組員要先確認浴室行不行，再決定要不要繼續這個主題。用 `bath_session.py` 錄 b01～b10，再用 `analyze.py` 判斷：
-  - Go 條件：走動 vs 沒人的動作指數 ≥ 2 倍（b02 vs b01）；淋浴區也偵測得到（b03 vs b01）；重錄結果接近（b10 vs b02、b09 vs b01）；b07 的圖看得出「尖峰 → 低平」
+  - 進度：✅ b01（沒人）已錄，正規化動作指數 2.34；b02～b10 由使用者用 bath_session.py 錄（`--only b02,...,b10 --prep 20`）
+  - Go 條件（用**正規化**動作指數）：走動 vs 沒人 ≥ 2 倍（b02 vs b01）；淋浴區也偵測得到（b03 vs b01）；重錄結果接近（b10 vs b02、b09 vs b01）；b07 的圖看得出「尖峰 → 低平」
   - 只有淋浴區失敗 → 不換主題，限縮在乾區或調整擺位
 - 之後：正式收訓練資料 → 前處理 → 訓練 → 即時系統 → 儀表板 / LLM 報告
 - 紀錄原則（使用者要求，比賽報告要用）：每次修改都要記下「改了什麼、為什麼、修改前後的實測數據、走過的錯路與更正」，寫進 progress.md，並用 git commit 保留每一步；原始量測檔存在 `data/raw/<日期>/`。
@@ -93,7 +97,7 @@ Claude Code 每次開啟這個專案都會先讀這份檔案。原始完整計�
 - 跌倒只有約 1 秒：切視窗時「包含跌倒瞬間就標跌倒」，不要用多數決把它刷掉。
 - 評估看混淆矩陣與各類別 F1，**跌倒的召回率最重要**；做學習曲線（1 / 2 / 3 個 session 訓練）確認資料量是否足夠。
 - 浴室不開鏡頭，標註用鍵盤或語音時間表；鏡頭骨架（MediaPipe）只在客廳當加分項目。
-- 前處理的濾波在訓練和即時推論必須完全一致（不要訓練用 `filtfilt`、推論用因果濾波）。
+- 前處理的濾波在訓練和即時推論必須完全一致（不要訓練用 `filtfilt`、推論用因果濾波）。每封包正規化（`normalize_packets`）也一樣，兩邊都要做。
 
 ## 安全
 - 模擬跌倒一定要**地板乾燥、鋪軟墊、慢慢倒**；不要在硬磁磚上真的摔。

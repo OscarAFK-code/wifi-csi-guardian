@@ -114,6 +114,18 @@ def valid_subcarrier_mask(amp_matrix: np.ndarray, thresh: float = 1.0) -> np.nda
     return amp_matrix.mean(axis=0) > thresh
 
 
+def normalize_packets(amp_matrix: np.ndarray, mask: np.ndarray = None) -> np.ndarray:
+    """每個封包除以自己的平均振幅（只用有效子載波算平均）→ 相對振幅，每個封包平均 = 1。
+    為什麼要做：csi_recv_custom 鎖定增益後，約 17% 的封包整包振幅剛好變成 2 倍（6 dB），
+    而且標頭欄位完全看不出來（2026/11/28 實測）。這種「整包一起縮放」會讓沒人時的動作指數
+    虛高約 14 倍；正規化後只留下子載波之間的形狀變化（沒人時只剩約 2% 的變動）。
+    ⚠ 訓練和即時推論都必須用這個函式，前處理才會一致。"""
+    a = amp_matrix.astype(np.float32)
+    ref = a[:, mask] if mask is not None else a
+    mean = ref.mean(axis=1, keepdims=True)
+    return a / np.maximum(mean, 1e-6)
+
+
 def motion_index(amp_matrix: np.ndarray) -> float:
     """動作指數：每個子載波振幅的標準差，再對子載波取平均。"""
     if amp_matrix.shape[0] < 2:

@@ -68,11 +68,12 @@ def record(ser, path, name, seconds, prep, cues, note):
     say("開始")
 
     rows, n_ok = [], 0
+    rebooted = False
     t_start = time.time()
     cue_i = 0
     with open(path, "w", encoding="utf-8") as f:
         f.write(f"# name={name} note={note} start={datetime.now().isoformat()}\n")
-        f.write("t_host,local_ts,rssi,agc_gain,fft_gain,comp_gain,raw\n")
+        f.write("t_host,local_ts,id,rssi,agc_gain,fft_gain,comp_gain,raw\n")
         last_print = t_start
         while (el := time.time() - t_start) < seconds:
             if cue_i < len(cues) and el >= cues[cue_i][0]:
@@ -84,9 +85,13 @@ def record(ser, path, name, seconds, prep, cues, note):
             except serial.SerialException:
                 print("\n⚠ 序列埠中斷，已存下目前資料")
                 break
+            if not rebooted and ("gain locked" in line or "ESP-ROM" in line):
+                rebooted = True  # B 重開 → 增益重新校正了，這一項的資料前後不一致
+                print("\n   ⚠ B 重新開機了（增益重新校正）！這一項要重錄，先跑 tools/b_reset.py")
+                say("接收端重新開機了，這一項要重錄")
             info = parser.feed(line)
             if info:
-                rows.append(f"{time.time():.4f},{info['local_timestamp']},{info['rssi']},"
+                rows.append(f"{time.time():.4f},{info['local_timestamp']},{info['id']},{info['rssi']},"
                             f"{info['agc_gain']},{info['fft_gain']},{info['comp_gain']},"
                             f"{' '.join(map(str, info['raw']))}\n")
                 n_ok += 1
@@ -102,6 +107,8 @@ def record(ser, path, name, seconds, prep, cues, note):
     el = time.time() - t_start
     rate = n_ok / max(el, 1e-6)
     print(f"\n   ✓ {path}  共 {n_ok} 筆，{rate:.1f} 筆/秒")
+    if rebooted:
+        print("   ⚠ 這一項錄製中 B 重開過，請用 --only 重錄")
     if rate < 50:
         print("   ⚠ 筆數偏低：檢查發射端的行動電源是否斷電")
     return rate
