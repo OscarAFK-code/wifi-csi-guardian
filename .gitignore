@@ -1,0 +1,29 @@
+# 隔離環境（3.5 GB，用 setup_isolated.sh 重建）
+.env/
+
+# 官方 esp-csi 原始碼（setup_isolated.sh 會 clone）；自己改的韌體放 firmware/csi_recv_custom/
+firmware/esp-csi/
+build/
+managed_components/
+sdkconfig.old
+
+# 原始資料太大，另外備份
+data/raw/
+data/processed/
+*.npz
+*.parquet
+
+# 模型權重
+models/*.pt
+models/*.pth
+
+# Python / macOS
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+
+# 機密
+.env.local
+*.secret
+secrets.*
