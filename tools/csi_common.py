@@ -9,13 +9,19 @@ import numpy as np
 
 import re
 
-N_LLTF_VALUES = 128  # LLTF 段：64 個子載波 × (虛, 實)
-# ESP32-S3 + HT40 實測：陣列 384 = LLTF(128) + HT-LTF(256)。
-# LLTF 那段幾乎全是 0/±1（沒用），有用的是 HT-LTF 的 128 個子載波。
-# 沒抓到表頭時的備用欄位（使用者 ESP32-S3 + esp-csi csi_recv 實測的表頭）
+N_LLTF_VALUES = 128   # LLTF 段：64 個子載波 × (虛, 實)
+N_HTLTF_VALUES = 256  # HT-LTF 段：128 個子載波 × (虛, 實)
+# ESP32-S3 + HT40 實測：
+#   官方 csi_recv     → 陣列 384 = LLTF(128) + HT-LTF(256)，數值已乘 compensate_gain
+#   csi_recv_custom   → 陣列 256 = 只有 HT-LTF，原始 int8，增益已鎖定
+# LLTF 那段幾乎沒用，有用的是 HT-LTF 的 128 個子載波。
+# 沒抓到表頭時的備用欄位（依欄位數自動判斷是哪一版韌體）
 DEFAULT_HEADER = ("type,id,mac,rssi,rate,sig_mode,mcs,bandwidth,smoothing,not_sounding,"
                   "aggregation,stbc,fec_coding,sgi,noise_floor,ampdu_cnt,channel,"
                   "secondary_channel,local_timestamp,ant,sig_len,rx_format,len,first_word,data").split(",")
+# csi_recv_custom：在 len 前面多了 agc_gain、fft_gain，不再每筆另外印 gain 行
+DEFAULT_HEADER_CUSTOM = DEFAULT_HEADER[:22] + ["agc_gain", "fft_gain"] + DEFAULT_HEADER[22:]
+_HEADERS_BY_FIELDS = {len(h) - 1: h for h in (DEFAULT_HEADER, DEFAULT_HEADER_CUSTOM)}
 _GAIN_RE = re.compile(r"compensate_gain ([\d.]+), agc_gain (-?\d+), fft_gain (-?\d+)")
 
 
@@ -51,8 +57,9 @@ class CSIParser:
         info = {"raw": raw, "comp_gain": self.gain[0], "agc_gain": self.gain[1],
                 "fft_gain": self.gain[2]}
         hdr = self.header
-        if hdr is None and len(head) == len(DEFAULT_HEADER) - 1:
-            hdr = DEFAULT_HEADER  # 欄位數吻合就用備用表頭，不必每次按 RST
+        if hdr is None or len(hdr) - 1 != len(head):
+            # 沒抓到表頭（或表頭和這行對不上，例如中途換了韌體）→ 依欄位數用備用表頭，不必每次按 RST
+            hdr = _HEADERS_BY_FIELDS.get(len(head))
         if hdr:
             # 表頭第一欄是 type，對應資料行的 "CSI_DATA"
             for name, val in zip(hdr, head):
@@ -61,9 +68,11 @@ class CSIParser:
             # 沒抓到表頭：各晶片前四欄都是 type,id,mac,rssi，至少 RSSI 拿得到
             if len(head) > 3:
                 info["rssi"] = head[3]
-        info["rssi"] = _to_int(info.get("rssi"))
-        info["local_timestamp"] = _to_int(info.get("local_timestamp"))
-        info["len"] = _to_int(info.get("len"))
+        for k in ("id", "rssi", "local_timestamp", "len"):
+            info[k] = _to_int(info.get(k))
+        for k in ("agc_gain", "fft_gain"):  # csi_recv_custom 把 gain 放在行內（字串）
+            if isinstance(info[k], str):
+                info[k] = _to_int(info[k])
         return info
 
 
@@ -75,12 +84,22 @@ def _to_int(v):
 
 
 def csi_segment(raw: np.ndarray, segment: str = "auto") -> np.ndarray:
-    """選出要用的 CSI 段。
-    auto：陣列 >= 384（HT40）用 HT-LTF（第 128～383 個數字，128 個子載波）；否則用 LLTF（前 128 個）。
-    也可以指定 "lltf" 或 "htltf"。"""
-    if segment == "lltf" or (segment == "auto" and raw.size < 384):
-        return raw[:N_LLTF_VALUES]
-    return raw[N_LLTF_VALUES:N_LLTF_VALUES + 256]
+    """選出要用的 CSI 段。依陣列長度判斷：
+      384（官方 csi_recv）    → LLTF = 前 128 個，HT-LTF = 第 128～383 個
+      256（csi_recv_custom）  → 整段都是 HT-LTF（本專案只用 HT40，所以 256 不會是 HT20 的 LLTF+HT-LTF）
+      其他（例如 128）        → 只有 LLTF
+    auto：有 HT-LTF 就用 HT-LTF，否則用 LLTF。也可以指定 "lltf" 或 "htltf"。"""
+    n = raw.size
+    if n >= N_LLTF_VALUES + N_HTLTF_VALUES:
+        lltf, htltf = raw[:N_LLTF_VALUES], raw[N_LLTF_VALUES:N_LLTF_VALUES + N_HTLTF_VALUES]
+    elif n == N_HTLTF_VALUES:
+        lltf, htltf = None, raw
+    else:
+        lltf, htltf = raw[:N_LLTF_VALUES], None
+    seg = {"lltf": lltf, "htltf": htltf}.get(segment, htltf if htltf is not None else lltf)
+    if seg is None:
+        raise ValueError(f"長度 {n} 的陣列沒有 {segment} 段")
+    return seg
 
 
 def amplitude(raw: np.ndarray, segment: str = "auto") -> np.ndarray:

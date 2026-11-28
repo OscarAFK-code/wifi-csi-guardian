@@ -110,7 +110,7 @@ def record(ser, path, name, seconds, prep, cues, note):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("-p", "--port", required=True)
-    ap.add_argument("-b", "--baud", type=int, default=921600)
+    ap.add_argument("-b", "--baud", type=int, default=2000000)
     ap.add_argument("--prep", type=int, default=8, help="每項開始前的準備秒數（一個人錄建議 20）")
     ap.add_argument("--only", default="", help="只錄這些項目，例如 b07,b08")
     ap.add_argument("--note", default="", help="寫進每個檔案的備註（擺位等）")

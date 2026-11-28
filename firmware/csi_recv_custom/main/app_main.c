@@ -39,7 +39,8 @@
 
 #define CONFIG_ESP_NOW_PHYMODE           WIFI_PHY_MODE_HT40
 #define CONFIG_ESP_NOW_RATE             WIFI_PHY_RATE_MCS0_LGI
-#define CONFIG_FORCE_GAIN                   0
+/* [custom] 0 → 1：開機後用前 100 筆算出增益基準，之後鎖定，避免 AGC 跳動讓振幅忽大忽小 */
+#define CONFIG_FORCE_GAIN                   1
 
 #if CONFIG_IDF_TARGET_ESP32C5 || CONFIG_IDF_TARGET_ESP32C61
 #define CSI_FORCE_LLTF                      0
@@ -52,6 +53,25 @@
 #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(6, 0, 0)
 #define ESP_IF_WIFI_STA ESP_MAC_WIFI_STA
 #endif
+
+/* ===== csi_recv_custom（wifi-csi-guardian 專案修改版）=====
+ * 官方 csi_recv 的問題：921600 baud 被塞滿（每筆約 1340 B，A 送 91 筆/秒、B 只印得出 69 筆），
+ * 而且輸出值先乘上 compensate_gain，解析度和每行長度都會跟著增益變動。
+ * 修改內容：
+ *   1. 鎖定增益（CONFIG_FORCE_GAIN=1），鎖定前的 100 筆校正封包不輸出
+ *   2. 輸出原始 int8，不再乘 compensate_gain
+ *   3. 只輸出 HT-LTF 段（buf[128..383]，128 子載波 × 虛/實），不輸出 LLTF 段
+ *   4. 不再每筆印 gain log，agc_gain / fft_gain 改放在 CSI_DATA 行裡（在 len 前面）
+ *   5. baud 921600 → 2000000（見 sdkconfig.defaults）
+ * 只支援 ESP32-S3（其他晶片的 CSI 格式不同，沒有測試過）。
+ */
+#if !CONFIG_IDF_TARGET_ESP32S3
+#error "csi_recv_custom 只支援 ESP32-S3"
+#endif
+
+#define CSI_LLTF_BYTES       128   /* LLTF：64 子載波 × (虛, 實)，HT40 下幾乎沒用 */
+#define CSI_HTLTF_BYTES      256   /* HT-LTF：128 子載波 × (虛, 實) */
+#define GAIN_CALIB_PACKETS   100   /* 開機後用來算增益基準的封包數（約 1 秒，這段時間浴室要保持沒人、不動） */
 
 static const uint8_t CONFIG_CSI_SEND_MAC[] = {0x1a, 0x00, 0x00, 0x00, 0x00, 0x00};
 static const char *TAG = "csi_recv";
@@ -147,64 +167,55 @@ static void wifi_csi_rx_cb(void *ctx, wifi_csi_info_t *info)
 
     const wifi_pkt_rx_ctrl_t *rx_ctrl = &info->rx_ctrl;
     static int s_count = 0;
-    float compensate_gain = 1.0f;
-    static uint8_t agc_gain = 0;
-    static int8_t fft_gain = 0;
-#if CONFIG_GAIN_CONTROL
-    static uint8_t agc_gain_baseline = 0;
-    static int8_t fft_gain_baseline = 0;
+    uint8_t agc_gain = 0;
+    int8_t fft_gain = 0;
     esp_csi_gain_ctrl_get_rx_gain(rx_ctrl, &agc_gain, &fft_gain);
-    if (s_count < 100) {
+
+    /* [custom] 前 100 筆只用來算增益基準，不輸出 */
+    if (s_count < GAIN_CALIB_PACKETS) {
         esp_csi_gain_ctrl_record_rx_gain(agc_gain, fft_gain);
-    } else if (s_count == 100) {
-        esp_csi_gain_ctrl_get_rx_gain_baseline(&agc_gain_baseline, &fft_gain_baseline);
+        s_count++;
+        return;
+    }
+    /* [custom] 第 101 筆：鎖定增益、印表頭；這筆的增益還沒鎖定，也不輸出 */
+    if (s_count == GAIN_CALIB_PACKETS) {
+        uint8_t agc_base = 0;
+        int8_t fft_base = 0;
+        esp_csi_gain_ctrl_get_rx_gain_baseline(&agc_base, &fft_base);
 #if CONFIG_FORCE_GAIN
-        esp_csi_gain_ctrl_set_rx_force_gain(agc_gain_baseline, fft_gain_baseline);
-        ESP_LOGD(TAG, "fft_force %d, agc_force %d", fft_gain_baseline, agc_gain_baseline);
-#endif
-    }
-    esp_csi_gain_ctrl_get_gain_compensation(&compensate_gain, agc_gain, fft_gain);
-    ESP_LOGI(TAG, "compensate_gain %f, agc_gain %d, fft_gain %d", compensate_gain, agc_gain, fft_gain);
-#endif
-
-    uint32_t rx_id = *(uint32_t *)(info->payload + 15);
-#if CONFIG_IDF_TARGET_ESP32C5 || CONFIG_IDF_TARGET_ESP32C6 || CONFIG_IDF_TARGET_ESP32C61
-    if (!s_count) {
-        ESP_LOGI(TAG, "================ CSI RECV ================");
-        ets_printf("type,seq,mac,rssi,rate,noise_floor,fft_gain,agc_gain,channel,local_timestamp,sig_len,rx_format,len,first_word,data\n");
-    }
-
-    ets_printf("CSI_DATA,%d," MACSTR ",%d,%d,%d,%d,%d,%d,%d,%d,%d",
-               rx_id, MAC2STR(info->mac), rx_ctrl->rssi, rx_ctrl->rate,
-               rx_ctrl->noise_floor, fft_gain, agc_gain,  rx_ctrl->channel,
-               rx_ctrl->timestamp, rx_ctrl->sig_len, rx_ctrl->cur_bb_format);
+        esp_csi_gain_ctrl_set_rx_force_gain(agc_base, fft_base);
+        ESP_LOGI(TAG, "gain locked: agc_gain %d, fft_gain %d", agc_base, fft_base);
 #else
-    if (!s_count) {
+        ESP_LOGI(TAG, "gain baseline (NOT locked): agc_gain %d, fft_gain %d", agc_base, fft_base);
+#endif
         ESP_LOGI(TAG, "================ CSI RECV ================");
-        ets_printf("type,id,mac,rssi,rate,sig_mode,mcs,bandwidth,smoothing,not_sounding,aggregation,stbc,fec_coding,sgi,noise_floor,ampdu_cnt,channel,secondary_channel,local_timestamp,ant,sig_len,rx_format,len,first_word,data\n");
+        ets_printf("type,id,mac,rssi,rate,sig_mode,mcs,bandwidth,smoothing,not_sounding,aggregation,stbc,fec_coding,sgi,noise_floor,ampdu_cnt,channel,secondary_channel,local_timestamp,ant,sig_len,rx_format,agc_gain,fft_gain,len,first_word,data\n");
+        s_count++;
+        return;
     }
 
-    ets_printf("CSI_DATA,%d," MACSTR ",%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d",
+    /* [custom] 只取 HT-LTF 段；萬一收到長度不足 384 的封包（非 HT40），就原樣輸出 */
+    const int8_t *csi = info->buf;
+    int len = info->len;
+    if (len >= CSI_LLTF_BYTES + CSI_HTLTF_BYTES) {
+        csi += CSI_LLTF_BYTES;
+        len = CSI_HTLTF_BYTES;
+    }
+
+    uint32_t rx_id = *(uint32_t *)(info->payload + 15);   /* A 的封包流水號，可用來算遺失率 */
+    ets_printf("CSI_DATA,%d," MACSTR ",%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d",
                rx_id, MAC2STR(info->mac), rx_ctrl->rssi, rx_ctrl->rate, rx_ctrl->sig_mode,
                rx_ctrl->mcs, rx_ctrl->cwb, rx_ctrl->smoothing, rx_ctrl->not_sounding,
                rx_ctrl->aggregation, rx_ctrl->stbc, rx_ctrl->fec_coding, rx_ctrl->sgi,
                rx_ctrl->noise_floor, rx_ctrl->ampdu_cnt, rx_ctrl->channel, rx_ctrl->secondary_channel,
-               rx_ctrl->timestamp, rx_ctrl->ant, rx_ctrl->sig_len, rx_ctrl->sig_mode);
+               rx_ctrl->timestamp, rx_ctrl->ant, rx_ctrl->sig_len, rx_ctrl->sig_mode,
+               agc_gain, fft_gain);
 
-#endif
-#if (CONFIG_IDF_TARGET_ESP32C5 || CONFIG_IDF_TARGET_ESP32C61) && CSI_FORCE_LLTF
-    int16_t csi = ((int16_t)(((((uint16_t)info->buf[1]) << 8) | info->buf[0]) << 4) >> 4);
-    ets_printf(",%d,%d,\"[%d", (info->len - 2) / 2, info->first_word_invalid, (int16_t)(compensate_gain * csi));
-    for (int i = 2; i < (info->len - 2); i += 2) {
-        csi = ((int16_t)(((((uint16_t)info->buf[i + 1]) << 8) | info->buf[i]) << 4) >> 4);
-        ets_printf(",%d", (int16_t)(compensate_gain * csi));
+    /* [custom] 輸出原始 int8，不再乘 compensate_gain */
+    ets_printf(",%d,%d,\"[%d", len, info->first_word_invalid, csi[0]);
+    for (int i = 1; i < len; i++) {
+        ets_printf(",%d", csi[i]);
     }
-#else
-    ets_printf(",%d,%d,\"[%d", info->len, info->first_word_invalid, (int16_t)(compensate_gain * info->buf[0]));
-    for (int i = 1; i < info->len; i++) {
-        ets_printf(",%d", (int16_t)(compensate_gain * info->buf[i]));
-    }
-#endif
     ets_printf("]\"\n");
     s_count++;
 }

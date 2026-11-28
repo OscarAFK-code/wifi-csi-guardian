@@ -19,7 +19,7 @@ from csi_common import CSIParser, amplitude, valid_subcarrier_mask, motion_index
 
 ap = argparse.ArgumentParser()
 ap.add_argument("-p", "--port", required=True)
-ap.add_argument("-b", "--baud", type=int, default=921600)
+ap.add_argument("-b", "--baud", type=int, default=2000000)
 ap.add_argument("--window", type=int, default=300, help="熱圖顯示幾筆")
 args = ap.parse_args()
 
