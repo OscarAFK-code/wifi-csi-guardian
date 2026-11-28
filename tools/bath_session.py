@@ -122,6 +122,7 @@ def main():
     ap.add_argument("--only", default="", help="只錄這些項目，例如 b07,b08")
     ap.add_argument("--note", default="", help="寫進每個檔案的備註（擺位等）")
     ap.add_argument("--seconds", type=int, default=0, help="覆寫每項錄製秒數（試跑用）")
+    ap.add_argument("--day", default="", help="存到 data/raw/<day>/（跨午夜補錄時用，讓同一個 session 放在同一個資料夾）")
     args = ap.parse_args()
 
     items = SCENARIOS
@@ -129,7 +130,7 @@ def main():
         keys = [k.strip() for k in args.only.split(",")]
         items = [s for s in SCENARIOS if s[0].split("_")[0] in keys or s[0] in keys]
 
-    day = datetime.now().strftime("%Y%m%d")
+    day = args.day or datetime.now().strftime("%Y%m%d")
     out_dir = os.path.join("data", "raw", day)
     os.makedirs(out_dir, exist_ok=True)
     if not HAS_SAY:
