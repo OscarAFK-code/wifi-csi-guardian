@@ -45,7 +45,7 @@ Claude Code 每次開啟這個專案都會先讀這份檔案。原始完整計�
   `type,id,mac,rssi,rate,sig_mode,mcs,bandwidth,smoothing,not_sounding,aggregation,stbc,fec_coding,sgi,noise_floor,ampdu_cnt,channel,secondary_channel,local_timestamp,ant,sig_len,rx_format,agc_gain,fft_gain,len,first_word,data`
   - 陣列長度 **256 = 只有 HT-LTF**（128 個子載波，有效約 110 個），**原始 int8**。每兩個數字：先虛部、再實部。
   - 開機後前 100 筆（約 1 秒）用來算增益基準然後**鎖定**，這段不輸出，會印 `gain locked: agc_gain X, fft_gain Y`。**開機那 1 秒浴室要沒人、不要碰板子**。做法：板子擺好、人都出來、門關好後，在門外 Mac 上跑 `tools/b_reset.py`（用 RTS 遠端重開 B，結果記在 `data/raw/<日期>/gain_lock.log`）。開序列埠、跑工具都**不會**重開 B；拔 USB、按 RST、燒錄、Mac 睡眠斷電才會。
-  - ⚠️ **約 17% 的封包整包振幅剛好 2 倍**，標頭欄位看不出來（原因待查）。分析一律先用 `csi_common.normalize_packets()`（每封包除以自己的平均振幅）；沒人時的動作指數：原始 10.1 → 正規化 2.3%。
+  - ⚠️ **部分封包整包振幅剛好 ×2 或 ×½（「跳檔」，各次錄音 0～25%）**，標頭欄位看不出來；不只放音樂時有，推測是接收端內部縮放在兩個檔位間切換（原因待查）。分析一律先用 `csi_common.normalize_packets()`（每封包除以自己的平均振幅）；沒人時的動作指數：原始 10.1 → 正規化 2.3%。
   - 不再每筆印 gain 行，gain 改在行內。每筆約 900 B，序列埠可容納約 167 筆/秒。
 - 官方 csi_recv（舊資料）：921600 baud，24 個欄位（沒有 agc_gain/fft_gain），陣列 384 = LLTF 128 + HT-LTF 256，數值乘過 `compensate_gain`，每行前面另有一行 `compensate_gain x, agc_gain y, fft_gain z`。
 - `tools/csi_common.py` 依欄位數自動判斷是哪一版，並自動選 HT-LTF。**兩版的資料不能混用**。
@@ -62,6 +62,7 @@ Claude Code 每次開啟這個專案都會先讀這份檔案。原始完整計�
 |---|---|---|
 | `csi_common.py` | 解析、振幅、保護頻帶 mask、動作指數；沒抓到表頭時自動套用上面的 S3 表頭 | — |
 | `csi_rate.py` | 每秒筆數、遺失率、RSSI、AGC/FFT | 持續輸出，Ctrl+C 結束（Claude 可用 `perl -e 'alarm 8; exec @ARGV' python -u ...` 跑幾秒） |
+| `qc.py` | 單項品質檢查：筆數、掉包、跳檔封包、增益、和 b01 的倍數（b06 看 95 百分位）、每 4 秒變化 | — |
 | `b_reset.py` | 從 Mac 遠端重開 B、等增益鎖定、記到 gain_lock.log；`--delay 15` 倒數後才重開 | 人要在浴室外（Claude 可以跑） |
 | `rate_diag.py` | 韌體驗證：A 發送率、B 遺失率、序列埠用量、亂碼、增益是否固定；`-t 秒數`、`--save` 存原始位元組、`--load` 重新分析 | — |
 | `csi_live.py` | 即時熱圖 + 動作指數（matplotlib 視窗） | **GUI，請使用者自己在終端機執行** |
@@ -79,7 +80,8 @@ Claude Code 每次開啟這個專案都會先讀這份檔案。原始完整計�
 - ✅ 階段 1：書桌測試，揮手時熱圖有明顯變化
 - ✅ 韌體修改（csi_recv_custom，2026/11/28）：88.6 筆/秒、遺失 2.6%、增益鎖定、0 亂碼（詳見 progress.md）
 - ⏳ **浴室可行性測試（Go / No-Go）**，用 csi_recv_custom 錄：組員要先確認浴室行不行，再決定要不要繼續這個主題。用 `bath_session.py` 錄 b01～b10，再用 `analyze.py` 判斷：
-  - 進度：✅ b01（沒人）已錄，正規化動作指數 2.21（第 1 次放音樂時有 20% 2 倍封包，已重錄）；錄製時 Mac 不要放音樂／串流；b02～b10 由使用者用 bath_session.py 錄（`--only b02,...,b10 --prep 20`）
+  - 進度（2026/11/28 session1 已錄完 b01～b10）：走動 2.15 倍 ✅、淋浴區 2.35 倍 ✅、b07 尖峰→低平 ✅、重現性 b09/b01 = 1.43 倍 ❌（RSSI 整場上飄 +9 dB，環境有變，原因待查）→ 建議 **Go（有條件）**，等組員決定。詳見 progress.md
+  - 錄製時：Mac 不放音樂／串流、手機飛航模式、門與雜物位置固定；每錄完一項用 `tools/qc.py <檔案>` 檢查（Claude 可用背景監看資料夾自動跑）
   - Go 條件（用**正規化**動作指數）：走動 vs 沒人 ≥ 2 倍（b02 vs b01）；淋浴區也偵測得到（b03 vs b01）；重錄結果接近（b10 vs b02、b09 vs b01）；b07 的圖看得出「尖峰 → 低平」
   - 只有淋浴區失敗 → 不換主題，限縮在乾區或調整擺位
 - 之後：正式收訓練資料 → 前處理 → 訓練 → 即時系統 → 儀表板 / LLM 報告
