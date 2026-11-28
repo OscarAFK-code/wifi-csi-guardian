@@ -47,7 +47,7 @@ Claude Code 每次開啟這個專案都會先讀這份檔案。原始完整計�
 - 每行 CSI 前面有一行 `I (...) csi_recv: compensate_gain x, agc_gain y, fft_gain z`，parser 會抓下來，logger 會存進 CSV。
 
 ## 已知問題（收訓練資料前要修）
-1. **封包率只有約 75～79 筆/秒**（目標 90～100）：921600 baud 約 92 KB/s，每筆約 1070 B，頻寬幾乎用滿。修法：baud 提高到 2000000（USB 轉序列晶片看起來是 FTDI），並少印沒用的資料（LLTF 段、每筆的 gain log）。
+1. **封包率只有約 60～79 筆/秒**（目標 90～100）：921600 baud 約 92 KB/s，**已實測確認用滿**（2026/11/28：A 實際發送 91 筆/秒，B 只印出 69 筆，遺失 24%）。每筆約 1340 B（CSI 行約 1256 B + gain 行 84 B），長度隨 compensate_gain 變動，所以封包率也會跟著浮動。修法：baud 提高到 2000000（USB 轉序列晶片看起來是 FTDI），並少印沒用的資料（LLTF 段、每筆的 gain log）。
 2. **AGC 增益沒鎖定、而且輸出前已乘上補償值**：`csi_recv/main/app_main.c` 中 `CONFIG_GAIN_CONTROL=1`、`CONFIG_FORCE_GAIN=0`，而且 printf 輸出的是 `(int16_t)(compensate_gain * buf[i])`（compensate_gain ≈ 0.17），解析度損失約 80%。修法：`CONFIG_FORCE_GAIN=1` 鎖定增益，移除 `compensate_gain *`，輸出原始 int8。
 3. 修改韌體時，**先把 `csi_recv` 複製成 `firmware/csi_recv_custom/` 再改**，並納入 git（`firmware/esp-csi/` 是官方原始碼，不進 git）。改了韌體就要重新驗證封包率，**之前收的資料可能不能和之後的混用**，要在 progress.md 註明。
 
