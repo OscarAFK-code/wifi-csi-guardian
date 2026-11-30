@@ -23,7 +23,7 @@ import numpy as np
 from csi_common import amplitude, normalize_packets, valid_subcarrier_mask
 
 WIN, STEP = 50, 5            # 動作指數：50 筆（約 0.55 秒）一個視窗，每 5 筆算一次
-FALL_SEARCH = (-0.5, 4.0)    # 在語音「倒下」前 0.5 秒到後 4 秒內找尖峰
+FALL_SEARCH = (-0.5, 4.0)    # 在語音「倒下」前 0.5 秒到後 4 秒內找尖峰（S01：試過 5 秒會抓到倒下後調整姿勢的動作）
 FALL_HALF = 1.0              # 對齊後的跌倒標籤 = 尖峰前後各 1 秒
 COLORS = {"empty": "#bbbbbb", "active": "#f4a261", "still": "#4a90d9", "fall": "#e63946",
           "lying": "#9b5de5", "transition": "#ffffff"}
@@ -146,7 +146,7 @@ def main():
         j = np.argmax(np.where(m, mi, -1))
         peak, t_peak = mi[j], tm[j]
         delay = t_peak - cue
-        ok = peak >= 3 * base and 0 <= delay <= 3.5
+        ok = peak >= 3 * base and 0 <= delay <= 4.0   # S01 實測：往後倒先蹲低，延遲常到 3.5～4 秒
         r["delay"] = f"{delay:.2f}"
         if ok:
             r["aligned"] = 1
