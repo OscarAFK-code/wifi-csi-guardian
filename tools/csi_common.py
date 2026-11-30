@@ -134,7 +134,9 @@ def motion_index(amp_matrix: np.ndarray) -> float:
 
 
 def unwrap_us(ts: np.ndarray) -> np.ndarray:
-    """ESP32 的 local_timestamp 是 32 位元微秒，約 71 分鐘會溢位歸零，這裡把它攤平。"""
+    """ESP32 的 local_timestamp 是 32 位元微秒，這裡把溢位攤平。
+    csi_recv_custom 印的是「有號」整數：每 35.8 分鐘從 +2^31 跳到 -2^31（2026/12/01 S01 實測），
+    往回跳超過 2^31 就當成溢位。B 重開時 local_ts 也會往回跳，但幅度比較小，要先依重開切段（見 ml/prep.py）。"""
     ts = ts.astype(np.int64)
     d = np.diff(ts)
     wraps = np.concatenate([[0], np.cumsum(d < -(1 << 31))])

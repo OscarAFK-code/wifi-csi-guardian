@@ -1,0 +1,330 @@
+{
+ "meta": {
+  "mode": "留一人",
+  "train": [
+   "S01"
+  ],
+  "test": [],
+  "loso": true,
+  "smooth": 10,
+  "mi_win": 0.5,
+  "delay": 2.5,
+  "dur": 5.0,
+  "still_frac": 0.8,
+  "merge": 15.0,
+  "match": [
+   -3.0,
+   2.0
+  ],
+  "empty_level": 1.101478099822998
+ },
+ "result": {
+  "A": {
+   "folds": {
+    "P1": {
+     "params": {
+      "t_hi": 4.130542874336243,
+      "t_lo": null,
+      "hi_x": 3.75,
+      "lo_x": null,
+      "recall": 1.0,
+      "fa_per_hour": 173.60256824249237,
+      "f1": 0.2222222222222222
+     },
+     "test": {
+      "falls": 6,
+      "detected": 6,
+      "recall": 1.0,
+      "clear_falls": 4,
+      "clear_detected": 4,
+      "recall_clear": 1.0,
+      "false_alarms": 29,
+      "normal_hours": 0.14145722210407258,
+      "fa_per_hour": 205.0089742230636,
+      "precision": 0.03333333333333333,
+      "f1": 0.06451612903225806,
+      "missed": [],
+      "fa_where": {
+       "daily/walk_dry": 4,
+       "daily/move": 3,
+       "hard/sit_floor": 3,
+       "daily/walk_shower": 2,
+       "daily/sit_toilet": 2,
+       "fall_dry/get_up": 2,
+       "fall_shower/move": 2,
+       "fall_shower/get_up": 2,
+       "daily/sink": 1,
+       "hard/move": 1,
+       "hard/sit_fast": 1,
+       "hard/recover": 1,
+       "hard/bend_pick": 1,
+       "hard/squat": 1,
+       "hard/stand": 1,
+       "fall_dry/move": 1,
+       "fall_dry/lie": 1
+      }
+     }
+    },
+    "P2": {
+     "params": {
+      "t_hi": 7.710346698760986,
+      "t_lo": null,
+      "hi_x": 7.0,
+      "lo_x": null,
+      "recall": 0.8333333333333334,
+      "fa_per_hour": 162.80880593874122,
+      "f1": 0.2027027027027027
+     },
+     "test": {
+      "falls": 6,
+      "detected": 4,
+      "recall": 0.6666666666666666,
+      "clear_falls": 4,
+      "clear_detected": 4,
+      "recall_clear": 1.0,
+      "false_alarms": 17,
+      "normal_hours": 0.1411711111333635,
+      "fa_per_hour": 120.42123819469127,
+      "precision": 0.10526315789473684,
+      "f1": 0.18181818181818182,
+      "missed": [
+       "P2 fall_front_dry（弱）",
+       "P2 fall_back_dry（弱）"
+      ],
+      "fa_where": {
+       "daily/walk_dry": 4,
+       "daily/walk_shower": 4,
+       "fall_shower/get_up": 3,
+       "daily/sit_toilet": 1,
+       "daily/move": 1,
+       "hard/move": 1,
+       "hard/sit_fast": 1,
+       "hard/squat": 1,
+       "hard/sit_floor": 1
+      }
+     }
+    },
+    "P3": {
+     "params": {
+      "t_hi": 10.464041948318481,
+      "t_lo": null,
+      "hi_x": 9.5,
+      "lo_x": null,
+      "recall": 0.6666666666666666,
+      "fa_per_hour": 116.76111740812871,
+      "f1": 0.27722772277227725
+     },
+     "test": {
+      "falls": 6,
+      "detected": 2,
+      "recall": 0.3333333333333333,
+      "clear_falls": 4,
+      "clear_detected": 2,
+      "recall_clear": 0.5,
+      "false_alarms": 17,
+      "normal_hours": 0.14108277771208022,
+      "fa_per_hour": 120.49663520726367,
+      "precision": 0.0,
+      "f1": 0.0,
+      "missed": [
+       "P3 fall_front_dry（弱）",
+       "P3 fall_back_dry",
+       "P3 fall_front_shower",
+       "P3 fall_back_shower（弱）"
+      ],
+      "fa_where": {
+       "daily/move": 4,
+       "daily/walk_shower": 3,
+       "daily/walk_dry": 2,
+       "hard/bend_pick": 2,
+       "hard/squat": 2,
+       "fall_shower/get_up": 2,
+       "hard/sit_floor": 1,
+       "fall_dry/move": 1
+      }
+     }
+    }
+   },
+   "test": {
+    "falls": 18,
+    "detected": 12,
+    "recall": 0.6666666666666666,
+    "clear_falls": 12,
+    "clear_detected": 10,
+    "recall_clear": 0.8333333333333334,
+    "false_alarms": 63,
+    "normal_hours": 0.4237111109495163,
+    "fa_per_hour": 148.68621183622025,
+    "precision": 0.045454545454545456,
+    "f1": 0.08510638297872342,
+    "missed": [
+     "P2 fall_front_dry（弱）",
+     "P2 fall_back_dry（弱）",
+     "P3 fall_front_dry（弱）",
+     "P3 fall_back_dry",
+     "P3 fall_front_shower",
+     "P3 fall_back_shower（弱）"
+    ],
+    "fa_where": {
+     "daily/walk_dry": 10,
+     "daily/walk_shower": 9,
+     "daily/move": 8,
+     "fall_shower/get_up": 7,
+     "hard/sit_floor": 5,
+     "hard/squat": 4,
+     "daily/sit_toilet": 3,
+     "hard/bend_pick": 3,
+     "hard/move": 2,
+     "hard/sit_fast": 2,
+     "fall_dry/move": 2,
+     "fall_dry/get_up": 2,
+     "fall_shower/move": 2,
+     "daily/sink": 1,
+     "hard/recover": 1,
+     "hard/stand": 1,
+     "fall_dry/lie": 1
+    }
+   }
+  },
+  "B": {
+   "folds": {
+    "P1": {
+     "params": {
+      "t_hi": 5.78276002407074,
+      "t_lo": 1.101478099822998,
+      "hi_x": 5.25,
+      "lo_x": 1.0,
+      "recall": 0.8333333333333334,
+      "fa_per_hour": 21.257457335815392,
+      "f1": 0.6976744186046512
+     },
+     "test": {
+      "falls": 6,
+      "detected": 2,
+      "recall": 0.3333333333333333,
+      "clear_falls": 4,
+      "clear_detected": 2,
+      "recall_clear": 0.5,
+      "false_alarms": 2,
+      "normal_hours": 0.14145722210407258,
+      "fa_per_hour": 14.13854994641818,
+      "precision": 0.5,
+      "f1": 0.4,
+      "missed": [
+       "P1 fall_front_dry",
+       "P1 fall_back_dry（弱）",
+       "P1 fall_front_shower",
+       "P1 fall_back_shower（弱）"
+      ],
+      "fa_where": {
+       "hard/bend_pick": 1,
+       "fall_dry/move": 1
+      }
+     }
+    },
+    "P2": {
+     "params": {
+      "t_hi": 7.159607648849487,
+      "t_lo": 1.3768476247787476,
+      "hi_x": 6.5,
+      "lo_x": 1.25,
+      "recall": 0.75,
+      "fa_per_hour": 24.775253077634535,
+      "f1": 0.6
+     },
+     "test": {
+      "falls": 6,
+      "detected": 4,
+      "recall": 0.6666666666666666,
+      "clear_falls": 4,
+      "clear_detected": 4,
+      "recall_clear": 1.0,
+      "false_alarms": 4,
+      "normal_hours": 0.1411711111333635,
+      "fa_per_hour": 28.334408986986183,
+      "precision": 0.42857142857142855,
+      "f1": 0.5217391304347826,
+      "missed": [
+       "P2 fall_front_dry（弱）",
+       "P2 fall_back_dry（弱）"
+      ],
+      "fa_where": {
+       "daily/move": 1,
+       "daily/sit_toilet": 1,
+       "hard/recover": 1,
+       "fall_shower/get_up": 1
+      }
+     }
+    },
+    "P3": {
+     "params": {
+      "t_hi": 10.464041948318481,
+      "t_lo": 1.101478099822998,
+      "hi_x": 9.5,
+      "lo_x": 1.0,
+      "recall": 0.5,
+      "fa_per_hour": 3.538215679034203,
+      "f1": 0.631578947368421
+     },
+     "test": {
+      "falls": 6,
+      "detected": 1,
+      "recall": 0.16666666666666666,
+      "clear_falls": 4,
+      "clear_detected": 1,
+      "recall_clear": 0.25,
+      "false_alarms": 2,
+      "normal_hours": 0.14108277771208022,
+      "fa_per_hour": 14.176074730266315,
+      "precision": 0.3333333333333333,
+      "f1": 0.2222222222222222,
+      "missed": [
+       "P3 fall_front_dry（弱）",
+       "P3 fall_back_dry",
+       "P3 fall_front_shower",
+       "P3 fall_side_shower",
+       "P3 fall_back_shower（弱）"
+      ],
+      "fa_where": {
+       "hard/recover": 2
+      }
+     }
+    }
+   },
+   "test": {
+    "falls": 18,
+    "detected": 7,
+    "recall": 0.3888888888888889,
+    "clear_falls": 12,
+    "clear_detected": 7,
+    "recall_clear": 0.5833333333333334,
+    "false_alarms": 8,
+    "normal_hours": 0.4237111109495163,
+    "fa_per_hour": 18.880788804599398,
+    "precision": 0.42857142857142855,
+    "f1": 0.4077669902912621,
+    "missed": [
+     "P1 fall_front_dry",
+     "P1 fall_back_dry（弱）",
+     "P1 fall_front_shower",
+     "P1 fall_back_shower（弱）",
+     "P2 fall_front_dry（弱）",
+     "P2 fall_back_dry（弱）",
+     "P3 fall_front_dry（弱）",
+     "P3 fall_back_dry",
+     "P3 fall_front_shower",
+     "P3 fall_side_shower",
+     "P3 fall_back_shower（弱）"
+    ],
+    "fa_where": {
+     "hard/recover": 3,
+     "hard/bend_pick": 1,
+     "fall_dry/move": 1,
+     "daily/move": 1,
+     "daily/sit_toilet": 1,
+     "fall_shower/get_up": 1
+    }
+   }
+  }
+ }
+}

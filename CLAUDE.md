@@ -73,6 +73,16 @@ Claude Code 每次開啟這個專案都會先讀這份檔案。原始完整計�
 | `record_session.py` | **正式收訓練資料**：語音帶動作，語音時間表＝標籤；開頭自動重開 B 校正增益；CSI 用背景執行緒整場連續錄。`--bath --session --subjects P1,P2,P3`、`--blocks` 補錄、`--speed 0.3` 試跑、`--no-serial` 不接板子 | **需要按 Enter，請使用者自己執行** |
 | `check_session.py` | 錄完一個 session 的檢查：品質、各類別量、跌倒尖峰對齊（輸出 `labels_aligned.csv`，訓練用這個）、形狀相關、`check.png`／`check_falls.png` | — |
 
+### 訓練與評估（ml/，2026/12/01 起）
+一律在專案根目錄用 `python ml/<檔名>.py` 執行。前處理結果存 `data/processed/<浴室>/<session>.npz`（不進 git）；結果存 `results/`（進 git，報告用）。
+| 檔案 | 用途 |
+|---|---|
+| `prep.py` | `csi.csv` → npz：114 個有效子載波（`VALID_SC` 寫死）、每封包正規化 ×100、用 B 的 `local_ts` 內插成 100 Hz。也放因果平滑、動作指數等**即時系統要共用的函式**。新 session：`python ml/prep.py data/raw/nb/S02_<日期>`（要先跑過 `check_session.py`） |
+| `dataset.py` | `load_session("S01", smooth=)`：每點類別、跌倒事件（弱對齊的重新找尖峰、標 `weak`）、`make_windows()` 切 2 秒視窗 |
+| `events.py` | 事件層級評估（所有模型共用）：跌倒召回率、平常誤報次/小時；15 秒內的警報算一次 |
+| `rule_baseline.py` | 規則版 A（只看尖峰）／B（尖峰 → 不動）：`--train S01 --test S02`、`--train S01 --loso`（留一人） |
+- 目前 Python 環境（ESP-IDF 的 venv）只有 numpy、matplotlib；scikit-learn、PyTorch 還沒裝。
+
 - 所有讀序列埠的工具預設 **1500000 baud**（配合 csi_recv_custom）；讀官方韌體要加 `-b 921600`。
 - CSV 欄位：`t_host,local_ts,id,rssi,agc_gain,fft_gain,comp_gain,raw`（`id` = A 的流水號，2026/11/28 b01 起才有），第一行是 `# name=... note=...`。csi_recv_custom 的 `comp_gain` 是空的（None）。資料存 `data/raw/<YYYYMMDD>/`。
 - `analyze.py` 同時列「正規化動作指數」（主要看這個，單位 %）和「原始動作指數」（對照）；png 畫的是正規化的。
@@ -100,7 +110,10 @@ Claude Code 每次開啟這個專案都會先讀這份檔案。原始完整計�
      - 下次錄 S02 前：板子、壓克力門、軟墊位置不能動；Claude 先跑 `b_reset.py` + `rate_diag.py`，並比對「沒人」的形狀和 S01 開頭（相關 < 0.95 → 板子被動過，先處理）
      - 乾區軟墊放在 A–B 連線上；開頭／結尾沒人時門狀態一樣、門外的人離 B 遠一點
   5. 12/01 報名截止；備份 `data/raw/20261128/` 到雲端硬碟（不在 git 裡）
-  6. Claude 接著寫：規則版、前處理、RF、1D-CNN（3 個 session 輪流當測試集）
+  6. Claude 接著寫：規則版、前處理、RF、1D-CNN（S01 ↔ S02 互測為主，S01+S02 → S03 期末考）
+     - ✅ **前處理 + 規則版**（12/01，先用 S01）：規則 B「尖峰 → 不動」比只看尖峰的誤報少 2～9 倍；但留一人只抓到 7/18、19 次/小時，門檻換人就不準 → 需要 ML。細節見 progress.md
+     - 發現：靜止、躺著、沒人的動作指數一樣（0.7～1.0 倍），要靠子載波形狀分；6 次弱跌倒有 4 次是往後倒（安全規定讓它變慢動作）；P1 躺著不夠靜止
+     - 下一步：裝 scikit-learn、PyTorch（不要動到 ESP-IDF 自己的套件版本）→ RF → 1D-CNN
   - 呼吸驗證改成加分項目，時間夠再做
   - 錄製時：**筆電放浴室外的固定位置、整場不要移動**（移到 B 旁邊就會明顯改變訊號）；不放音樂／串流、手機飛航模式、門與雜物位置固定；每錄完一項用 `tools/qc.py <檔案>` 檢查（Claude 可用背景監看資料夾自動跑）
   - Go 條件（用**正規化**動作指數）：走動 vs 沒人 ≥ 2 倍（b02 vs b01）；淋浴區也偵測得到（b03 vs b01）；重錄結果接近（b10 vs b02、b09 vs b01）；b07 的圖看得出「尖峰 → 低平」
