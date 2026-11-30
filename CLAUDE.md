@@ -56,6 +56,7 @@ Claude Code 每次開啟這個專案都會先讀這份檔案。原始完整計�
 3. ⚠️ **不要用 2000000 baud**：esptool 在 2M 讀 flash 正常，但 ESP-IDF 的輸出（連 bootloader）有 34～42% 亂碼，原因未明；3M 連 esptool 都失敗。FT232R 能穩定用的速度：921600、1500000。
 4. 待改善（不急）：剩下 2.6% 遺失，推測是 ESP-NOW 廣播沒有重傳造成的空中遺失（未驗證）；A 實際只送 91 筆/秒（`csi_send` 用 `usleep(10 ms)`），要到 100 筆要改 A 的韌體。
 - 改韌體的規則：在 `firmware/csi_recv_custom/` 上改並 commit（`firmware/esp-csi/` 是官方原始碼，不進 git）。改了韌體就要用 `tools/rate_diag.py` 重新驗證封包率、亂碼、增益，**之前收的資料可能不能和之後的混用**，要在 progress.md 註明。燒錄：`cd firmware/csi_recv_custom && idf.py -p /dev/cu.usbserial-A5069RR4 flash`。
+- ⚠️ 2026/11/30 發現 B 被別人用 Arduino IDE 燒成別的程式（已備份到 `data/raw/20261130/`、已燒回）。**B 完全沒輸出、等不到 `gain locked` 時**：先 `esptool.py read_mac` 確認是哪一片，再 `verify_flash` 比對 `build/flash_args` 的三個檔；ROM 開機訊息照樣會出現，不能當成韌體正常的證據。請組員不要拿 A、B 去燒別的程式。
 
 ## 工具程式（tools/）
 | 檔案 | 用途 | 互動？ |

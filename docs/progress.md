@@ -161,6 +161,30 @@
 - `tools/check_session.py`（新）：封包品質、各類別秒數與動作指數、**跌倒對齊**（人聽到語音到倒下會慢 0.5～1 秒，在語音後 -0.5～4 秒內找動作指數尖峰，把跌倒標籤改成尖峰前後各 1 秒，存成 `labels_aligned.csv`；沒有尖峰的標 ⚠）、跌倒和困難負樣本的尖峰高度比較、形狀相關（開頭 vs 結尾沒人、靜止的人 vs 沒人），並畫 `check.png`、`check_falls.png`
 - 測試（還沒在板子上跑過）：`--no-serial` 跑完整流程（2 人、10 個區塊、164 段標籤，時間連續不重疊）；用家裡浴室 b01～b08 拼出假 session（12 萬筆、22.5 分鐘）跑 `check_session.py`，2.7 秒跑完，12 次跌倒都對齊成功，圖正常。假資料的數字沒有意義（拼接處會有人工尖峰）
 
+## 2026/11/30 新浴室擺位：B 的韌體被換掉 → 燒回 → 掉包檢查通過
+- 狀況：板子擺好、浴室沒人，跑 `b_reset.py` → **10 秒內沒有 `gain locked`**
+- 排查過程：
+  1. 直接讀序列埠 5 秒（1.5M）→ **0 位元組**
+  2. 用 RTS 重開並以 115200 讀 → ROM 開機訊息正常（`rst:0x1 (POWERON)`、`boot:0x8 (SPI_FAST_FLASH_BOOT)`、`entry 0x403c889c`）→ B 有電、晶片正常；但 entry 之後，用 115200／460800／921600／1.5M／2M 都沒有任何輸出（1.5M 讀到的 683 位元組全是 0x00，是 115200 的 ROM 訊息被當成 1.5M 讀的結果）
+  3. `esptool.py read_mac` → `d8:85:ac:d3:cb:c8`，確實是 B，沒插錯
+  4. `verify_flash` 對 11/28 編譯的 bootloader／分割表／app → **三段都不符**
+  5. 讀出 flash 解析：分割表是 **Arduino 預設 16 MB 配置**（nvs 0x9000、otadata、app0 0x10000、app1、ffat 9.9 MB、coredump），app 描述 `arduino-lib-builder`、核心編譯日期 11/18、IDF v6.1.1 → **11/28 錄完後，有人用 Arduino IDE 在 B 燒了別的程式**；那個程式的 bootloader 不印 log、也不從 UART 輸出，所以看起來像「沒反應」
+- 處理：
+  - 先備份 B 原本的 flash 0x0～0x610000（6.4 MB，含 bootloader、分割表、app0、空的 app1）到 `data/raw/20261130/B_flash_backup_arduino_0x0-0x610000.bin`（ffat 區沒備份）
+  - 我們的 nvs（0xb000～0x11000）和 Arduino 留下的 nvs／otadata 重疊 → 先 `erase_region 0xb000 0x6000`，再 `idf.py flash` 燒回 csi_recv_custom
+  - 這次重新編譯的 app（版本 17e2c96）和 11/28 錄家裡浴室時的差別：`app_main.c` 在 v1 → v2 之間只改了註解，`sdkconfig` 一樣是 1.5M → **功能相同，可以當作同一版韌體**
+- 掉包檢查（`rate_diag.py -t 10`，新浴室、沒人；原始位元組 `data/raw/20261130/rate_diag_newbath_first.bin`）：
+  | 項目 | 結果 | 標準 |
+  |---|---|---|
+  | A 發送 | 91.0 筆/秒 | — |
+  | B 收到 | **90.6 筆/秒** | ≥ 85 ✅ |
+  | 遺失 | **0.4%**（10 秒漏 4 筆，每次只漏 1 筆） | ≤ 5% ✅ |
+  | 亂碼 | 0 | 0 ✅ |
+  | 增益 | agc 27 / fft −17，905 筆全部一樣 | 固定 ✅ |
+  | RSSI | −36 dBm（家裡浴室約 −48） | — |
+  | 序列埠用量 | 55% | — |
+- 心得：B「完全沒輸出」時，先 `read_mac` 確認板子、再 `verify_flash` 確認韌體，比猜電源或接線快。韌體被換掉時，ROM 訊息照樣會出現，所以光看 ROM 訊息會誤以為板子正常
+
 ## 2026/11/28 韌體修改：csi_recv_custom（已知問題 #1、#2）
 - 目的：解決序列埠塞滿造成的 24% 遺失（#1），以及增益沒鎖定、輸出先乘補償值造成的振幅跳動與解析度損失（#2）。收正式訓練資料前，格式和增益都要固定下來
 - 做法：把官方 `csi_recv` 複製成 `firmware/csi_recv_custom/`（先 commit 原版當基準，之後的修改都看得到 diff），Mac 端 tools 同步改成能讀新格式
