@@ -86,7 +86,11 @@ Claude Code 每次開啟這個專案都會先讀這份檔案。原始完整計�
 | `train_rf.py` | Random Forest：(A) 5 類活動辨識 (B) 兩段式跌倒警報（門檻只用訓練資料內部留一人選）。`--train S01 --loso`、`--train S01 --test S02`；跨 session 時模型存 `models/rf_*.joblib` |
 - 校正（`dataset.calibration`）＝開頭沒人那段裡最安靜的 20 秒；這 20 秒不拿來訓練或評估。
 - **跌倒警報用兩段式 (B)**，不要用 5 類視窗直接判：2 秒內跌倒和快速坐下長得一樣，要看倒下後 2.5～7.5 秒。
-- Python 環境（ESP-IDF 的 venv）：numpy、matplotlib、scikit-learn 1.9.1（scipy 1.17.1）。PyTorch 還沒裝。裝新套件一律先 `pip freeze` 當 constraints（`pip install -c <freeze 檔>`），不要動到 ESP-IDF 的套件版本。
+| `cnn.py` | 1D-CNN 的模型、輸入、訓練（即時推論也用）。輸入 = (子載波 − 校正) ÷ 10 + 動作指數通道；(A) WindowCNN、(B) FallCNN |
+| `train_cnn.py` | 1D-CNN，和 `train_rf.py` 同樣兩個任務、同樣的評估，約 1.5 分鐘。跨 session 時模型存 `models/cnn_*.pt` |
+| `compare.py` | `python ml/compare.py S01_loso`：規則版／RF／CNN 整理成表格 + `results/compare_<名稱>.png` |
+- Python 環境（ESP-IDF 的 venv）：numpy、matplotlib、scikit-learn 1.9.1（scipy 1.17.1）、PyTorch 2.15（`mps` 比 CPU 快 25 倍）。裝新套件一律先 `pip freeze` 當 constraints（`pip install -c <freeze 檔>`），不要動到 ESP-IDF 的套件版本。
+- ⚠ **開發／測試規則**：S01 留一人 = 開發集（調架構用）；**架構在 2026/12/01 凍結**（規則版參數、RF 特徵、候選 K=3.5、CNN 輸入「子載波 + 動作指數」與超參數）。S02 是真正的考卷，跑出來的結果直接寫進報告，不要看了 S02 再回頭改架構；真的要改，報告必須註明 S02 已經被看過。
 
 - 所有讀序列埠的工具預設 **1500000 baud**（配合 csi_recv_custom）；讀官方韌體要加 `-b 921600`。
 - CSV 欄位：`t_host,local_ts,id,rssi,agc_gain,fft_gain,comp_gain,raw`（`id` = A 的流水號，2026/11/28 b01 起才有），第一行是 `# name=... note=...`。csi_recv_custom 的 `comp_gain` 是空的（None）。資料存 `data/raw/<YYYYMMDD>/`。
@@ -119,7 +123,8 @@ Claude Code 每次開啟這個專案都會先讀這份檔案。原始完整計�
      - ✅ **前處理 + 規則版**（12/01，先用 S01）：規則 B「尖峰 → 不動」比只看尖峰的誤報少 2～9 倍；但留一人只抓到 7/18、19 次/小時，門檻換人就不準 → 需要 ML。細節見 progress.md
      - 發現：靜止、躺著、沒人的動作指數一樣（0.7～1.0 倍），要靠子載波形狀分；6 次弱跌倒有 4 次是往後倒（安全規定讓它變慢動作）；P1 躺著不夠靜止
      - ✅ **Random Forest**（12/01，S01 留一人）：兩段式跌倒 **13/18、9.4 次/小時、F1 0.74**（規則 B：7/18、18.9、0.41）；活動狀態 5 類 macro F1 0.49（still↔active、lying 最難）。細節見 progress.md
-     - 下一步：裝 PyTorch → 1D-CNN（跌倒也走兩段式，跟 RF 比）
+     - ✅ **1D-CNN**（12/01，S01 留一人）：兩段式 13/18、但 51.9 次/小時（F1 0.39）；活動 macro F1 0.48。in-sample AUC 1.000 → 不是 bug，是資料少、過度擬合。**目前 RF 最好**；S02 後做學習曲線看 CNN 會不會追上
+     - 下一步：S02 錄完 → `python ml/prep.py data/raw/nb/S02_<日期>` → 三種方法跨 session（S01→S02、S02→S01）→ `python ml/compare.py S01_to_S02`
      - S02 注意（新）：按完 Enter 就馬上離開門口——S01 開頭沒人的前 30 秒動作指數偏高，推測是門外的人太靠近 B
   - 呼吸驗證改成加分項目，時間夠再做
   - 錄製時：**筆電放浴室外的固定位置、整場不要移動**（移到 B 旁邊就會明顯改變訊號）；不放音樂／串流、手機飛航模式、門與雜物位置固定；每錄完一項用 `tools/qc.py <檔案>` 檢查（Claude 可用背景監看資料夾自動跑）

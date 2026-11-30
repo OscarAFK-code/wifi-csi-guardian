@@ -19,7 +19,8 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import confusion_matrix, f1_score, precision_recall_fscore_support
 
 import candidates as cands
-from dataset import CLASSES, C, ROOT, calibration, fall_aug_starts, load_session, make_windows, mi_track
+from dataset import (CLASSES, C, ROOT, calibration, fall_aug_starts, load_session, loso_groups,
+                     make_windows, mi_track)
 from events import alarms_from_probs, evaluate, fmt, summarize
 from features import names, session_features
 
@@ -48,22 +49,8 @@ class Prepared:
         assert np.all(self.A["y"] == C["fall"])
         self.cd = cands.session_candidates(s, tm, mi, self.cal)
 
-    def loso_groups(self, purge_s=1.0):
-        """(A) 留一人的分組：受試者的視窗 → 那個人；沒人的視窗（開頭、結尾）切成 3 段輪流分給 3 折。
-        段和段交界前後 1 秒的視窗丟掉，避免訓練和測試的視窗重疊（相鄰視窗有 1.5 秒是同一段資料）。"""
-        W, subs = self.W, self.s.meta["subjects"]
-        g = np.where(np.isin(W["subject"], subs) & (W["y"] >= 0), W["subject"], "").astype(object)
-        for blk in ("empty_start", "empty_end"):
-            m = (W["block"] == blk) & (W["y"] == C["empty"])
-            if not m.any():
-                continue
-            tc = W["tc"][m]
-            edges = np.linspace(tc.min(), tc.max() + 1e-6, len(subs) + 1)
-            k = np.clip(np.searchsorted(edges, tc, side="right") - 1, 0, len(subs) - 1)
-            near = np.min(np.abs(tc[:, None] - edges[None, 1:-1]), axis=1) < purge_s if len(subs) > 1 \
-                else np.zeros(len(tc), bool)
-            g[np.where(m)[0]] = np.where(near, "", np.array(subs, dtype=object)[k])
-        return g
+    def loso_groups(self):
+        return loso_groups(self.W, self.s.meta["subjects"])
 
 
 def new_model():

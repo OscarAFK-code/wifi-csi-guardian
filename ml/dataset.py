@@ -192,6 +192,24 @@ def fall_aug_starts(s, win_s=2.0, margin_s=0.3, hop_s=0.1):
     return out
 
 
+def loso_groups(W, subjects, purge_s=1.0):
+    """留一人的分組（視窗用）：受試者的視窗 → 那個人；沒人的視窗（開頭、結尾）切成幾段輪流分給各折。
+    段和段交界前後 1 秒的視窗丟掉（分組 = ""），避免訓練和測試的視窗重疊（相鄰視窗有 1.5 秒是同一段資料）。
+    回傳每個視窗的分組（"" = 不用）"""
+    g = np.where(np.isin(W["subject"], subjects) & (W["y"] >= 0), W["subject"], "").astype(object)
+    for blk in ("empty_start", "empty_end"):
+        m = (W["block"] == blk) & (W["y"] == C["empty"])
+        if not m.any():
+            continue
+        tc = W["tc"][m]
+        edges = np.linspace(tc.min(), tc.max() + 1e-6, len(subjects) + 1)
+        k = np.clip(np.searchsorted(edges, tc, side="right") - 1, 0, len(subjects) - 1)
+        near = np.min(np.abs(tc[:, None] - edges[None, 1:-1]), axis=1) < purge_s if len(subjects) > 1 \
+            else np.zeros(len(tc), bool)
+        g[np.where(m)[0]] = np.where(near, "", np.array(subjects, dtype=object)[k])
+    return g
+
+
 CALIB_SEC = 20.0
 
 
