@@ -90,6 +90,7 @@ Claude Code 每次開啟這個專案都會先讀這份檔案。原始完整計�
   1. 新浴室擺位：畫平面圖、貼膠帶、拍照；A 接插座
   2. 浴室沒人時 `b_reset.py` → `rate_diag.py -t 10`：每秒 ≥ 85 筆、掉包 ≤ 5% 才往下
   3. 快速可行性：`bath_session.py --only b01,b02,b03,b07 --day <代號>_<日期>`，Go 條件同下
+     - 11/30 第一次擺位（浴室代號 `nb`，資料 `data/raw/nb_20261130/`）：掉包 0.4% ✅、b02 2.2 倍 ✅、b03 1.5 倍 ❌、**b07 最高只有 5.7（家裡是 40）❌** → 調整 A、B 位置後重測，通過才收 S01
   4. 試跑 `record_session.py --speed 0.3` → 正式 S01、S02、S03（**每個 session 3 人都做**，session 之間休息、換順序）；每個 session 錄完 Claude 跑 `check_session.py`
   5. 12/01 報名截止；備份 `data/raw/20261128/` 到雲端硬碟（不在 git 裡）
   6. Claude 接著寫：規則版、前處理、RF、1D-CNN（3 個 session 輪流當測試集）
