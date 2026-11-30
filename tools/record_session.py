@@ -195,10 +195,15 @@ class Reader(threading.Thread):
 def reset_b(ser, reader, voice):
     """用 RTS 重開 B（等於按 RST），等它重新校正並鎖定增益。和 b_reset.py 同一招。"""
     n_before = len(reader.events)
-    ser.dtr = False          # IO0 保持高 → 正常開機
-    ser.rts = True           # EN 拉低 = 按住 RST
-    time.sleep(0.1)
-    ser.rts = False
+    try:
+        ser.dtr = False          # IO0 保持高 → 正常開機
+        ser.rts = True           # EN 拉低 = 按住 RST
+        time.sleep(0.1)
+        ser.rts = False
+    except Exception as e:   # USB 斷線時 ioctl 會丟 OSError（Errno 6 Device not configured）
+        voice.say("序列埠斷線")
+        print(f"   ✗ 重開 B 失敗，序列埠斷線：{e}")
+        return None
     t_reset = time.time()
     print("   已重開 B，等待增益鎖定…（浴室要沒人、不要碰板子）")
     while time.time() - t_reset < 10:
@@ -355,6 +360,12 @@ def main():
                 break
             if ans == "s":
                 continue
+            if reader and not reader.is_alive():   # 等 Enter 的時候 USB 斷過線 → 讀取執行緒已經停了
+                voice.say("序列埠斷線")
+                print(f"   ✗ 序列埠斷線（{reader.error}）：B 的 USB 線鬆了或被扯到，B 也會因此斷電重開。\n"
+                      "     前面錄好的區塊都已存檔。接好線、固定好之後重新執行，用 --subjects / --blocks 補錄沒錄到的區塊；\n"
+                      "     補錄時所有人先離開浴室，在第一個提示輸入 r 重新校正增益")
+                break
             if bname == "empty_start" and ser and not args.no_reset:
                 lock = reset_b(ser, reader, voice)
                 if lock is None:
@@ -384,6 +395,9 @@ def main():
                     reboot = True
                     meta["unexpected_reboots"].append([datetime.fromtimestamp(t).isoformat(timespec="seconds")
                                                        for t, _ in new_events])
+                if not reader.is_alive():          # 區塊進行中 USB 斷線 → 這個區塊的資料不完整
+                    reboot = True
+                    print(f"   ✗ 區塊進行中序列埠斷線（{reader.error}）")
                 print(f"   這個區塊：{rate:.1f} 筆/秒，掉包 {loss:.1f}%")
                 if rate < 70:
                     print("   ⚠ 筆數偏低：檢查 A 的電源")
