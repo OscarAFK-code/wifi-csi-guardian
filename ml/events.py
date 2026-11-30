@@ -52,6 +52,30 @@ def evaluate(event_times, s, subjects=None):
             "fa_list": fa}
 
 
+QUIET = ("empty", "still", "lying")   # 「不在動」：跌倒後不可能真的變成沒人，所以判成沒人也算不動
+
+
+def alarms_from_probs(tc, proba, p_fall=0.5, confirm=True, delay=2.5, dur=5.0, quiet_frac=0.8, hop=0.5):
+    """ML 模型（RF、CNN）的狀態機，和規則 B 同一個邏輯：
+      候選：某個視窗 P(跌倒) ≥ p_fall（連續好幾個只取第一個）
+      確認：候選之後第 delay～delay+dur 秒的視窗，八成以上判成「不在動」（QUIET）→ 警報
+    tc：每個視窗的中心時間（依時間排序）；proba：(n, 5) 各類別機率。回傳警報的事件時間。
+    confirm=False → 只看跌倒視窗（對應規則 A）"""
+    from dataset import C
+    fall = proba[:, C["fall"]] >= p_fall
+    prev = np.r_[False, fall[:-1]] & (np.r_[np.inf, np.diff(tc)] <= hop * 1.5)
+    cand = np.where(fall & ~prev)[0]
+    if not confirm:
+        return tc[cand]
+    quiet = np.isin(proba.argmax(axis=1), [C[c] for c in QUIET])
+    out = []
+    for i in cand:
+        a, b = np.searchsorted(tc, [tc[i] + delay, tc[i] + delay + dur])
+        if b - a >= 0.9 * dur / hop and quiet[a:b].mean() >= quiet_frac:
+            out.append(tc[i])
+    return np.array(out)
+
+
 def summarize(results):
     """把好幾份 evaluate() 的結果加總（例如留一人的 3 折），算召回率、誤報率、F1。"""
     n = sum(r["n_falls"] for r in results)

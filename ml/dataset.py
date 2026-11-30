@@ -128,44 +128,99 @@ def _label(s):
     s.y = y
 
 
-def make_windows(s, win_s=2.0, hop_s=0.5, margin_s=0.3):
+def make_windows(s, win_s=2.0, hop_s=0.5, margin_s=0.3, starts=None, keep_unlabeled=False, t_min=None):
     """切視窗。標法：
       1. 視窗裡含有跌倒尖峰（離邊緣至少 margin_s 秒）→ fall（記下是第幾次跌倒）
       2. 碰到跌倒區間但沒含尖峰 → 丟掉（只看到半個跌倒，標什麼都不對）
       3. 其他：某一類佔視窗一半以上 → 那一類；否則丟掉（大多是換位置、沒標籤）
-      跨過 B 重開或內插空洞的視窗也丟掉。
-    回傳 dict：start（起點 index）、y、fall_id（不是跌倒 = -1）、subject、block、detail"""
+      跨過 B 重開或內插空洞的視窗一定丟掉。
+    starts：指定起點（例如 fall_aug_starts 的結果）；不給就從頭每 hop_s 秒切一個
+    keep_unlabeled=True：第 2、3 種要丟的改成 y = -1 留著（事件評估要「每個時間點」都有預測）
+    t_min：起點早於這個時間的不要（例如校正用的前 20 秒）
+    回傳 dict：start、tc（視窗中心時間）、y、fall_id（不是跌倒 = -1）、subject、block、detail、
+              owner（視窗中心時「最近開始的那一列」的受試者；區塊之間的空檔也算給上一個人）"""
     W, H, M = int(win_s * FS), int(hop_s * FS), int(margin_s * FS)
     peaks = np.searchsorted(s.t, [f["peak"] for f in s.falls]) if s.falls else np.array([], int)
-    # 每個點屬於哪一列標籤（拿 subject / block / detail）
-    row_of = np.full(len(s.t), -1, np.int32)
+    row_of = np.full(len(s.t), -1, np.int32)        # 每個點屬於哪一列標籤
     for k, r in enumerate(s.rows):
         if not r["bad"]:
             row_of[_span(s.t, r["t_start"], r["t_end"])] = k
-    out = {"start": [], "y": [], "fall_id": [], "subject": [], "block": [], "detail": []}
-    for st in range(0, len(s.t) - W + 1, H):
+    row_starts = np.array([r["t_start"] for r in s.rows])
+    if starts is None:
+        starts = range(0, len(s.t) - W + 1, H)
+    out = {k: [] for k in ("start", "tc", "y", "fall_id", "subject", "block", "detail", "owner")}
+    for st in starts:
         en = st + W
-        if s.seg[st] != s.seg[en - 1] or not s.ok[st:en].all():
+        if st < 0 or en > len(s.t) or s.seg[st] != s.seg[en - 1] or not s.ok[st:en].all():
+            continue
+        if t_min is not None and s.t[st] < t_min:
             continue
         yy = s.y[st:en]
         inside = np.where((peaks >= st + M) & (peaks < en - M))[0]
         if len(inside):
             lab, fid = C["fall"], int(inside[0])
         elif np.any(yy == C["fall"]):
-            continue
+            lab, fid = -1, -1
         else:
             cnt = np.bincount(yy[yy >= 0], minlength=len(CLASSES))
             lab, fid = int(np.argmax(cnt)), -1
             if cnt[lab] < W / 2:
-                continue
+                lab = -1
+        if lab < 0 and not keep_unlabeled:
+            continue
+        tc = float(s.t[st + W // 2])
         mid = row_of[st + W // 2]
         r = s.rows[mid] if mid >= 0 else {"subject": "", "block": "", "detail": ""}
         if fid >= 0:
             r = {"subject": s.falls[fid]["subject"], "block": "fall_" + s.falls[fid]["zone"],
                  "detail": s.falls[fid]["detail"]}
-        out["start"].append(st); out["y"].append(lab); out["fall_id"].append(fid)
+        k = int(np.searchsorted(row_starts, tc, side="right")) - 1
+        out["start"].append(st); out["tc"].append(tc); out["y"].append(lab); out["fall_id"].append(fid)
         out["subject"].append(r["subject"]); out["block"].append(r["block"]); out["detail"].append(r["detail"])
+        out["owner"].append(s.rows[k]["subject"] if k >= 0 else "")
     return {k: np.array(v) for k, v in out.items()}
+
+
+def fall_aug_starts(s, win_s=2.0, margin_s=0.3, hop_s=0.1):
+    """訓練用：每次跌倒附近改成每 0.1 秒切一個視窗（只要尖峰在視窗裡、離邊緣 ≥ margin_s）。
+    每次跌倒從約 3 個視窗變成約 14 個，緩和「跌倒只佔 1.7%」的不平衡。測試時不要用。"""
+    W, M, H = int(win_s * FS), int(margin_s * FS), max(1, int(hop_s * FS))
+    out = []
+    for f in s.falls:
+        p = int(np.searchsorted(s.t, f["peak"]))
+        out += list(range(p - W + M + 1, p - M + 1, H))
+    return out
+
+
+CALIB_SEC = 20.0
+
+
+@dataclass
+class Calib:
+    profile: np.ndarray     # 空房間每個子載波的平均振幅（114,）
+    t0: float               # 校正用的時段
+    t1: float
+    mi: float               # 空房間的動作指數（中位數），候選門檻用它的倍數
+
+    def overlaps(self, tc, half=1.0):
+        """視窗（中心 tc、前後各 half 秒）有沒有碰到校正時段 → 碰到的不拿來訓練或評估"""
+        return (np.asarray(tc) + half > self.t0) & (np.asarray(tc) - half < self.t1)
+
+
+def calibration(s, sec=CALIB_SEC, step=5.0):
+    """校正：在開頭沒人的那段裡，挑「最安靜的」連續 sec 秒，當作空房間的基準。
+    實際使用時就是裝機後先錄 1 分鐘沒人的資料，程式自己挑最安靜的 20 秒。
+    為什麼不直接用最前面 20 秒：S01 開頭沒人的前 30 秒，動作指數是後面的 1.5～2.5 倍
+    （推測按完 Enter 的人還站在門外、靠近門邊的 B），拿它當基準，門檻會整個被抬高。"""
+    r = next(r for r in s.rows if r["label"] == "empty" and not r["bad"])
+    tm, mi = mi_track(s)
+    best = None
+    for a in np.arange(r["t_start"], r["t_end"] - sec + 1e-6, step):
+        m = (tm >= a) & (tm < a + sec)
+        if m.sum() and (best is None or np.median(mi[m]) < best[1]):
+            best = (a, float(np.median(mi[m])))
+    t0 = best[0]
+    return Calib(s.x[_span(s.t, t0, t0 + sec)].mean(axis=0), t0, t0 + sec, best[1])
 
 
 if __name__ == "__main__":

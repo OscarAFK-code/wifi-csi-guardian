@@ -27,3 +27,6 @@ __pycache__/
 .env.local
 *.secret
 secrets.*
+
+# scikit-learn 模型
+models/*.joblib

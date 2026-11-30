@@ -81,7 +81,12 @@ Claude Code 每次開啟這個專案都會先讀這份檔案。原始完整計�
 | `dataset.py` | `load_session("S01", smooth=)`：每點類別、跌倒事件（弱對齊的重新找尖峰、標 `weak`）、`make_windows()` 切 2 秒視窗 |
 | `events.py` | 事件層級評估（所有模型共用）：跌倒召回率、平常誤報次/小時；15 秒內的警報算一次 |
 | `rule_baseline.py` | 規則版 A（只看尖峰）／B（尖峰 → 不動）：`--train S01 --test S02`、`--train S01 --loso`（留一人） |
-- 目前 Python 環境（ESP-IDF 的 venv）只有 numpy、matplotlib；scikit-learn、PyTorch 還沒裝。
+| `features.py` | (A) 2 秒視窗的 36 個手工特徵（motion／profile／freq／shape，`--context` 再加過去 10 秒） |
+| `candidates.py` | (B) 兩段式跌倒：動作指數尖峰當候選（≥ 校正值 3.5 倍），算尖峰前後 11 秒的 33 個特徵 |
+| `train_rf.py` | Random Forest：(A) 5 類活動辨識 (B) 兩段式跌倒警報（門檻只用訓練資料內部留一人選）。`--train S01 --loso`、`--train S01 --test S02`；跨 session 時模型存 `models/rf_*.joblib` |
+- 校正（`dataset.calibration`）＝開頭沒人那段裡最安靜的 20 秒；這 20 秒不拿來訓練或評估。
+- **跌倒警報用兩段式 (B)**，不要用 5 類視窗直接判：2 秒內跌倒和快速坐下長得一樣，要看倒下後 2.5～7.5 秒。
+- Python 環境（ESP-IDF 的 venv）：numpy、matplotlib、scikit-learn 1.9.1（scipy 1.17.1）。PyTorch 還沒裝。裝新套件一律先 `pip freeze` 當 constraints（`pip install -c <freeze 檔>`），不要動到 ESP-IDF 的套件版本。
 
 - 所有讀序列埠的工具預設 **1500000 baud**（配合 csi_recv_custom）；讀官方韌體要加 `-b 921600`。
 - CSV 欄位：`t_host,local_ts,id,rssi,agc_gain,fft_gain,comp_gain,raw`（`id` = A 的流水號，2026/11/28 b01 起才有），第一行是 `# name=... note=...`。csi_recv_custom 的 `comp_gain` 是空的（None）。資料存 `data/raw/<YYYYMMDD>/`。
@@ -113,7 +118,9 @@ Claude Code 每次開啟這個專案都會先讀這份檔案。原始完整計�
   6. Claude 接著寫：規則版、前處理、RF、1D-CNN（S01 ↔ S02 互測為主，S01+S02 → S03 期末考）
      - ✅ **前處理 + 規則版**（12/01，先用 S01）：規則 B「尖峰 → 不動」比只看尖峰的誤報少 2～9 倍；但留一人只抓到 7/18、19 次/小時，門檻換人就不準 → 需要 ML。細節見 progress.md
      - 發現：靜止、躺著、沒人的動作指數一樣（0.7～1.0 倍），要靠子載波形狀分；6 次弱跌倒有 4 次是往後倒（安全規定讓它變慢動作）；P1 躺著不夠靜止
-     - 下一步：裝 scikit-learn、PyTorch（不要動到 ESP-IDF 自己的套件版本）→ RF → 1D-CNN
+     - ✅ **Random Forest**（12/01，S01 留一人）：兩段式跌倒 **13/18、9.4 次/小時、F1 0.74**（規則 B：7/18、18.9、0.41）；活動狀態 5 類 macro F1 0.49（still↔active、lying 最難）。細節見 progress.md
+     - 下一步：裝 PyTorch → 1D-CNN（跌倒也走兩段式，跟 RF 比）
+     - S02 注意（新）：按完 Enter 就馬上離開門口——S01 開頭沒人的前 30 秒動作指數偏高，推測是門外的人太靠近 B
   - 呼吸驗證改成加分項目，時間夠再做
   - 錄製時：**筆電放浴室外的固定位置、整場不要移動**（移到 B 旁邊就會明顯改變訊號）；不放音樂／串流、手機飛航模式、門與雜物位置固定；每錄完一項用 `tools/qc.py <檔案>` 檢查（Claude 可用背景監看資料夾自動跑）
   - Go 條件（用**正規化**動作指數）：走動 vs 沒人 ≥ 2 倍（b02 vs b01）；淋浴區也偵測得到（b03 vs b01）；重錄結果接近（b10 vs b02、b09 vs b01）；b07 的圖看得出「尖峰 → 低平」
