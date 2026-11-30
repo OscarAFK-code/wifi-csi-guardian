@@ -306,7 +306,9 @@ def main():
             reader.stop_evt.set()
             ser.close()
             raise SystemExit("✗ 4 秒內沒收到 CSI：檢查 A 有沒有電（行動電源會自動斷電）、B 的 USB 線")
-        print(f"✓ CSI 正常：{reader.recent_rate():.0f} 筆/秒")
+        time.sleep(max(0.0, t_wait + 2.5 - time.time()))  # 至少收滿 2 秒再算，不然 recent_rate 會被低估
+        rate, loss = reader.stats(time.time() - 2.0, time.time())
+        print(f"✓ CSI 正常：{rate:.0f} 筆/秒，掉包 {loss:.1f}%")
 
     total_min = sum(sum(s.sec for s in st) for _, _, st in plan) * args.speed / 60
     print(f"存到 {out}/")
