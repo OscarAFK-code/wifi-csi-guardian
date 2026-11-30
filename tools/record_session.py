@@ -215,6 +215,24 @@ def reset_b(ser, reader, voice):
     return None
 
 
+def countdown(sec, voice):
+    """按 Enter 之後，給受試者從門外的筆電走進浴室、就定位的時間。
+    不受 --speed 影響；這段 CSI 照錄，但不寫進 labels.csv（沒標籤 = 不拿來訓練）。"""
+    voice.say(f"準備，{sec:.0f} 秒後開始")
+    t_end = time.time() + sec
+    spoken, shown = set(), None
+    while (left := t_end - time.time()) > 0:
+        for n in (3, 2, 1):
+            if left <= n and n not in spoken:
+                spoken.add(n)
+                voice.say(str(n))
+        if left > 3 and int(left) != shown:      # 每秒更新一次就好
+            shown = int(left)
+            print(f"\r   準備中，剩 {left:4.0f} 秒   ", end="", flush=True)
+        time.sleep(0.1)
+    print()
+
+
 def run_block(steps, speed, voice, reader, show):
     """照腳本跑一個區塊。每一步的開始與結束時間都從區塊開始時間累加，不會越跑越偏。"""
     rows, rep = [], Counter()
@@ -260,6 +278,7 @@ def main():
     ap.add_argument("-p", "--port", default="/dev/cu.usbserial-A5069RR4")
     ap.add_argument("-b", "--baud", type=int, default=1500000)
     ap.add_argument("--speed", type=float, default=1.0, help="時間倍率；< 1 是試跑，資料存到 _test")
+    ap.add_argument("--prep", type=float, default=15, help="有人的區塊按 Enter 後的準備秒數（走進浴室就定位；不受 --speed 影響、不標標籤）")
     ap.add_argument("--no-serial", action="store_true", help="不接板子，只試流程")
     ap.add_argument("--no-reset", action="store_true", help="開頭沒人時不要重開 B（已經另外跑過 b_reset.py）")
     ap.add_argument("--quiet", action="store_true", help="不出聲（只顯示在螢幕上）")
@@ -277,7 +296,7 @@ def main():
         out += datetime.now().strftime("_%H%M%S")
     os.makedirs(out)
     meta = {"bath": args.bath, "session": args.session, "subjects": subjects, "note": args.note,
-            "start": datetime.now().isoformat(timespec="seconds"), "speed": args.speed, "test": test,
+            "start": datetime.now().isoformat(timespec="seconds"), "speed": args.speed, "prep": args.prep, "test": test,
             "firmware": "csi_recv_custom", "git": git_rev(), "port": args.port, "baud": args.baud,
             "gain_locks": [], "unexpected_reboots": [], "blocks": []}
     labels = []
@@ -346,6 +365,8 @@ def main():
 
             aborted = False
             try:
+                if not bname.startswith("empty") and args.prep > 0:
+                    countdown(args.prep, voice)
                 t0, t1, rows = run_block(steps, args.speed, voice, reader, show=True)
             except KeyboardInterrupt:
                 aborted, t1, rows = True, time.time(), []
