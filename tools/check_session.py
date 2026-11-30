@@ -15,6 +15,7 @@ check_session.py — 錄完一個 session 馬上檢查：封包品質、各類�
 """
 import argparse
 import csv
+from collections import Counter
 import json
 import os
 
@@ -29,7 +30,7 @@ COLORS = {"empty": "#bbbbbb", "active": "#f4a261", "still": "#4a90d9", "fall": "
 
 
 def load_csi(path):
-    t, ids, gains, amp = [], [], set(), []
+    t, ids, gains, amp = [], [], [], []
     with open(path, encoding="utf-8") as f:
         cols = None
         for line in f:
@@ -44,9 +45,9 @@ def load_csi(path):
             r = dict(zip(cols, p))
             t.append(float(r["t_host"]))
             ids.append(int(r["id"]) if r["id"].isdigit() else -1)
-            gains.add((r["agc_gain"], r["fft_gain"]))
+            gains.append((r["agc_gain"], r["fft_gain"]))
             amp.append(amplitude(np.array(r["raw"].split(), dtype=np.int16)))
-    return np.array(t), np.array(ids), gains, np.array(amp, dtype=np.float32)
+    return np.array(t), np.array(ids), gains, np.array(amp, dtype=np.float32)  # gains：每筆一組 (agc, fft)
 
 
 def load_labels(path):
@@ -92,10 +93,16 @@ def main():
     loss = 100 * gaps / (len(good_ids) + gaps)
     pm = a.mean(axis=1)
     jump = 100 * np.mean(((pm / np.median(pm)) > 1.5) | ((pm / np.median(pm)) < 0.67))
+    # 增益只看「有標籤的時間範圍」：開頭按 Enter 重開 B 之前的封包是上一次校正的增益，本來就不同、也不會拿來訓練
+    t_lab0, t_lab1 = min(r["t_start"] for r in labels), max(r["t_end"] for r in labels)
+    g_in = Counter(g for g, tt in zip(gains, t) if t_lab0 <= tt <= t_lab1)
+    g_pre = Counter(g for g, tt in zip(gains, t) if tt < t_lab0)
     print(f"\n1. 封包：{len(t)} 筆，{dur / 60:.1f} 分鐘，{len(t) / dur:.1f} 筆/秒，掉包 {loss:.1f}%，"
-          f"跳檔封包 {jump:.0f}%，增益 {sorted(gains)}")
-    if len(gains) > 1:
-        print("   ⚠ 增益不只一組：B 中途重開過（看 meta.json 的 gain_locks / unexpected_reboots）")
+          f"跳檔封包 {jump:.0f}%，增益 {sorted(g_in)}"
+          + (f"（開頭重開校正前的 {sum(g_pre[g] for g in set(g_pre) - set(g_in))} 筆是 {sorted(set(g_pre) - set(g_in))}，"
+             "沒有標籤、不影響）" if set(g_pre) - set(g_in) else ""))
+    if len(g_in) > 1:
+        print("   ⚠ 錄製期間增益不只一組：B 中途重開過（看 meta.json 的 gain_locks / unexpected_reboots）")
     if meta.get("unexpected_reboots"):
         print(f"   ⚠ 非預期重開：{meta['unexpected_reboots']}")
     bad_blocks = [f"{b['block']}({b['subject']})" for b in meta["blocks"] if b["bad"]]
