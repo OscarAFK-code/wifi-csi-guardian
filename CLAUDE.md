@@ -69,6 +69,8 @@ Claude Code 每次開啟這個專案都會先讀這份檔案。原始完整計�
 | `csi_logger.py` | 錄一段存 CSV：`-n 名稱 -t 秒數 --note` | 有倒數 |
 | `bath_session.py` | 浴室可行性測試 b01～b10，Mac `say` 語音提示；`--only b07`、`--prep 20`、`--seconds` | **需要按 Enter，請使用者自己執行** |
 | `analyze.py` | 封包率、掉包率、動作指數統計 + 每檔一張 png | — |
+| `record_session.py` | **正式收訓練資料**：語音帶動作，語音時間表＝標籤；開頭自動重開 B 校正增益；CSI 用背景執行緒整場連續錄。`--bath --session --subjects P1,P2,P3`、`--blocks` 補錄、`--speed 0.3` 試跑、`--no-serial` 不接板子 | **需要按 Enter，請使用者自己執行** |
+| `check_session.py` | 錄完一個 session 的檢查：品質、各類別量、跌倒尖峰對齊（輸出 `labels_aligned.csv`，訓練用這個）、形狀相關、`check.png`／`check_falls.png` | — |
 
 - 所有讀序列埠的工具預設 **1500000 baud**（配合 csi_recv_custom）；讀官方韌體要加 `-b 921600`。
 - CSV 欄位：`t_host,local_ts,id,rssi,agc_gain,fft_gain,comp_gain,raw`（`id` = A 的流水號，2026/11/28 b01 起才有），第一行是 `# name=... note=...`。csi_recv_custom 的 `comp_gain` 是空的（None）。資料存 `data/raw/<YYYYMMDD>/`。
@@ -83,12 +85,13 @@ Claude Code 每次開啟這個專案都會先讀這份檔案。原始完整計�
 - ⏳ **浴室可行性測試（Go / No-Go）**，用 csi_recv_custom 錄：組員要先確認浴室行不行，再決定要不要繼續這個主題。用 `bath_session.py` 錄 b01～b10，再用 `analyze.py` 判斷：
   - 進度（2026/11/28 session1，**家裡的浴室**，b01～b10 已錄完，b09/b10 筆電放回原位補錄）：走動 2.15 倍 ✅、淋浴區 2.35 倍 ✅、b09/b01 0.89 倍 ✅、b10/b02 1.16 倍 ✅、b07 尖峰→低平 ✅ → **Go 條件全部通過，建議 Go**，等組員決定。到學校浴室要再測 b01/b02/b03/b07
   - 待查：23:43 移動筆電後掉包從 0.5～8% 變成 9～18%，放回原位也沒降；已排除 A 和人／手機靠近 B。詳見 progress.md「掉包調查」
-- **下次從這裡開始**（2026/11/30，細節見 `docs/plan_new_bathroom.md` 第 3 節）：
+- **下次從這裡開始**（2026/11/30 使用者決定今天一次做完，細節見 `docs/plan_new_bathroom.md` 第 3、4 節）：
   1. 新浴室擺位：畫平面圖、貼膠帶、拍照；A 接插座
   2. 浴室沒人時 `b_reset.py` → `rate_diag.py -t 10`：每秒 ≥ 85 筆、掉包 ≤ 5% 才往下
   3. 快速可行性：`bath_session.py --only b01,b02,b03,b07 --day <代號>_<日期>`，Go 條件同下
-  4. Claude 寫收資料工具 `tools/record_session.py`（語音時間表＝標籤）、`tools/check_session.py`、規則版
+  4. 試跑 `record_session.py --speed 0.3` → 正式 S01、S02、S03（**每個 session 3 人都做**，session 之間休息、換順序）；每個 session 錄完 Claude 跑 `check_session.py`
   5. 12/01 報名截止；備份 `data/raw/20261128/` 到雲端硬碟（不在 git 裡）
+  6. Claude 接著寫：規則版、前處理、RF、1D-CNN（3 個 session 輪流當測試集）
   - 呼吸驗證改成加分項目，時間夠再做
   - 錄製時：**筆電放浴室外的固定位置、整場不要移動**（移到 B 旁邊就會明顯改變訊號）；不放音樂／串流、手機飛航模式、門與雜物位置固定；每錄完一項用 `tools/qc.py <檔案>` 檢查（Claude 可用背景監看資料夾自動跑）
   - Go 條件（用**正規化**動作指數）：走動 vs 沒人 ≥ 2 倍（b02 vs b01）；淋浴區也偵測得到（b03 vs b01）；重錄結果接近（b10 vs b02、b09 vs b01）；b07 的圖看得出「尖峰 → 低平」
