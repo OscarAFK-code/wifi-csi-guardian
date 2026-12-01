@@ -173,4 +173,4 @@ Claude Code 每次開啟這個專案都會先讀這份檔案。原始完整計�
 
 ## Git
 - `.env/`、`firmware/esp-csi/`、`data/raw/`、`build/` 不進 git（見 `.gitignore`）。資料另外備份（雲端硬碟），需要時再考慮 Git LFS。
-- 倉庫設為 **private**。
+- 倉庫 2026/12/01 改為 **public**（使用者決定，給評審與組員看）。公開前已掃過全部歷史：沒有金鑰、電話、組員姓名、學生證；commit 作者 email 保留原樣（使用者決定）。**之後任何 commit 都會公開**：Telegram token、個資、報名文件、受試者真名絕對不能進 git。
