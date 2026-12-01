@@ -64,7 +64,7 @@ def fig_architecture(plt):
     ax.text(0.2, 2.75, "③ AI 模型與輸出", fontsize=11, weight="bold", color=out)
     box(ax, 0.3, 0.9, 2.9, 1.65, "跌倒候選", f"動作指數尖峰\n≥ 校正值 {K_CAND} 倍", out)
     box(ax, 3.7, 0.9, 3.1, 1.65, "Random Forest 確認", "看尖峰前 4 秒、附近、\n後 2.5～7.5 秒共 33 個特徵\n「倒下 → 躺著不動」", out)
-    box(ax, 7.3, 0.9, 2.3, 1.65, "跌倒警報", "Telegram／LINE\n傳給家人\n（開發中）", out, dashed=True)
+    box(ax, 7.3, 0.9, 2.3, 1.65, "跌倒警報", "畫面變紅＋語音\nTelegram 推播\n（倒下後約 8 秒）", out)
     arrow(ax, 3.2, 1.72, 3.7, 1.72)
     arrow(ax, 6.8, 1.72, 7.3, 1.72)
     box(ax, 10.0, 1.65, 2.7, 0.95, "活動狀態 RF（5 類）", "沒人／活動／靜止／跌倒／躺地", out)
