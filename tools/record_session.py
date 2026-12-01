@@ -220,6 +220,35 @@ def reset_b(ser, reader, voice):
     return None
 
 
+def gain_ok(lock, expect, tol):
+    """expect = (agc, fft)，tol = (agc 容許差, fft 容許差)；expect 是 None 就不檢查"""
+    if expect is None:
+        return True
+    return abs(lock["agc_gain"] - expect[0]) <= tol[0] and abs(lock["fft_gain"] - expect[1]) <= tol[1]
+
+
+def reset_b_checked(ser, reader, voice, expect, tol, tries=3):
+    """重開 B，增益和預期差太多就再重開（最多 tries 次）。
+    為什麼：S02 開頭鎖到 agc 35 / fft +24（平常 44～47 / −26～−34），那場沒人時雜訊大 50%、坐馬桶掉包 43%。
+    回傳 (lock, 所有嘗試)；全部都偏離時問使用者要不要照樣錄。"""
+    locks = []
+    for k in range(tries):
+        lock = reset_b(ser, reader, voice)
+        if lock is None:
+            return None, locks
+        locks.append(lock)
+        if gain_ok(lock, expect, tol):
+            return lock, locks
+        print(f"   ⚠ 增益 {lock['agc_gain']}/{lock['fft_gain']} 和預期 {expect[0]}/{expect[1]} 差太多"
+              f"（容許 ±{tol[0]}/±{tol[1]}）" + ("，重新校正…" if k < tries - 1 else ""))
+        if k < tries - 1:
+            voice.say("增益不正常，重新校正")
+            time.sleep(1.0)
+    voice.say("增益一直不正常")
+    ans = input(f"   重開 {tries} 次增益都偏離。c = 照樣錄（會記在 meta.json）、q = 結束：").strip().lower()
+    return (locks[-1] if ans == "c" else None), locks
+
+
 def countdown(sec, voice):
     """按 Enter 之後，給受試者從門外的筆電走進浴室、就定位的時間。
     不受 --speed 影響；這段 CSI 照錄，但不寫進 labels.csv（沒標籤 = 不拿來訓練）。"""
@@ -287,7 +316,11 @@ def main():
     ap.add_argument("--no-serial", action="store_true", help="不接板子，只試流程")
     ap.add_argument("--no-reset", action="store_true", help="開頭沒人時不要重開 B（已經另外跑過 b_reset.py）")
     ap.add_argument("--quiet", action="store_true", help="不出聲（只顯示在螢幕上）")
+    ap.add_argument("--expect-gain", default="", help="預期的增益 agc/fft，例如 46/-31；開頭校正偏離太多就自動重開（最多 3 次）")
+    ap.add_argument("--gain-tol", default="5/10", help="容許差 agc/fft（預設 5/10）")
     args = ap.parse_args()
+    expect = tuple(int(v) for v in args.expect_gain.split("/")) if args.expect_gain else None
+    tol = tuple(int(v) for v in args.gain_tol.split("/"))
 
     subjects = [s.strip() for s in args.subjects.split(",") if s.strip()]
     only = [b.strip() for b in args.blocks.split(",") if b.strip()]
@@ -303,7 +336,7 @@ def main():
     meta = {"bath": args.bath, "session": args.session, "subjects": subjects, "note": args.note,
             "start": datetime.now().isoformat(timespec="seconds"), "speed": args.speed, "prep": args.prep, "test": test,
             "firmware": "csi_recv_custom", "git": git_rev(), "port": args.port, "baud": args.baud,
-            "gain_locks": [], "unexpected_reboots": [], "blocks": []}
+            "gain_locks": [], "expect_gain": args.expect_gain or None, "unexpected_reboots": [], "blocks": []}
     labels = []
 
     def save():
@@ -349,11 +382,10 @@ def main():
             while True:
                 ans = input("   準備好按 Enter（r = 重新校正增益，浴室要沒人；s = 跳過；q = 結束）：").strip().lower()
                 if ans == "r" and ser:
-                    lock = reset_b(ser, reader, voice)
-                    if lock:
-                        meta["gain_locks"].append(lock)
-                        n_events_seen = len(reader.events)
-                        save()
+                    lock, locks = reset_b_checked(ser, reader, voice, expect, tol)
+                    meta["gain_locks"].extend(locks)
+                    n_events_seen = len(reader.events)
+                    save()
                     continue
                 break
             if ans == "q":
@@ -367,11 +399,12 @@ def main():
                       "     補錄時所有人先離開浴室，在第一個提示輸入 r 重新校正增益")
                 break
             if bname == "empty_start" and ser and not args.no_reset:
-                lock = reset_b(ser, reader, voice)
+                lock, locks = reset_b_checked(ser, reader, voice, expect, tol)
+                meta["gain_locks"].extend(locks)
+                n_events_seen = len(reader.events)
+                save()
                 if lock is None:
                     break
-                meta["gain_locks"].append(lock)
-                n_events_seen = len(reader.events)
                 time.sleep(1.0)
 
             aborted = False
