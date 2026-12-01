@@ -211,6 +211,10 @@ def loso_groups(W, subjects, purge_s=1.0):
 
 
 CALIB_SEC = 20.0
+# 動作指數的尺度基準（候選門檻 K 倍、候選特徵「× 沒人」都用它）
+#   quiet       ：開頭沒人裡最安靜 20 秒的中位數（12/01 凍結版）
+#   empty_median：整段開頭沒人的中位數（12/01 晚上看過 S02 之後的實驗：S02 的「沒人÷最安靜 20 秒」是 1.41，S01 是 1.14）
+CALIB_MI = os.environ.get("CALIB_MI", "quiet")
 
 
 @dataclass
@@ -238,7 +242,13 @@ def calibration(s, sec=CALIB_SEC, step=5.0):
         if m.sum() and (best is None or np.median(mi[m]) < best[1]):
             best = (a, float(np.median(mi[m])))
     t0 = best[0]
-    return Calib(s.x[_span(s.t, t0, t0 + sec)].mean(axis=0), t0, t0 + sec, best[1])
+    mi_base = best[1]
+    if CALIB_MI == "empty_median":
+        m = (tm >= r["t_start"] + 1.0) & (tm < r["t_end"])
+        mi_base = float(np.median(mi[m]))
+    elif CALIB_MI != "quiet":
+        raise ValueError(f"CALIB_MI={CALIB_MI}")
+    return Calib(s.x[_span(s.t, t0, t0 + sec)].mean(axis=0), t0, t0 + sec, mi_base)
 
 
 if __name__ == "__main__":
