@@ -440,7 +440,7 @@ def emit(d, b):
     if kind in ("h2", "h3"):
         p = d.add_paragraph(style="Heading 2" if kind == "h2" else "Heading 3")
         add_runs(p, b[1], 13 if kind == "h2" else 12, bold=True)
-        fmt(p, indent=False, before=8, after=4, line=1.2)
+        fmt(p, indent=False, align=WD_ALIGN_PARAGRAPH.LEFT, before=8, after=4, line=1.2)
         p.paragraph_format.keep_with_next = True
     elif kind == "p":
         p = d.add_paragraph()
