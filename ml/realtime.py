@@ -1,0 +1,512 @@
+"""
+realtime.py — 即時跌倒偵測（和訓練共用同一套前處理、特徵與模型）
+用法：
+  python ml/realtime.py                                   # 接 B（1.5 Mbaud）、開視窗，給 demo 用
+  python ml/realtime.py --replay data/raw/nb/S03_20261201/csi.csv --no-gui   # 用錄好的檔案重播驗證
+流程（比喻：先秤空盤子歸零，再開始秤東西）：
+  1. 啟動後前 CAL_SEC 秒是校正：浴室要沒人，挑最安靜的 20 秒當「空浴室」的基準（和訓練時的 dataset.calibration 同一個做法）
+  2. 每收到封包：振幅、每封包正規化（prep.amp_norm）→ 依 B 的時鐘內插成 100 Hz → 因果平滑 10 點 → 每 0.1 秒算一次動作指數
+  3. 動作指數尖峰 ≥ 校正值 3.5 倍 → 候選；等到尖峰後 7.5 秒，用 candidates.features 算 33 個特徵 → 最終版 RF 判斷
+  4. P(跌倒) ≥ 門檻（訓練時選的 0.40）→ 警報：畫面變紅、Mac 語音、（有設定的話）Telegram
+  另外每 0.5 秒用活動 RF 顯示目前狀態（參考用，期末考 macro F1 只有 0.32）
+Telegram（可選）：執行前在終端機設定環境變數 TELEGRAM_BOT_TOKEN、TELEGRAM_CHAT_ID（不要寫進程式或 git）
+每次即時執行都會把原始資料存成 data/raw/<日期>/realtime_<時間>.csv（格式和 csi_logger 一樣），之後可以重播
+"""
+import argparse
+import json
+import os
+import queue
+import subprocess
+import sys
+import threading
+import time
+import urllib.parse
+import urllib.request
+from datetime import datetime
+
+import numpy as np
+
+import candidates as cands
+from dataset import CLASSES, FS, ROOT, Calib
+from features import window_features
+from prep import amp_norm, load_csv
+
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from csi_common import CSIParser  # noqa: E402
+
+MODEL = os.path.join(ROOT, "models", "rf_S01+S02_to_S03+S03b.joblib")
+PORT, BAUD = "/dev/cu.usbserial-A5069RR4", 1500000
+CAL_SEC = 60.0          # 校正：啟動後收這麼久（浴室沒人），在裡面挑最安靜的 20 秒（和錄製時開頭沒人的區塊一樣長）
+CAL_WIN, CAL_STEP = 20.0, 5.0
+MI_WIN, MI_HOP = int(0.5 * FS), FS // 10
+KEEP = 60 * FS          # 記憶體裡保留最近 60 秒
+COOLDOWN = 15.0         # 15 秒內的多次警報只通知一次（和評估的 MERGE 一樣）
+CN = {"empty": "沒人", "active": "活動", "still": "靜止", "fall": "跌倒", "lying": "躺地"}
+
+
+class Buf:
+    """固定大小的時間序列（numpy），附全域索引：row 0 的全域編號是 g0"""
+
+    def __init__(self, width, cap=2 * KEEP):
+        self.t = np.empty(cap)
+        self.x = np.empty((cap, width), np.float32) if width else np.empty(cap, np.float32)
+        self.n, self.g0 = 0, 0
+
+    def add(self, t, x):
+        k = len(t)
+        if self.n + k > len(self.t):
+            drop = self.n + k - KEEP
+            self.t[:self.n - drop] = self.t[drop:self.n]
+            self.x[:self.n - drop] = self.x[drop:self.n]
+            self.n -= drop
+            self.g0 += drop
+        self.t[self.n:self.n + k] = t
+        self.x[self.n:self.n + k] = x
+        self.n += k
+
+    @property
+    def T(self):
+        return self.t[:self.n]
+
+    @property
+    def X(self):
+        return self.x[:self.n]
+
+
+class Engine:
+    def __init__(self, model, on_alarm=None, log=print):
+        self.m = model
+        self.thr = float(model["fall_threshold"])
+        self.k = float(model["k_cand"])
+        self.n_smooth = int(model["smooth"])
+        self.on_alarm = on_alarm or (lambda *a: None)
+        self.log = log
+        self.reset("開始")
+
+    def reset(self, why):
+        self.seg = getattr(self, "seg", -1) + 1         # 第幾段（B 重開就換下一段）
+        self.all_cands = getattr(self, "all_cands", [])  # (段, 時間, P, 警報)：重開也保留，重播驗證用
+        self.wrap, self.last_lts, self.gain = 0, None, None
+        self.pt, self.px = np.empty(0), np.empty((0, 114), np.float32)   # 還沒用完的原始封包
+        self.g_next = None                       # 下一個要內插的格點（單位 1/FS 秒）
+        self.tail = np.empty((0, 114), np.float32)   # 最後 n-1 個還沒平滑的格點（因果平滑用）
+        self.sm = Buf(114)                       # 平滑後的 100 Hz 訊號
+        self.mi = Buf(0)                         # 動作指數（每 0.1 秒）
+        self.n_grid = 0                          # 這一段累計的格點數（全域索引）
+        self.t_start = None
+        self.cal = None
+        self.detect_from = None
+        self.done_until = -np.inf                # 已經處理過的候選時間
+        self.cands = []                          # (t, p, alarm)
+        self.state, self.state_p = None, None
+        self.last_alarm = -np.inf
+        self.next_state_t = None
+        self.log(f"[重設] {why}：重新校正（浴室要沒人 {CAL_SEC:.0f} 秒）")
+
+    # ---------------- 輸入：一批封包 ----------------
+    def feed(self, lts, agc, fft, raw):
+        """lts：B 的 local_ts（微秒，有號 32 位元），agc/fft：增益，raw：(n, 256) int8"""
+        out = []
+        for i in range(len(lts)):
+            g = (int(agc[i]), int(fft[i]))
+            if self.gain is not None and g != self.gain:
+                self._flush(out)
+                self.reset(f"增益改變 {self.gain} → {g}（B 重開過）")
+            if self.last_lts is not None:
+                d = int(lts[i]) - self.last_lts
+                if d < -(1 << 31):
+                    self.wrap += 1 << 32
+                elif d < 0:
+                    self._flush(out)
+                    self.reset("B 的時鐘往回跳（B 重開過）")
+            self.gain = g
+            self.last_lts = int(lts[i])
+            out.append((int(lts[i]) + self.wrap, i))
+        self._flush(out, raw)
+
+    def _flush(self, out, raw=None):
+        if not out or raw is None:
+            out.clear()
+            return
+        tb = np.array([o[0] for o in out], np.float64) / 1e6
+        x = amp_norm(raw[[o[1] for o in out]])
+        out.clear()
+        keep = np.r_[True, np.diff(tb) > 0] if len(tb) > 1 else np.ones(len(tb), bool)
+        self.pt = np.r_[self.pt, tb[keep]]
+        self.px = np.vstack([self.px, x[keep]])
+        self._grid()
+
+    # ---------------- 內插成 100 Hz、平滑、動作指數 ----------------
+    def _grid(self):
+        if len(self.pt) < 2:
+            return
+        if self.g_next is None:
+            self.g_next = int(np.ceil(self.pt[0] * FS))
+            self.t_start = self.g_next / FS
+        g_last = int(np.floor(self.pt[-1] * FS))
+        if g_last < self.g_next:
+            return
+        tg = np.arange(self.g_next, g_last + 1) / FS
+        k = np.clip(np.searchsorted(self.pt, tg), 1, len(self.pt) - 1)
+        w = ((tg - self.pt[k - 1]) / (self.pt[k] - self.pt[k - 1]))[:, None].astype(np.float32)
+        xg = self.px[k - 1] * (1 - w) + self.px[k] * w
+        self.g_next = g_last + 1
+        cut = max(0, int(np.searchsorted(self.pt, tg[-1])) - 1)       # 留最後一筆以前的就不用了
+        self.pt, self.px = self.pt[cut:], self.px[cut:]
+        # 因果平滑（和 prep.causal_smooth 一樣：每點 = 自己和前面共 n 點的平均；最前面不足 n 點就平均現有的）
+        n = self.n_smooth
+        prev = self.tail
+        allx = np.vstack([prev, xg]).astype(np.float64)
+        c = np.cumsum(allx, axis=0)
+        a = np.arange(len(prev), len(allx))                    # 新格點在 allx 裡的位置；視窗 = (a-n, a]
+        lo = a - n
+        tot = c[a] - np.where(lo[:, None] >= 0, c[np.maximum(lo, 0)], 0)
+        cnt = np.minimum(n, self.n_grid + np.arange(1, len(xg) + 1))[:, None]
+        sm = (tot / cnt).astype(np.float32)
+        self.tail = allx[-(n - 1):].astype(np.float32) if n > 1 else np.empty((0, 114), np.float32)
+        self.sm.add(tg, sm)
+        # 動作指數：全域格點 i 滿足 i >= MI_WIN-1 且 (i-(MI_WIN-1)) % MI_HOP == 0（和 prep.motion_index 同一個位置）
+        g0 = self.n_grid
+        self.n_grid += len(xg)
+        first = max(MI_WIN - 1, g0)
+        first += (-(first - (MI_WIN - 1))) % MI_HOP
+        ts, vs = [], []
+        for gi in range(first, self.n_grid, MI_HOP):
+            r = gi - self.sm.g0                                # 在 sm 裡的列
+            if r - MI_WIN + 1 < 0:
+                continue
+            ts.append(self.sm.t[r])
+            vs.append(self.sm.x[r - MI_WIN + 1:r + 1].std(axis=0).mean())
+        if ts:
+            self.mi.add(np.array(ts), np.array(vs, np.float32))
+        self._step()
+
+    # ---------------- 校正、候選、狀態 ----------------
+    def _step(self):
+        if not self.mi.n:
+            return
+        now = self.mi.T[-1]
+        if self.cal is None:
+            if now - self.t_start >= CAL_SEC:
+                self._calibrate()
+            return
+        self._candidates(now)
+        if now >= self.next_state_t and self.sm.n >= 2 * FS:
+            self.next_state_t = now + 0.5
+            f = window_features(self.sm.X[-2 * FS:], self.cal.profile)
+            p = np.zeros(len(CLASSES))
+            wm = self.m["window_model"]
+            p[wm.classes_] = wm.predict_proba(np.array([f], np.float32))[0]
+            self.state, self.state_p = CLASSES[int(p.argmax())], float(p.max())
+
+    def _calibrate(self):
+        tm, mi = self.mi.T, self.mi.X
+        best = None
+        for a in np.arange(self.t_start + 1.0, tm[-1] - CAL_WIN + 1e-6, CAL_STEP):
+            m = (tm >= a) & (tm < a + CAL_WIN)
+            if m.sum() and (best is None or np.median(mi[m]) < best[1]):
+                best = (a, float(np.median(mi[m])))
+        a = best[0]
+        t = self.sm.T
+        prof = self.sm.X[(t >= a) & (t < a + CAL_WIN)].mean(axis=0)
+        self.cal = Calib(prof, a, a + CAL_WIN, best[1])
+        self.detect_from = tm[-1] - cands.PRE[0]          # 候選至少要有完整的「尖峰前 4 秒」
+        self.next_state_t = tm[-1]
+        self.log(f"[校正完成] 最安靜 20 秒的動作指數 {best[1]:.3f}｜候選門檻 {self.k} 倍 = {self.k * best[1]:.3f}"
+                 f"｜跌倒機率門檻 {self.thr:.2f}")
+
+    def _candidates(self, now):
+        tm, mi = self.mi.T, self.mi.X
+        if len(tm) < 3:
+            return
+        pk = cands.find_candidates(tm, mi, self.cal.mi, self.k)
+        S = _View(self.sm.T, self.sm.X)
+        for i in pk:
+            c = tm[i]
+            if c <= self.done_until or c < self.detect_from or c + cands.POST[1] > now:
+                continue
+            self.done_until = c
+            f = cands.features(S, tm, mi, i, self.cal)
+            p = float(self.m["fall_model"].predict_proba(np.array([f], np.float32))[0, 1])
+            alarm = p >= self.thr
+            self.cands.append((c, p, alarm))
+            self.all_cands.append((self.seg, c, p, alarm))
+            self.log(f"   候選 {c - self.t_start:7.1f} 秒｜尖峰 {mi[i] / self.cal.mi:5.1f} 倍｜P(跌倒) {p:.2f}"
+                     + ("  ⚠ 跌倒警報" if alarm else ""))
+            if alarm and c - self.last_alarm >= COOLDOWN:
+                self.last_alarm = c
+                self.on_alarm(c, p)
+
+
+class _View:
+    """給 candidates.features 用的最小 session：只需要 .t、.x"""
+
+    def __init__(self, t, x):
+        self.t, self.x = t, x
+
+
+# ---------------- 警報輸出 ----------------
+class Alerts:
+    def __init__(self, voice=True):
+        self.voice = voice and subprocess.run(["which", "say"], capture_output=True).returncode == 0
+        self.tg = (os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID"))
+        self.last_wall, self.last_text = None, ""
+
+    def __call__(self, t_event, p):
+        self.last_wall = time.time()
+        self.last_text = f"{datetime.now():%H:%M:%S} 偵測到跌倒（信心 {p:.0%}）"
+        msg = f"⚠ 浴室偵測到疑似跌倒（{datetime.now():%H:%M:%S}，模型信心 {p:.0%}），請立即確認長輩狀況。"
+        print("\n" + "!" * 60 + f"\n{msg}\n" + "!" * 60, flush=True)
+        if self.voice:
+            subprocess.Popen(["say", "-v", "Meijia", "-r", "190", "偵測到跌倒，請立即確認"])
+        if all(self.tg):
+            threading.Thread(target=self._telegram, args=(msg,), daemon=True).start()
+
+    def _telegram(self, msg):
+        try:
+            data = urllib.parse.urlencode({"chat_id": self.tg[1], "text": msg}).encode()
+            urllib.request.urlopen(f"https://api.telegram.org/bot{self.tg[0]}/sendMessage", data, timeout=10)
+            print("   （Telegram 已送出）", flush=True)
+        except Exception as e:  # noqa: BLE001
+            print(f"   （Telegram 失敗：{type(e).__name__}）", flush=True)
+
+
+# ---------------- 序列埠 ----------------
+class SerialReader(threading.Thread):
+    def __init__(self, port, baud, q, save_path):
+        super().__init__(daemon=True)
+        import serial
+        self.ser = serial.Serial(port, baud, timeout=0.2)     # 只開埠、不碰 DTR/RTS → 不會重開 B（增益保持）
+        self.q, self.save_path, self.alive = q, save_path, True
+        self.n_ok = 0
+
+    def run(self):
+        parser = CSIParser()
+        f = open(self.save_path, "w", encoding="utf-8")
+        f.write(f"# name=realtime note=realtime.py {datetime.now():%Y-%m-%d %H:%M:%S}\n")
+        f.write("t_host,local_ts,id,rssi,agc_gain,fft_gain,comp_gain,raw\n")
+        rows = []
+        while self.alive:
+            try:
+                line = self.ser.readline().decode(errors="ignore")
+            except Exception as e:  # noqa: BLE001
+                print(f"\n⚠ 序列埠讀取失敗：{e}", flush=True)
+                break
+            if "gain locked" in line:
+                print("\n⚠ B 重新開機、重新鎖增益（需要浴室沒人）", flush=True)
+            info = parser.feed(line)
+            if (not info or info.get("local_timestamp") is None or len(info["raw"]) != 256
+                    or info.get("agc_gain") is None or info.get("fft_gain") is None):
+                continue
+            self.n_ok += 1
+            self.q.put((info["local_timestamp"], info["agc_gain"], info["fft_gain"], info["raw"]))
+            rows.append(f"{time.time():.4f},{info['local_timestamp']},{info['id']},{info['rssi']},"
+                        f"{info['agc_gain']},{info['fft_gain']},{info['comp_gain']},"
+                        f"{' '.join(map(str, info['raw']))}\n")
+            if len(rows) >= 200:
+                f.writelines(rows)
+                rows.clear()
+        f.writelines(rows)
+        f.close()
+
+
+class SimReader(threading.Thread):
+    """模擬 B：把錄好的 csi.csv 照時間（× speed 倍速）一筆筆送進佇列，測試畫面用"""
+
+    def __init__(self, path, q, speed=1.0, t_from=None):
+        super().__init__(daemon=True)
+        self.d = load_csv(path)
+        self.i0 = int(np.searchsorted(self.d["th"], t_from)) if t_from else 0
+        self.q, self.speed, self.alive, self.n_ok = q, speed, True, 0
+
+    def run(self):
+        d, t0w = self.d, time.time()
+        t0 = d["th"][self.i0]
+        for i in range(self.i0, len(d["th"])):
+            if not self.alive:
+                break
+            wait = (d["th"][i] - t0) / self.speed - (time.time() - t0w)
+            if wait > 0:
+                time.sleep(wait)
+            self.q.put((int(d["lts"][i]), int(d["agc"][i]), int(d["fft"][i]), d["raw"][i]))
+            self.n_ok += 1
+
+
+def drain(q, eng, max_items=5000):
+    items = []
+    while len(items) < max_items:
+        try:
+            items.append(q.get_nowait())
+        except queue.Empty:
+            break
+    if items:
+        lts = [a[0] for a in items]
+        eng.feed(lts, [a[1] for a in items], [a[2] for a in items], np.array([a[3] for a in items], np.int16))
+    return len(items)
+
+
+# ---------------- 畫面（demo 用） ----------------
+def run_gui(eng, q, alerts, reader, snapshot=None, seconds=0.0):
+    import matplotlib
+    if snapshot:
+        matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.animation import FuncAnimation
+    plt.rcParams["font.sans-serif"] = ["PingFang TC", "Heiti TC", "Arial Unicode MS"]
+    plt.rcParams["axes.unicode_minus"] = False
+    fig = plt.figure(figsize=(12, 8))
+    gs = fig.add_gridspec(3, 1, height_ratios=[0.8, 1.6, 1.6], hspace=0.35)
+    ax0, ax1, ax2 = fig.add_subplot(gs[0]), fig.add_subplot(gs[1]), fig.add_subplot(gs[2])
+    ax0.set_axis_off()
+    status = ax0.text(0.5, 0.5, "", ha="center", va="center", fontsize=26, weight="bold",
+                      transform=ax0.transAxes)
+    sub = ax0.text(0.5, 0.02, "", ha="center", va="bottom", fontsize=11, transform=ax0.transAxes, color="#333")
+    SPAN = 30.0
+    img = ax1.imshow(np.zeros((114, int(SPAN * FS))), aspect="auto", origin="lower", cmap="RdBu_r",
+                     vmin=-25, vmax=25, extent=[-SPAN, 0, 0, 114])
+    ax1.set_ylabel("子載波")
+    ax1.set_title("WiFi CSI（和空浴室的差異，%）", fontsize=11)
+    line, = ax2.plot([], [], color="#264653", lw=1.5)
+    ax2.axhline(1, color="k", lw=0.7)
+    thr_line = ax2.axhline(3.5, color="#e76f51", ls="--", lw=1)
+    ax2.set_yscale("log")
+    ax2.set_ylim(0.3, 60)
+    ax2.set_xlim(-SPAN, 0)
+    ax2.set_xlabel("秒（0 = 現在）")
+    ax2.set_ylabel("動作指數 ÷ 空浴室")
+    ax2.grid(alpha=0.3)
+    ax2.set_title("動作指數（虛線 = 跌倒候選門檻；點 = 模型判斷過的候選）", fontsize=11)
+    marks = ax2.scatter([], [], s=60, zorder=5)
+
+    def update(_):
+        drain(q, eng)
+        if not eng.sm.n:
+            status.set_text("等待 B 的資料…")
+            return
+        now = eng.sm.T[-1]
+        t0 = now - SPAN
+        if eng.cal is None:
+            left = CAL_SEC - (now - (eng.t_start or now))
+            status.set_text(f"校正中：請保持浴室沒人（{max(left, 0):.0f} 秒）")
+            fig.patch.set_facecolor("#e9ecef")
+            ref = eng.sm.X.mean(axis=0)
+            base = np.median(eng.mi.X) if eng.mi.n else 1.0
+        else:
+            ref, base = eng.cal.profile, eng.cal.mi
+            alarm_on = alerts.last_wall is not None and time.time() - alerts.last_wall < 20
+            if alarm_on:
+                status.set_text(f"【跌倒警報】{alerts.last_text}")
+                fig.patch.set_facecolor("#ffb3a7")
+            else:
+                status.set_text("監測中")
+                fig.patch.set_facecolor("#d8f3dc")
+            st = CN.get(eng.state, "…")
+            sub.set_text(f"活動狀態（參考）：{st}　｜　已判斷候選 {len(eng.cands)} 個、警報 "
+                         f"{sum(a for _, _, a in eng.cands)} 次　｜　每秒 {reader.n_ok / max(time.time() - T0, 1):.0f} 筆")
+            thr_line.set_ydata([eng.k, eng.k])
+        m = eng.sm.T >= t0
+        z = (eng.sm.X[m] - ref).T
+        pad = int(SPAN * FS) - z.shape[1]
+        if pad > 0:
+            z = np.hstack([np.zeros((114, pad)), z])
+        img.set_data(z[:, -int(SPAN * FS):])
+        mm = eng.mi.T >= t0
+        line.set_data(eng.mi.T[mm] - now, eng.mi.X[mm] / base)
+        cs = [(c - now, p, a) for c, p, a in eng.cands if c >= t0]
+        if cs and eng.cal is not None:
+            i_mi = np.searchsorted(eng.mi.T, [c + now for c, _, _ in cs]).clip(0, eng.mi.n - 1)
+            marks.set_offsets(np.c_[[c for c, _, _ in cs], eng.mi.X[i_mi] / base])
+            marks.set_color(["#d00000" if a else "#2a9d8f" for _, _, a in cs])
+        else:
+            marks.set_offsets(np.empty((0, 2)))
+
+    T0 = time.time()
+    if snapshot:                       # 不開視窗：跑 seconds 秒，每 0.2 秒更新一次，最後存圖（測試用）
+        k, saved = 0, False
+        while time.time() - T0 < seconds:
+            update(k)
+            k += 1
+            if not saved and alerts.last_wall is not None:
+                fig.savefig(snapshot.replace(".png", "_alarm.png"), dpi=80, facecolor=fig.get_facecolor())
+                saved = True
+            time.sleep(0.2)
+        fig.savefig(snapshot, dpi=80, facecolor=fig.get_facecolor())
+        return
+    _anim = FuncAnimation(fig, update, interval=200, cache_frame_data=False)  # noqa: F841
+    fig.canvas.manager.set_window_title("WiFi CSI 浴室跌倒偵測")
+    plt.show()
+
+
+# ---------------- 重播驗證 ----------------
+def replay(path, model, chunk=9, t_from=None):
+    """t_from（Mac 時間）：從這個時間開始餵，模擬「浴室沒人時才按下啟動」"""
+    d = load_csv(path)
+    if t_from is not None:
+        k = d["th"] >= t_from
+        d = {key: (v[k] if isinstance(v, np.ndarray) and len(v) == len(k) else v) for key, v in d.items()}
+    logs = []
+    eng = Engine(model, on_alarm=lambda c, p: None, log=lambda s: (logs.append(s), print(s)))
+    t0 = time.time()
+    for a in range(0, len(d["lts"]), chunk):
+        b = a + chunk
+        eng.feed(d["lts"][a:b], d["agc"][a:b], d["fft"][a:b], d["raw"][a:b])
+    print(f"重播 {len(d['lts'])} 筆（{len(d['lts']) / 90:.0f} 秒的資料）用了 {time.time() - t0:.1f} 秒")
+    return d, eng
+
+
+def main():
+    ap = argparse.ArgumentParser(description="即時跌倒偵測")
+    ap.add_argument("--port", default=PORT)
+    ap.add_argument("--baud", type=int, default=BAUD)
+    ap.add_argument("--model", default=MODEL)
+    ap.add_argument("--replay", help="重播錄好的 csi.csv（驗證用）")
+    ap.add_argument("--no-gui", action="store_true")
+    ap.add_argument("--no-voice", action="store_true")
+    ap.add_argument("--simulate", help="不接板子：把錄好的 csi.csv 照時間送進畫面（測試、預演用）")
+    ap.add_argument("--speed", type=float, default=1.0, help="--simulate 的倍速")
+    ap.add_argument("--from-sec", type=float, default=0.0, help="--simulate 從檔案第幾秒開始")
+    ap.add_argument("--snapshot", help="不開視窗，跑 --seconds 秒後把畫面存成這個 png（測試用）")
+    ap.add_argument("--seconds", type=float, default=30.0)
+    args = ap.parse_args()
+    import joblib
+    model = joblib.load(args.model)
+    print(f"模型：{os.path.relpath(args.model, ROOT)}｜候選 {model['k_cand']} 倍、門檻 {model['fall_threshold']:.2f}、"
+          f"平滑 {model['smooth']} 點")
+    if args.replay:
+        replay(args.replay, model)
+        return
+    day = datetime.now().strftime("%Y%m%d")
+    os.makedirs(os.path.join(ROOT, "data", "raw", day), exist_ok=True)
+    save = os.path.join(ROOT, "data", "raw", day, f"realtime_{datetime.now():%H%M%S}.csv")
+    q = queue.Queue()
+    alerts = Alerts(voice=not args.no_voice)
+    print("Telegram：" + ("已設定" if all(alerts.tg) else "沒有設定（只用畫面和語音）"))
+    eng = Engine(model, on_alarm=alerts)
+    if args.simulate:
+        d0 = load_csv(args.simulate)
+        reader = SimReader(args.simulate, q, args.speed, t_from=d0["th"][0] + args.from_sec)
+        save = args.simulate
+        print(f"模擬：{os.path.relpath(args.simulate, ROOT)}（{args.speed:g} 倍速，從第 {args.from_sec:g} 秒開始）")
+    else:
+        reader = SerialReader(args.port, args.baud, q, save)
+        print(f"原始資料存到 {os.path.relpath(save, ROOT)}")
+    reader.start()
+    try:
+        if args.snapshot:
+            run_gui(eng, q, alerts, reader, snapshot=args.snapshot, seconds=args.seconds)
+        elif args.no_gui:
+            while True:
+                drain(q, eng)
+                time.sleep(0.1)
+        else:
+            run_gui(eng, q, alerts, reader)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        reader.alive = False
+        time.sleep(0.3)
+        print(f"\n結束：候選 {len(eng.cands)} 個、警報 {sum(a for _, _, a in eng.cands)} 次｜資料 {os.path.relpath(save, ROOT)}")
+
+
+if __name__ == "__main__":
+    main()
