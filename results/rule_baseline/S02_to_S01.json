@@ -44,7 +44,7 @@
     "precision": 0.10752688172043011,
     "f1": 0.19307211811470756,
     "missed": [
-     "P3 fall_back_shower（弱）"
+     "P4 fall_back_shower（弱）"
     ],
     "fa_where": {
      "daily/walk_shower": 11,
@@ -127,11 +127,11 @@
     "precision": 0.4583333333333333,
     "f1": 0.5607843137254901,
     "missed": [
-     "P3 fall_back_shower（弱）",
-     "P1 fall_front_dry",
-     "P1 fall_side_dry",
-     "P1 fall_back_dry",
-     "P1 fall_front_shower"
+     "P4 fall_back_shower（弱）",
+     "P3 fall_front_dry",
+     "P3 fall_side_dry",
+     "P3 fall_back_dry",
+     "P3 fall_front_shower"
     ],
     "fa_where": {
      "hard/recover": 4,
