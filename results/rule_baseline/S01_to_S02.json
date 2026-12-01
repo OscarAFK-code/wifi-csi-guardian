@@ -1,0 +1,188 @@
+{
+ "meta": {
+  "mode": "跨 session",
+  "train": [
+   "S01"
+  ],
+  "test": [
+   "S02"
+  ],
+  "loso": false,
+  "smooth": 10,
+  "mi_win": 0.5,
+  "delay": 2.5,
+  "dur": 5.0,
+  "still_frac": 0.8,
+  "merge": 15.0,
+  "match": [
+   -3.0,
+   2.0
+  ],
+  "empty_level": 1.101478099822998
+ },
+ "result": {
+  "A": {
+   "params": {
+    "t_hi": 10.464041948318481,
+    "t_lo": null,
+    "hi_x": 9.5,
+    "lo_x": null,
+    "recall": 0.5555555555555556,
+    "fa_per_hour": 109.00106582659774,
+    "f1": 0.20114942528735633
+   },
+   "train": {
+    "falls": 18,
+    "detected": 10,
+    "recall": 0.5555555555555556,
+    "clear_falls": 12,
+    "clear_detected": 9,
+    "recall_clear": 0.75,
+    "false_alarms": 50,
+    "normal_hours": 0.4587111109495163,
+    "fa_per_hour": 109.00106582659774,
+    "precision": 0.12280701754385964,
+    "f1": 0.20114942528735633,
+    "missed": [
+     "P1 fall_side_dry",
+     "P1 fall_back_shower（弱）",
+     "P2 fall_front_dry（弱）",
+     "P2 fall_back_dry（弱）",
+     "P3 fall_front_dry（弱）",
+     "P3 fall_back_dry",
+     "P3 fall_front_shower",
+     "P3 fall_back_shower（弱）"
+    ],
+    "fa_where": {
+     "daily/walk_shower": 11,
+     "daily/move": 8,
+     "daily/walk_dry": 7,
+     "hard/recover": 3,
+     "hard/bend_pick": 3,
+     "hard/squat": 3,
+     "fall_shower/get_up": 3,
+     "fall_dry/move": 2,
+     "hard/sit_fast": 2,
+     "hard/sit_floor": 2,
+     "daily/sink": 1,
+     "hard/stand": 1,
+     "hard/move": 1,
+     "fall_dry/get_up": 1,
+     "fall_shower/move": 1,
+     "daily/sit_toilet": 1
+    }
+   },
+   "test": {
+    "falls": 18,
+    "detected": 15,
+    "recall": 0.8333333333333334,
+    "clear_falls": 14,
+    "clear_detected": 14,
+    "recall_clear": 1.0,
+    "false_alarms": 81,
+    "normal_hours": 0.4588905553685294,
+    "fa_per_hour": 176.51267617602173,
+    "precision": 0.07954545454545454,
+    "f1": 0.14522821576763484,
+    "missed": [
+     "P3 fall_front_dry（弱）",
+     "P3 fall_front_shower（弱）",
+     "P3 fall_back_shower（弱）"
+    ],
+    "fa_where": {
+     "daily/walk_shower": 12,
+     "daily/walk_dry": 11,
+     "daily/sit_toilet": 9,
+     "hard/sit_floor": 7,
+     "fall_shower/get_up": 7,
+     "hard/move": 6,
+     "daily/move": 5,
+     "hard/recover": 4,
+     "hard/sit_fast": 3,
+     "fall_dry/move": 3,
+     "hard/stand": 2,
+     "hard/squat": 2,
+     "fall_shower/move": 2,
+     "hard/bend_pick": 2,
+     "daily/stand": 2,
+     "fall_dry/lie": 1,
+     "fall_dry/stand": 1,
+     "fall_dry/get_up": 1,
+     "empty_end/settle": 1
+    }
+   }
+  },
+  "B": {
+   "params": {
+    "t_hi": 5.78276002407074,
+    "t_lo": 1.101478099822998,
+    "hi_x": 5.25,
+    "lo_x": 1.0,
+    "recall": 0.6666666666666666,
+    "fa_per_hour": 17.44017053225564,
+    "f1": 0.619718309859155
+   },
+   "train": {
+    "falls": 18,
+    "detected": 12,
+    "recall": 0.6666666666666666,
+    "clear_falls": 12,
+    "clear_detected": 9,
+    "recall_clear": 0.75,
+    "false_alarms": 8,
+    "normal_hours": 0.4587111109495163,
+    "fa_per_hour": 17.44017053225564,
+    "precision": 0.5789473684210527,
+    "f1": 0.619718309859155,
+    "missed": [
+     "P1 fall_front_dry",
+     "P1 fall_back_dry（弱）",
+     "P1 fall_front_shower",
+     "P1 fall_back_shower（弱）",
+     "P2 fall_front_dry（弱）",
+     "P3 fall_side_shower"
+    ],
+    "fa_where": {
+     "hard/recover": 3,
+     "fall_dry/move": 2,
+     "hard/bend_pick": 1,
+     "daily/sit_toilet": 1,
+     "hard/move": 1
+    }
+   },
+   "test": {
+    "falls": 18,
+    "detected": 6,
+    "recall": 0.3333333333333333,
+    "clear_falls": 14,
+    "clear_detected": 4,
+    "recall_clear": 0.2857142857142857,
+    "false_alarms": 5,
+    "normal_hours": 0.4588905553685294,
+    "fa_per_hour": 10.895844208396403,
+    "precision": 0.5454545454545454,
+    "f1": 0.41379310344827586,
+    "missed": [
+     "P2 fall_front_dry（弱）",
+     "P2 fall_side_dry",
+     "P2 fall_back_dry",
+     "P2 fall_side_shower",
+     "P3 fall_side_dry",
+     "P3 fall_front_shower（弱）",
+     "P1 fall_front_dry",
+     "P1 fall_side_dry",
+     "P1 fall_back_dry",
+     "P1 fall_front_shower",
+     "P1 fall_side_shower",
+     "P1 fall_back_shower"
+    ],
+    "fa_where": {
+     "hard/recover": 2,
+     "daily/move": 1,
+     "hard/move": 1,
+     "fall_shower/lie": 1
+    }
+   }
+  }
+ }
+}

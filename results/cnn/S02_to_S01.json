@@ -1,0 +1,301 @@
+{
+ "meta": {
+  "mode": "跨 session",
+  "train": [
+   "S02"
+  ],
+  "test": [
+   "S01"
+  ],
+  "loso": false,
+  "seeds": 3,
+  "input_a": "raw+mi",
+  "input_b": "raw+mi",
+  "device": "mps",
+  "hp": {
+   "A": {
+    "epochs": 30,
+    "batch": 128,
+    "lr": 0.002,
+    "wd": 0.01
+   },
+   "B": {
+    "epochs": 60,
+    "batch": 64,
+    "lr": 0.002,
+    "wd": 0.01
+   }
+  },
+  "smooth": 10,
+  "k_cand": 3.5,
+  "fall_thresholds": [
+   0.35
+  ],
+  "seconds": 84
+ },
+ "window": {
+  "n": 3132,
+  "accuracy": 0.5632183908045977,
+  "macro_f1": 0.3392189096214627,
+  "per_class": {
+   "empty": {
+    "precision": 0.1744186046511628,
+    "recall": 0.6887755102040817,
+    "f1": 0.27835051546391754,
+    "support": 196
+   },
+   "active": {
+    "precision": 0.8433029908972692,
+    "recall": 0.7584795321637426,
+    "f1": 0.7986453201970444,
+    "support": 1710
+   },
+   "still": {
+    "precision": 0.4952015355086372,
+    "recall": 0.29418472063854045,
+    "f1": 0.36909871244635195,
+    "support": 877
+   },
+   "fall": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "support": 54
+   },
+   "lying": {
+    "precision": 0.24915824915824916,
+    "recall": 0.25084745762711863,
+    "f1": 0.25,
+    "support": 295
+   }
+  },
+  "confusion": [
+   [
+    135,
+    6,
+    30,
+    0,
+    25
+   ],
+   [
+    180,
+    1297,
+    162,
+    2,
+    69
+   ],
+   [
+    307,
+    183,
+    258,
+    0,
+    129
+   ],
+   [
+    3,
+    49,
+    2,
+    0,
+    0
+   ],
+   [
+    149,
+    3,
+    69,
+    0,
+    74
+   ]
+  ]
+ },
+ "event_from_windows": {
+  "falls": 18,
+  "detected": 0,
+  "recall": 0.0,
+  "clear_falls": 12,
+  "clear_detected": 0,
+  "recall_clear": 0.0,
+  "false_alarms": 1,
+  "normal_hours": 0.4587111109495163,
+  "fa_per_hour": 2.180021316531955,
+  "precision": 0.0,
+  "f1": 0.0,
+  "missed": [
+   "P1 fall_front_dry",
+   "P1 fall_side_dry",
+   "P1 fall_back_dry（弱）",
+   "P1 fall_front_shower",
+   "P1 fall_side_shower",
+   "P1 fall_back_shower（弱）",
+   "P2 fall_front_dry（弱）",
+   "P2 fall_side_dry",
+   "P2 fall_back_dry（弱）",
+   "P2 fall_front_shower",
+   "P2 fall_side_shower",
+   "P2 fall_back_shower",
+   "P3 fall_front_dry（弱）",
+   "P3 fall_side_dry",
+   "P3 fall_back_dry",
+   "P3 fall_front_shower",
+   "P3 fall_side_shower",
+   "P3 fall_back_shower（弱）"
+  ],
+  "fa_where": {
+   "fall_dry/move": 1
+  }
+ },
+ "event": {
+  "falls": 18,
+  "detected": 6,
+  "recall": 0.3333333333333333,
+  "clear_falls": 12,
+  "clear_detected": 6,
+  "recall_clear": 0.5,
+  "false_alarms": 23,
+  "normal_hours": 0.4587111109495163,
+  "fa_per_hour": 50.14049028023496,
+  "precision": 0.14814814814814814,
+  "f1": 0.20512820512820512,
+  "missed": [
+   "P1 fall_front_dry",
+   "P1 fall_back_dry（弱）",
+   "P1 fall_front_shower",
+   "P1 fall_side_shower",
+   "P1 fall_back_shower（弱）",
+   "P2 fall_front_dry（弱）",
+   "P2 fall_back_dry（弱）",
+   "P3 fall_front_dry（弱）",
+   "P3 fall_back_dry",
+   "P3 fall_front_shower",
+   "P3 fall_side_shower",
+   "P3 fall_back_shower（弱）"
+  ],
+  "fa_where": {
+   "hard/recover": 7,
+   "fall_shower/get_up": 4,
+   "daily/move": 2,
+   "hard/sit_fast": 2,
+   "hard/bend_pick": 2,
+   "fall_dry/get_up": 2,
+   "hard/sit_floor": 1,
+   "daily/sit_toilet": 1,
+   "hard/squat": 1,
+   "fall_shower/move": 1
+  }
+ },
+ "curve": [
+  {
+   "p_fall": 0.05,
+   "recall": 0.7222222222222222,
+   "fa_per_hour": 95.920937927406,
+   "f1": 0.20580474934036938
+  },
+  {
+   "p_fall": 0.1,
+   "recall": 0.6111111111111112,
+   "fa_per_hour": 80.66078871168233,
+   "f1": 0.19927536231884055
+  },
+  {
+   "p_fall": 0.15,
+   "recall": 0.6111111111111112,
+   "fa_per_hour": 69.76068212902256,
+   "f1": 0.2509505703422053
+  },
+  {
+   "p_fall": 0.2,
+   "recall": 0.5,
+   "fa_per_hour": 61.04059686289473,
+   "f1": 0.23255813953488375
+  },
+  {
+   "p_fall": 0.25,
+   "recall": 0.3888888888888889,
+   "fa_per_hour": 56.68055422983082,
+   "f1": 0.19858156028368792
+  },
+  {
+   "p_fall": 0.3,
+   "recall": 0.3333333333333333,
+   "fa_per_hour": 50.14049028023496,
+   "f1": 0.20512820512820512
+  },
+  {
+   "p_fall": 0.35,
+   "recall": 0.3333333333333333,
+   "fa_per_hour": 50.14049028023496,
+   "f1": 0.20512820512820512
+  },
+  {
+   "p_fall": 0.4,
+   "recall": 0.3333333333333333,
+   "fa_per_hour": 45.78044764717105,
+   "f1": 0.21621621621621623
+  },
+  {
+   "p_fall": 0.45,
+   "recall": 0.3333333333333333,
+   "fa_per_hour": 41.42040501410714,
+   "f1": 0.22857142857142854
+  },
+  {
+   "p_fall": 0.5,
+   "recall": 0.3333333333333333,
+   "fa_per_hour": 34.88034106451128,
+   "f1": 0.25
+  },
+  {
+   "p_fall": 0.55,
+   "recall": 0.3333333333333333,
+   "fa_per_hour": 23.9802344818515,
+   "f1": 0.3225806451612903
+  },
+  {
+   "p_fall": 0.6,
+   "recall": 0.3333333333333333,
+   "fa_per_hour": 23.9802344818515,
+   "f1": 0.3225806451612903
+  },
+  {
+   "p_fall": 0.65,
+   "recall": 0.3333333333333333,
+   "fa_per_hour": 21.800213165319548,
+   "f1": 0.3333333333333333
+  },
+  {
+   "p_fall": 0.7,
+   "recall": 0.2777777777777778,
+   "fa_per_hour": 17.44017053225564,
+   "f1": 0.3225806451612903
+  },
+  {
+   "p_fall": 0.75,
+   "recall": 0.2777777777777778,
+   "fa_per_hour": 13.080127899191728,
+   "f1": 0.3448275862068966
+  },
+  {
+   "p_fall": 0.8,
+   "recall": 0.2777777777777778,
+   "fa_per_hour": 10.900106582659774,
+   "f1": 0.35714285714285715
+  },
+  {
+   "p_fall": 0.85,
+   "recall": 0.2222222222222222,
+   "fa_per_hour": 10.900106582659774,
+   "f1": 0.2962962962962963
+  },
+  {
+   "p_fall": 0.9,
+   "recall": 0.16666666666666666,
+   "fa_per_hour": 10.900106582659774,
+   "f1": 0.23076923076923078
+  },
+  {
+   "p_fall": 0.95,
+   "recall": 0.16666666666666666,
+   "fa_per_hour": 6.540063949595864,
+   "f1": 0.25
+  }
+ ]
+}
