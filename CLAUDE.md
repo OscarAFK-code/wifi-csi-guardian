@@ -89,6 +89,7 @@ Claude Code 每次開啟這個專案都會先讀這份檔案。原始完整計�
 | `cnn.py` | 1D-CNN 的模型、輸入、訓練（即時推論也用）。輸入 = (子載波 − 校正) ÷ 10 + 動作指數通道；(A) WindowCNN、(B) FallCNN |
 | `train_cnn.py` | 1D-CNN，和 `train_rf.py` 同樣兩個任務、同樣的評估，約 1.5 分鐘。跨 session 時模型存 `models/cnn_*.pt` |
 | `compare.py` | `python ml/compare.py S01_loso`：規則版／RF／CNN 整理成表格 + `results/compare_<名稱>.png` |
+| `drift_check.py` | 錄新 session 前：`csi_logger.py -n preXX_empty -t 60` 錄沒人 → `python ml/drift_check.py <csv>` 和 S01 比形狀（相關 ≥ 0.95）與波動（0 次候選尖峰）。12/01 靠它抓到 A 放錯（0.775 → 改回 0.987） |
 - Python 環境（ESP-IDF 的 venv）：numpy、matplotlib、scikit-learn 1.9.1（scipy 1.17.1）、PyTorch 2.15（`mps` 比 CPU 快 25 倍）。裝新套件一律先 `pip freeze` 當 constraints（`pip install -c <freeze 檔>`），不要動到 ESP-IDF 的套件版本。
 - ⚠ **開發／測試規則**：S01 留一人 = 開發集（調架構用）；**架構在 2026/12/01 凍結**（規則版參數、RF 特徵、候選 K=3.5、CNN 輸入「子載波 + 動作指數」與超參數）。S02 是真正的考卷，跑出來的結果直接寫進報告，不要看了 S02 再回頭改架構；真的要改，報告必須註明 S02 已經被看過。
 
@@ -117,6 +118,7 @@ Claude Code 每次開啟這個專案都會先讀這份檔案。原始完整計�
      - 🔄 **12/01 01:40 使用者決定**：今晚只收 S01；**S02 改到另一天**（3 人，`--subjects P2,P3,P1`）；**S03 只錄 1 個人**當期末考（最好是沒錄過的 P4，`--subjects P4`）
      - 評估方式：主要結果 = S01 ↔ S02 互測（跨天，各 18 次跌倒）；期末考 = S01+S02 訓練、S03 測試（只有 6 次跌倒，數字跳動大，報告要註明）；另做學習曲線（1 vs 2 個 session）
      - 下次錄 S02 前：板子、壓克力門、軟墊位置不能動；Claude 先跑 `b_reset.py` + `rate_diag.py`，並比對「沒人」的形狀和 S01 開頭（相關 < 0.95 → 板子被動過，先處理）
+     - ✅ 12/01 17:50 S02 前檢查通過：B 又被燒成 Arduino 程式（已備份、燒回）；A 放錯位置 → 改回後形狀相關 0.987、90.3 筆/秒、遺失 0.8%、增益 47/−34
      - 乾區軟墊放在 A–B 連線上；開頭／結尾沒人時門狀態一樣、門外的人離 B 遠一點
   5. 12/01 報名截止；備份 `data/raw/20261128/` 到雲端硬碟（不在 git 裡）
   6. Claude 接著寫：規則版、前處理、RF、1D-CNN（S01 ↔ S02 互測為主，S01+S02 → S03 期末考）
