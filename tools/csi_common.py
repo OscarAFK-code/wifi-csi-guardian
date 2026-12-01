@@ -49,7 +49,7 @@ class CSIParser:
         head = line[:idx].rstrip(",").split(",")
         try:
             raw = np.array(line[idx + 2:-2].split(","), dtype=np.int16)
-        except ValueError:
+        except (ValueError, OverflowError):  # 序列埠亂碼：數字黏在一起超出 int16（12/01 demo 讀取執行緒因此當掉）
             return None
         if raw.size < 2 or raw.size % 2:
             return None

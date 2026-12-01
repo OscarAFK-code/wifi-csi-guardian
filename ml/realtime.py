@@ -294,7 +294,11 @@ class SerialReader(threading.Thread):
                 break
             if "gain locked" in line:
                 print("\n⚠ B 重新開機、重新鎖增益（需要浴室沒人）", flush=True)
-            info = parser.feed(line)
+            try:
+                info = parser.feed(line)
+            except Exception:  # noqa: BLE001  亂碼行不能讓整個讀取執行緒死掉
+                self.n_bad = getattr(self, "n_bad", 0) + 1
+                continue
             if (not info or info.get("local_timestamp") is None or len(info["raw"]) != 256
                     or info.get("agc_gain") is None or info.get("fft_gain") is None):
                 continue
