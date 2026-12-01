@@ -90,6 +90,9 @@ Claude Code 每次開啟這個專案都會先讀這份檔案。原始完整計�
 | `train_cnn.py` | 1D-CNN，和 `train_rf.py` 同樣兩個任務、同樣的評估，約 1.5 分鐘。跨 session 時模型存 `models/cnn_*.pt` |
 | `compare.py` | `python ml/compare.py S01_loso`：規則版／RF／CNN 整理成表格 + `results/compare_<名稱>.png` |
 | `drift_check.py` | 錄新 session 前：`csi_logger.py -n preXX_empty -t 60` 錄沒人 → `python ml/drift_check.py <csv>` 和 S01 比形狀（相關 ≥ 0.95）與波動（0 次候選尖峰）。12/01 靠它抓到 A 放錯（0.775 → 改回 0.987） |
+| `realtime.py` | **即時跌倒偵測**（demo 用）：`python ml/realtime.py`（GUI，請使用者在終端機執行；浴室沒人才啟動，前 60 秒校正）；`--simulate <csv> --speed 10 --snapshot x.png` 不接板子測畫面；Telegram 用環境變數 `TELEGRAM_BOT_TOKEN`、`TELEGRAM_CHAT_ID` |
+| `realtime_check.py` | 重播驗證：`python ml/realtime_check.py S03 S03b`，即時 6/12 vs 離線 7/12、候選 P 差中位數 ≤ 0.003 |
+| `report_figs.py` | 報告用的圖 → `docs/report/fig_*.png`；說明書用 `/usr/bin/python3 -E docs/report/build_report.py`（官方範本 → `作品說明書.docx`） |
 - Python 環境（ESP-IDF 的 venv）：numpy、matplotlib、scikit-learn 1.9.1（scipy 1.17.1）、PyTorch 2.15（`mps` 比 CPU 快 25 倍）。裝新套件一律先 `pip freeze` 當 constraints（`pip install -c <freeze 檔>`），不要動到 ESP-IDF 的套件版本。
 - ⚠ **開發／測試規則**：S01 留一人 = 開發集（調架構用）；**架構在 2026/12/01 凍結**（規則版參數、RF 特徵、候選 K=3.5、CNN 輸入「子載波 + 動作指數」與超參數）。S02 是真正的考卷，跑出來的結果直接寫進報告，不要看了 S02 再回頭改架構；真的要改，報告必須註明 S02 已經被看過。
 
@@ -135,6 +138,7 @@ Claude Code 每次開啟這個專案都會先讀這份檔案。原始完整計�
      - ✅ **S03 收完**（19:17～19:54，`data/raw/nb/S03_20261201/`，P1 淋浴區跌倒作廢 → 9 次跌倒、對齊 4/9、弱 5 次；89.3 筆/秒、掉包 1.7%、增益 49/−32、結尾 vs 開頭 0.987）
      - ✅ **S03b 補錄**（19:56～20:01，`data/raw/nb/S03b_20261201/`，P1 淋浴區跌倒 ×3，`--no-reset` 沿用增益 49/−32、對齊 3/3、尖峰 5.0～7.4 倍、和 S03 形狀相關 0.993）→ **期末考 = S03 + S03b，共 12 次跌倒**
      - ✅ **期末考**（S01+S02 → S03+S03b，12 次跌倒、平常 21 分鐘）：**RF 兩段式 7/12、5.7 次/小時、F1 0.67（最終版）**；CNN 10/12 但 90.9 次/小時（F1 0.11）；規則 B 2/12（F1 0.25）；活動 RF macro F1 0.32（「沒人」認不出來，尺度漂移）。學習曲線：只用 S01 0.63／只用 S02 0.43／合併 0.67。模型 `models/rf_S01+S02_to_S03+S03b.joblib`（門檻 0.40）。細節見 progress.md
+     - ✅ **報名準備**（12/01 晚，23:59 截止）：組別 = 大會專題類／資電領域組；說明書 `docs/report/作品說明書.docx`（官方範本）；即時系統 `ml/realtime.py` 完成、重播驗證通過；demo 腳本 `docs/report/demo_script.md`。影片 2～3 分鐘交連結
      - S02 注意（新）：按完 Enter 就馬上離開門口——S01 開頭沒人的前 30 秒動作指數偏高，推測是門外的人太靠近 B
   - 呼吸驗證改成加分項目，時間夠再做
   - 錄製時：**筆電放浴室外的固定位置、整場不要移動**（移到 B 旁邊就會明顯改變訊號）；不放音樂／串流、手機飛航模式、門與雜物位置固定；每錄完一項用 `tools/qc.py <檔案>` 檢查（Claude 可用背景監看資料夾自動跑）
