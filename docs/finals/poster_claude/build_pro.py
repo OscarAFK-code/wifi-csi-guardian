@@ -133,7 +133,7 @@ footer .sp{{flex:1}}
   <div class="kick">2026 全國 AI 專題創意競賽　大會專題類・資電領域組</div>
   <h1>基於 WiFi CSI 之無鏡頭浴室跌倒偵測系統</h1>
   <div class="en">Camera-free Fall Detection in Bathrooms Using WiFi CSI on ESP32 with a Two-stage Random Forest Classifier</div>
-  <div class="au"><b>參賽隊伍：弄倒輝達人</b><span>|</span>報名編號 A397</div>
+  <div class="au"><b>潘鑫哲、吳昕睿、鄧崑巖、顏家駿、謝侑均</b><span>|</span>參賽隊伍：弄倒輝達人</div>
 </header>
 <div class="rule"></div>
 <div class="cols">
