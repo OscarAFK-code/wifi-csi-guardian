@@ -1,0 +1,18 @@
+# 觀察品質閘門（決賽 W2）門檻。依據：results/finals/quality_gate.md
+# 只影響「要不要判斷」，不改模型、不改跌倒門檻 0.40（凍結）
+rate_win_s: 2.0        # 封包率視窗（秒）
+loss_win_s: 5.0        # 遺失率視窗（秒）
+noise_win: 300         # 底噪：最近幾個動作指數（每 0.1 秒一個，300 = 30 秒）
+noise_pct: 10          # 底噪取第幾百分位
+recover_s: 3.0         # 變好要連續幾秒才恢復
+
+unavailable:           # 任一條成立 → 無法判定、停止判斷
+  gap_s: 3.0           # 超過 3 秒沒收到封包（USB 被拔、B 當機）
+  pkt_rate: 50.0       # 每秒少於 50 筆（正常 86～91）
+  loss: 0.25           # 遺失超過 25%
+  noise_ratio: 3.0     # 底噪超過校正值 3 倍
+
+degraded:              # 任一條成立 → 品質下降（照常判斷，黃燈）
+  pkt_rate: 80.0
+  loss: 0.10
+  noise_ratio: 2.0

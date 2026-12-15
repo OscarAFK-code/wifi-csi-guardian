@@ -44,3 +44,4 @@ results/finals/raw/
 docs/finals/poster/team.local.json
 docs/finals/poster/out/
 **/*.local.json
+data/demo_logs/

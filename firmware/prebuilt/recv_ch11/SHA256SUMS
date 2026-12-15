@@ -1,0 +1,3 @@
+a31f65798b3078a54dc3e40677703abdf0c1b78ff21261d0172884ff7ed2030c  ./bootloader/bootloader.bin
+778084aacb955a254212861831cf3a038f8d589ae8c27e041fcd362a96e7abc5  ./partition_table/partition-table.bin
+fbf6560f14b43b2e43b7501dd3bb69ea14ccb3effc97545589f1a7fd33613978  ./recv_ch11.bin
