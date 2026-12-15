@@ -49,7 +49,8 @@ SYSTEM = """你是幫家屬整理「長輩浴室使用紀錄」的助理。使�
 4. 不要給醫療建議（例如就醫、檢查、吃藥）。需要留意的地方，只能建議家屬「打電話關心」或「直接問問長輩」。
 5. flags 是程式依固定規則判斷出的「和平常不同」，每一項都要提到；flags 是空的就說今天的使用情形和平常差不多。
 6. 寫成一段 150～250 字，不要標題、條列、表情符號，也不要寫免責聲明（系統會自動加在最後）。
-7. 語氣平實溫和，不誇大、不嚇人。"""
+7. 語氣平實溫和，不誇大、不嚇人。
+8. 所有數字一律寫成阿拉伯數字（例如 3 次、40.6 分鐘），不要寫成中文數字。"""
 
 
 # ---------------- 事實與數字檢查 ----------------
@@ -111,9 +112,24 @@ def numbers_in_text(text):
     return nums
 
 
+# 允許的中文數字用語（不是數量）；其他任何中文數字一律退回範本（預設拒絕，避免繞過數字檢查）
+ZH_NUM_OK = ["最長的一次", "最長一次", "每一次", "這一次", "上一次", "下一次", "一下", "一些", "一樣", "一起", "一直", "一般", "一切", "一向", "一同", "半夜", "萬一"]
+ZH_NUM_CHARS = re.compile(r"[零〇一二兩三四五六七八九十百千萬半壹貳參肆伍陸柒捌玖拾]")
+
+
+def stray_zh_numerals(text):
+    """去掉允許的用語後，還剩下的中文數字字元"""
+    for w in ZH_NUM_OK:
+        text = text.replace(w, "")
+    return sorted(set(ZH_NUM_CHARS.findall(text)))
+
+
 def validate(body, stats):
     """回傳問題清單；空的 = 通過"""
     problems = []
+    zh = stray_zh_numerals(body)
+    if zh:
+        problems.append("用了中文數字（要用阿拉伯數字才能檢查）：" + "".join(zh))
     ok = allowed_numbers(facts(stats))
     bad = sorted({n for n in numbers_in_text(body) if n not in ok})
     if bad:

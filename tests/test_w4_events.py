@@ -162,3 +162,41 @@ def test_dashboard_api(tmp_path):
     assert al and api.review({"id": al[0]["id"], "status": "confirmed"})["updated"] == 1
     with pytest.raises(ValueError):
         api.review({"id": al[0]["id"], "status": "hack"})
+
+
+def test_validate_rejects_chinese_numerals():
+    stats = {"date": "2026-12-18", "visits": 12, "flags": []}
+    assert any("中文數字" in p for p in dr.validate("今天進出浴室十二回，平常約七成。", stats))
+    assert any("中文數字" in p for p in dr.validate("停留了半小時。", stats))
+    assert dr.stray_zh_numerals("半夜進出 3 次，最長一次 40 分鐘，建議打電話關心一下。") == []
+    assert dr.stray_zh_numerals("夜間進出一次。") == ["一"]          # 當數量用的「一次」仍然擋
+
+
+def test_dashboard_http_rejects_foreign_host_and_origin(tmp_path):
+    import threading
+    import urllib.error
+    import urllib.request
+    from http.server import ThreadingHTTPServer
+    from dashboard import API, make_handler
+    con = connect(str(tmp_path / "e.db"))
+    simulate(con, date(2026, 12, 18), days=3)
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(API(str(tmp_path / "e.db"), "none", str(tmp_path / "s.json"))))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}"
+
+    def code(path, method="GET", headers=None, body=None):
+        req = urllib.request.Request(base + path, data=body, method=method, headers=headers or {})
+        try:
+            return urllib.request.urlopen(req, timeout=5).status
+        except urllib.error.HTTPError as e:
+            return e.code
+    try:
+        assert code("/api/days?source=simulated") == 200
+        assert code("/api/days?source=simulated", headers={"Host": "evil.example:80"}) == 403
+        body = json.dumps({"id": "x", "status": "confirmed"}).encode()
+        assert code("/api/review", "POST", {"Content-Type": "application/json"}, body) == 403          # 沒有 Origin
+        assert code("/api/review", "POST", {"Origin": "http://evil.example", "Content-Type": "application/json"}, body) == 403
+        assert code("/api/review", "POST", {"Origin": base, "Content-Type": "text/plain"}, body) == 415
+        assert code("/api/review", "POST", {"Origin": base, "Content-Type": "application/json"}, body) == 200
+    finally:
+        srv.shutdown()

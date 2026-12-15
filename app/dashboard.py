@@ -128,7 +128,17 @@ def make_handler(api):
             self.end_headers()
             self.wfile.write(data)
 
+        def _origins(self):
+            port = self.server.server_address[1]
+            return {f"127.0.0.1:{port}", f"localhost:{port}"}
+
+        def _host_ok(self):
+            # 擋 DNS rebinding：別的網域即使解析到 127.0.0.1，Host 也不會是這兩個
+            return self.headers.get("Host", "") in self._origins()
+
         def do_GET(self):
+            if not self._host_ok():
+                return self._send(403, {"error": "host"})
             u = urlparse(self.path)
             q = {k: v[0] for k, v in parse_qs(u.query).items()}
             if q.get("source") and q["source"] not in SOURCES:
@@ -149,6 +159,11 @@ def make_handler(api):
                 return self._send(500, {"error": f"{type(e).__name__}: {e}"})
 
         def do_POST(self):
+            # 擋 CSRF：只收本頁送出的 JSON（別的網站送不出這個 Origin，送 application/json 也要先過 CORS 預檢）
+            if not self._host_ok() or self.headers.get("Origin", "").removeprefix("http://") not in self._origins():
+                return self._send(403, {"error": "origin"})
+            if not self.headers.get("Content-Type", "").startswith("application/json"):
+                return self._send(415, {"error": "content-type"})
             if urlparse(self.path).path != "/api/review":
                 return self._send(404, {"error": "not found"})
             try:
