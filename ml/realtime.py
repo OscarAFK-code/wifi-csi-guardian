@@ -377,9 +377,29 @@ class SerialReader(threading.Thread):
     def __init__(self, port, baud, q, save_path):
         super().__init__(daemon=True)
         import serial
+        self.port, self.baud = port, baud
         self.ser = serial.Serial(port, baud, timeout=0.2)     # 只開埠、不碰 DTR/RTS → 不會重開 B（增益保持）
         self.q, self.save_path, self.alive = q, save_path, True
-        self.n_ok = 0
+        self.n_ok, self.n_reconnect = 0, 0
+
+    def _reconnect(self):
+        """USB 被拔掉 → 每秒試著重新開埠，直到插回來（12/15 拔線測試發現：原本讀取執行緒直接結束，插回去也不會恢復）。
+        插回去 B 會斷電重開：引擎看到 B 的時鐘往回跳會自動重新校正，閘門在這段期間維持「無法判定」"""
+        import serial
+        try:
+            self.ser.close()
+        except Exception:  # noqa: BLE001
+            pass
+        while self.alive:
+            time.sleep(1.0)
+            try:
+                self.ser = serial.Serial(self.port, self.baud, timeout=0.2)
+            except Exception:  # noqa: BLE001
+                continue
+            self.n_reconnect += 1
+            print("\n✅ 序列埠重新連上（B 重開後會自動重新校正，校正時浴室要沒人）", flush=True)
+            return True
+        return False
 
     def clock(self):
         return time.time()
@@ -394,8 +414,14 @@ class SerialReader(threading.Thread):
             try:
                 line = self.ser.readline().decode(errors="ignore")
             except Exception as e:  # noqa: BLE001
-                print(f"\n⚠ 序列埠讀取失敗：{e}", flush=True)
-                break
+                print(f"\n⚠ 序列埠讀取失敗：{e}（等 USB 插回來，每秒重試）", flush=True)
+                f.writelines(rows)
+                rows.clear()
+                f.flush()
+                if not self._reconnect():
+                    break
+                parser = CSIParser()
+                continue
             if "gain locked" in line:
                 print("\n⚠ B 重新開機、重新鎖增益（需要浴室沒人）", flush=True)
             try:
@@ -488,7 +514,9 @@ class GateWatcher:
             return self.q
         self.next_t = now + 1.0
         self.q = gate.evaluate(now, calibrated=self.eng.cal is not None)
-        if self.q.state == UNAVAILABLE and self.eng.cal is not None:
+        # 開機校正不算（還沒開始監測）；但已經在監測時出事（例如拔線 → B 重開 → 重新校正），重新校正那段也要一起算時間，
+        # 否則要等重新校正完才通知（12/15 拔線測試第二輪：拔線後 30 秒才通知）
+        if self.q.state == UNAVAILABLE and (self.eng.cal is not None or self.bad_since is not None):
             self.bad_since = self.bad_since if self.bad_since is not None else now
             if not self.notified and now - self.bad_since >= SYS_NOTIFY_AFTER and self.alerts:
                 self.alerts.system(f"浴室守護系統暫時無法監測（{self.q.text()}），請確認設備或直接聯絡長輩。")
