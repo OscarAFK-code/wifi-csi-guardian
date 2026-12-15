@@ -40,7 +40,7 @@
 | 項目 | 優先 | 狀態 | 分支 | 備註 |
 |---|---|---|---|---|
 | 交接機制（本檔、plan.md） | — | ✅ | `finals/handoff` | |
-| W2 觀察品質閘門 | P0 | 🧪 | `finals/realtime-w1w2` | ✅ 真實資料驗證（`gate_check.py`）：乾淨資料開／不開一樣；刪 30%、切 5 秒時 0 次警報；途中修好重播在斷線處的 bug（+回歸測試，15 passed）。⚠ S02 坐馬桶時 8.8% 秒數遺失 > 25% → W3 要看。待：實機拔線測試 |
+| W2 觀察品質閘門 | P0 | 🧪 | `finals/realtime-w1w2` | ✅ 真實資料驗證（`gate_check.py`）＋✅ **實機拔線**（1.3 秒「資料中斷」、12 秒 Discord 通知、插回自動重連＋重新校正＋「已恢復」通知）。途中修 3 個 bug（重播斷線切批、USB 插回不恢復、重新校正期間不計時），都有回歸測試（17 passed）。⚠ S02 坐馬桶 8.8% 秒數遺失 > 25% → W3 要看。待：修好後再拔一次確認通知時機、遮住 B 觀察 |
 | W1 展場模式、preflight、launcher、換頻道 SOP | P0 | 🧪 | `finals/realtime-w1w2` | 程式完成（合成資料測過）；✅ 三種頻道韌體已編好（`firmware/prebuilt/`，A、B 各 3 份，未燒錄）；✅ 推播加 Discord（`--test-notify` 實測手機收到）。待：preflight 實機、預演、燒錄測試（**W3 錄完再換頻道**） |
 | W6 海報 | P1 | 🔄 | `finals/poster` | 初稿完成（1 頁 A1 向量 PDF）；待：全員審稿、QR（影片／說明書連結）、W3 一句話、圖 3 字太小 → 12/17 晚定稿、12/18 送印 |
 | W6 短片、解說稿 | P1 | 🔄 | `finals/pitch` | ✅ 解說稿 `docs/finals/pitch.md`（動線 7 站、30 秒／3 分鐘／加長版、出狀況話術、數字對照表）；短片分鏡 `docs/finals/video_shotlist.md`。待：設定 Telegram → **拍手機收到推播**（必要）、錄拔 USB「無法判定」→ Claude 剪輯 → 上傳 YouTube（不公開）；12/18 彩排前把 pitch.md 的 ⏳ 換成實際數字 |
@@ -105,6 +105,7 @@ python docs/finals/poster/build_poster.py       # → docs/finals/poster/out/pos
 - 向 GitHub Support 申請清除舊 commit `a9e1e3a`（repo 擁有者送出）
 
 ## 工作紀錄（新的寫在最上面）
+- 12/15 晚（開發機）：實機拔線測試兩輪。第一輪：拔線 1.3 秒顯示「無法判定：資料中斷」、12 秒 Discord 通知 ✅，但**插回去不會恢復** → 修 `SerialReader` 每秒重新開埠。第二輪：插回 1 秒重連、B 重開增益變了 → 自動重新校正 → 「已恢復監測」✅，但通知要等重新校正完（30 秒）才送 → 修 `GateWatcher`。兩個修正各加測試，已合進 dashboard／daily-use／architecture
 - 12/15 晚（開發機）：W2 `gate_check.py` 跑完並填 `results/finals/quality_gate.md` B 表；第一次跑抓到重播 bug（一批封包跨過斷線時閘門來不及評估，S03 切 5 秒多 1 次誤報）→ 修 `realtime.chunks` ＋回歸測試、重跑後 0 次。開機檢查：第一次紅燈（B 被燒成 Arduino）→ 備份 16 MB、燒回 `csi_recv_custom`、verify OK → 86 筆/秒、遺失 5.4%、0 亂碼、增益 49/−30 綠燈；沒人雜訊 5.7% 黃燈。增益是燒錄後重開時鎖的，**錄 W3 前要浴室沒人時跑 `b_reset.py`**。修正已合進 dashboard、architecture、daily-use
 - 12/15 晚（開發機）：① 推播加 Discord webhook（`ml/realtime.py`：環境變數 `DISCORD_WEBHOOK_URL` 或 `config/notify.local.json`；`--test-notify`；Telegram 保留），已合進 `finals/dashboard`（`notified` 改成看任一推播管道）、`finals/architecture`、`finals/daily-use`；實送 3 則測試（一般、跌倒格式、無法判定格式）② `firmware/build_channels.sh` 編好頻道 1／6／11 → `firmware/prebuilt/`（commit 在 `finals/realtime-w1w2`）③ 在 scratchpad worktree 把 6 個分支依序試合併（沒推）：只有 `.gitignore`、`progress.md` 結尾的文字衝突（兩邊都保留），程式沒衝突，`pytest` 35 passed ④ 儀表板操作錄影 `video/dashboard_sim.mp4`（33 秒、模擬資料，不進 git）給短片用 ⑤ 進階模型的網路研究寫進 `docs/finals/model_upgrade_notes.md`
 - 12/15 晚（開發機）：W5 架構文件（分支 `finals/architecture`）。Event Schema 照 `app/event_store.py` 實際格式寫，和 plan.md 草案不同處列表說明；圖上標出待驗收的元件。發現的缺口記在文件、沒改程式：每日統計沒算「系統沒開」的分鐘數、Telegram 失敗不重送、對外要說「只有推播和作息報告會連網」（海報那句同上一筆）
