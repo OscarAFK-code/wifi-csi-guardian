@@ -2,7 +2,7 @@
 
 > 完整計畫：[`docs/finals/plan.md`](plan.md)（W1～W9、取捨順序、當天清單）。
 > 這份檔案只記「現在做到哪、下一步做什麼、要注意什麼」。**每次停下來前都要更新這份並 push。**
-> 最後更新：2026/12/15 晚（W3 日常使用：錄製與分析工具完成，待錄）
+> 最後更新：2026/12/15 晚（W5 架構文件完成）
 
 ## 怎麼接手（給下一個 Claude Code / 組員）
 1. `git clone https://github.com/OscarAFK-code/wifi-csi-guardian.git`（12/15 起決賽工作都推在這裡；MickXie 已是協作者。之前暫用的 fork `MickXie/wifi-csi-guardian` 不再更新）
@@ -46,7 +46,7 @@
 | W6 短片、解說稿 | P1 | 🔄 | `finals/pitch` | ✅ 解說稿 `docs/finals/pitch.md`（動線 7 站、30 秒／3 分鐘／加長版、出狀況話術、數字對照表）；短片分鏡 `docs/finals/video_shotlist.md`。待：設定 Telegram → **拍手機收到推播**（必要）、錄拔 USB「無法判定」→ Claude 剪輯 → 上傳 YouTube（不公開）；12/18 彩排前把 pitch.md 的 ⏳ 換成實際數字 |
 | W3 日常使用誤報 | P1 | 🔄 | `finals/daily-use`（從 `finals/realtime-w1w2` 開） | ✅ 工具：`record_session.py --daily-use 2`（語音帶洗手、刷牙、如廁、洗臉、淋浴區不開水、整理、進出；每輪約 11 分、不跌倒）、`ml/daily_use.py`（凍結 RF 重播、誤報／時、閘門比例、逐筆圖）；S03 試跑和初賽重播驗證一致。待：**浴室錄 ≥ 60 分鐘**（步驟在 `results/finals/daily_use.md`）→ Claude 分析、填逐筆原因 → 海報一句話 |
 | W4 事件紀錄、每日統計、LLM 報告、儀表板 | P1 | 🧪 | `finals/dashboard` | 程式＋測試完成（28 passed）；儀表板已改成新設計（浴室磁磚牆、門鎖首屏、三種外觀：瓷白／夜燈／清晰），開發機截圖驗收完成、手機版修好、兩張圖重拍。待：有金鑰的機器做 LLM 抽查 5 份、即時系統接上看事件。步驟見分支內 `docs/finals/w4_dashboard.md` |
-| W5 架構文件 | P1 | ⏳ | `finals/architecture` | |
+| W5 架構文件 | P1 | ✅ | `finals/architecture`（從 `finals/dashboard` 開） | `docs/architecture/`：C4 情境圖＋容器圖（`build_c4.py` 產生 SVG，海報寬 ≥ 46 cm 字 ≥ 24 pt）、Event Schema（md＋json）＋一致性測試（32 passed）、介面契約 2 張、ADR-001 本機 vs 雲端、ADR-002 RF vs CNN。實機驗收後把圖上的「待驗收」拿掉（改 `build_c4.py` 重產）。合併順序：`finals/realtime-w1w2` → `finals/dashboard` → `finals/architecture` |
 | W8 詢答手冊 | P1 | ⏳ | `finals/qa` | |
 | W7 測試、CI、REPRODUCE.md | P1 | ⏳ | `finals/tests` | |
 
@@ -102,6 +102,7 @@ python docs/finals/poster/build_poster.py       # → docs/finals/poster/out/pos
 - 向 GitHub Support 申請清除舊 commit `a9e1e3a`（repo 擁有者送出）
 
 ## 工作紀錄（新的寫在最上面）
+- 12/15 晚（開發機）：W5 架構文件（分支 `finals/architecture`）。Event Schema 照 `app/event_store.py` 實際格式寫，和 plan.md 草案不同處列表說明；圖上標出待驗收的元件。發現的缺口記在文件、沒改程式：每日統計沒算「系統沒開」的分鐘數、Telegram 失敗不重送、對外要說「只有推播和作息報告會連網」（海報那句同上一筆）
 - 12/15 晚（開發機）：W3 工具（分支 `finals/daily-use`）。錄製模式乾跑通過；`ml/daily_use.py` 拿 S03＋S03b 試跑 → 6/12、2.8 次/時、F1 0.63，和 `results/realtime_check_S03+S03b.json` 一樣，開閘門不改變警報；`pytest tests/` 17 passed。試跑發現區塊之間有未計入的警報（見「需要使用者決定」）。試跑的圖沒進 git（不是日常使用資料）
 - 12/15 晚（開發機）：W6 解說稿與短片分鏡（分支 `finals/pitch`）。`pitch.md`：現場實機＝展場模式、成績＝浴室模型期末測試，兩者分開講；每個數字對到說明書表號或 repo 檔案；未驗收的（推播、預演、閘門真實資料、W3、LLM 抽查）標 ⏳。`video_shotlist.md`：目標 2:40，沿用初賽 21:25 浴室實機素材，新拍手機推播與「無法判定」示範。發現海報「資料不上傳雲端」與 W4 作息報告不一致（見「需要使用者決定」）
 - 12/15 晚（開發機）：儀表板重新設計（`finals/dashboard` 的 `074c5b0`）：首屏是門鎖上的「有人／無人」小窗、一週是浴室磁磚牆（7 天 × 24 小時），主題改成**瓷白（預設）／夜燈（深色）／清晰（高對比白底）**，網址 `?theme=porcelain|nightlight|clear`。開發機驗收（`203a142`）：三種主題 × 1280／390 px 整頁截圖，電腦版沒問題；修了 4 個問題——手機警報表撐寬整頁（改卡片）、手機時間軸刻度字約 4 px（viewBox 跟實際寬度）、清晰主題按鈕／選單邊框是白色看不到（新增 `--edge`）、手機「外觀」選單超出左邊；重拍 `docs/finals/fig_dashboard_sim.png`、`fig_dashboard_timeline_sim.png`；progress.md、w4_dashboard.md 改成新主題名稱。360～1280 px、一般／字放大，頁面都不會左右晃；28 passed
