@@ -125,7 +125,7 @@
       <div class="box done" style="flex:2.2">筆電（本機運算）<br>品質閘門・兩段式偵測</div>
     </div>
     <div class="flow" style="margin-top:3mm">
-      <div class="box done">Telegram<br>跌倒推播</div>
+      <div class="box done">Discord<br>跌倒推播</div>
       <div class="box plan">每日統計<br>作息報告</div>
       <div class="box plan">家屬<br>儀表板</div>
       <div class="box plan">LINE<br>推播</div>
@@ -175,7 +175,7 @@
       <tr><td>1D-CNN 兩段式</td><td>10/12</td><td>90.9</td><td>0.11</td></tr>
       <tr class="best"><td>隨機森林兩段式（採用）</td><td>7/12</td><td>5.7</td><td>0.67</td></tr>
     </table>
-    <p class="src" style="margin-top:2mm">出處：說明書表 12（S01＋S02 訓練 → S03＋S03b 測試，4 位受試者、48 次模擬跌倒）。{{DAILY_USE}}</p>
+    <p class="src" style="margin-top:2mm">出處：說明書表 12（S01＋S02 訓練 → S03＋S03b 測試，4 位受試者、48 次模擬跌倒）。<b>日常使用 44 分鐘：誤報 0 次</b>（決賽補充實驗）</p>
   </section>
 </div>
 
@@ -211,13 +211,13 @@
   <h2>限制與誠實聲明</h2>
   <ul>
     <li>跌倒是在軟墊上模擬（站定後倒下）；同一間浴室、4 位受試者。慢慢倒的弱跌倒較難抓（清楚 5/7、弱 2/5）。</li>
-    <li>期末測試只有 12 次跌倒，錯 1 次 = 召回率差 8%。現場展示用「展場模式」（現場校正＋規則）與浴室真實資料重播。</li>
+    <li>期末測試只有 12 次跌倒，錯 1 次 = 召回率差 8%；坐馬桶時人擋住訊號，68% 時間回報「無法判定」。現場用「展場模式」（現場校正＋規則）與浴室資料重播。</li>
     <li><b>沒有警報不等於沒有跌倒；本系統不取代緊急救援。</b></li>
   </ul>
 </section>
 
 <footer>
-  <div class="src">本作品未使用任何中國籍或中資的模型、API 與工具。<br>即時運算在本機完成，資料不上傳雲端；不保存任何影像。</div>
+  <div class="src">本作品未使用任何中國籍或中資的模型、API 與工具。<br>偵測在本機運算；只有推播與作息報告會連網（不含 CSI）。不保存任何影像。</div>
   <div class="qrs">{{QR_GITHUB}}{{QR_VIDEO}}{{QR_REPORT}}</div>
 </footer>
 
