@@ -2,7 +2,7 @@
 
 > 完整計畫：[`docs/finals/plan.md`](plan.md)（W1～W9、取捨順序、當天清單）。
 > 這份檔案只記「現在做到哪、下一步做什麼、要注意什麼」。**每次停下來前都要更新這份並 push。**
-> 最後更新：2026/12/15 晚（W2 真實資料驗證完成、修重播 bug；開機檢查發現 B 第三次被燒成 Arduino → 已備份、燒回）
+> 最後更新：2026/12/15 晚（W3 日常使用 S04a 完成：0 次誤報、坐馬桶 68% 無法判定；W2 實機拔線測試完成並修 2 個 bug）
 
 ## 怎麼接手（給下一個 Claude Code / 組員）
 1. `git clone https://github.com/OscarAFK-code/wifi-csi-guardian.git`（12/15 起決賽工作都推在這裡；MickXie 已是協作者。之前暫用的 fork `MickXie/wifi-csi-guardian` 不再更新）
@@ -44,7 +44,7 @@
 | W1 展場模式、preflight、launcher、換頻道 SOP | P0 | 🧪 | `finals/realtime-w1w2` | 程式完成（合成資料測過）；✅ 三種頻道韌體已編好（`firmware/prebuilt/`，A、B 各 3 份，未燒錄）；✅ 推播加 Discord（`--test-notify` 實測手機收到）。待：preflight 實機、預演、燒錄測試（**W3 錄完再換頻道**） |
 | W6 海報 | P1 | 🔄 | `finals/poster` | 初稿完成（1 頁 A1 向量 PDF）；待：全員審稿、QR（影片／說明書連結）、W3 一句話、圖 3 字太小 → 12/17 晚定稿、12/18 送印 |
 | W6 短片、解說稿 | P1 | 🔄 | `finals/pitch` | ✅ 解說稿 `docs/finals/pitch.md`（動線 7 站、30 秒／3 分鐘／加長版、出狀況話術、數字對照表）；短片分鏡 `docs/finals/video_shotlist.md`。待：設定 Telegram → **拍手機收到推播**（必要）、錄拔 USB「無法判定」→ Claude 剪輯 → 上傳 YouTube（不公開）；12/18 彩排前把 pitch.md 的 ⏳ 換成實際數字 |
-| W3 日常使用誤報 | P1 | 🔄 | `finals/daily-use`（從 `finals/realtime-w1w2` 開） | ✅ 工具：`record_session.py --daily-use 2`（語音帶洗手、刷牙、如廁、洗臉、淋浴區不開水、整理、進出；每輪約 11 分、不跌倒）、`ml/daily_use.py`（凍結 RF 重播、誤報／時、閘門比例、逐筆圖）；S03 試跑和初賽重播驗證一致。待：**浴室錄 ≥ 60 分鐘**（步驟在 `results/finals/daily_use.md`）→ Claude 分析、填逐筆原因 → 海報一句話 |
+| W3 日常使用誤報 | P1 | 🧪 | `finals/daily-use` | ✅ **S04a 錄完、分析完**（12/15 晚）：監測 44 分（有人 30 分、洗手台開水），**誤報 0 次**（不開閘門也 0）；最高 P 0.397（門檻 0.40），0 次的 95% 上界約 4 次/時。⚠ **坐馬桶時 68% 無法判定**（掉包，擺位盲區，同 S02）。結果 `results/finals/daily_use.md`。可選：補 P3 第 2 輪（`--session S04b`）湊滿 60 分 |
 | W4 事件紀錄、每日統計、LLM 報告、儀表板 | P1 | 🧪 | `finals/dashboard` | 程式＋測試完成（28 passed）；儀表板已改成新設計（浴室磁磚牆、門鎖首屏、三種外觀：瓷白／夜燈／清晰），開發機截圖驗收完成、手機版修好、兩張圖重拍。待：有金鑰的機器做 LLM 抽查 5 份、即時系統接上看事件。步驟見分支內 `docs/finals/w4_dashboard.md` |
 | W5 架構文件 | P1 | ✅ | `finals/architecture`（從 `finals/dashboard` 開） | `docs/architecture/`：C4 情境圖＋容器圖（`build_c4.py` 產生 SVG，海報寬 ≥ 46 cm 字 ≥ 24 pt）、Event Schema（md＋json）＋一致性測試（32 passed）、介面契約 2 張、ADR-001 本機 vs 雲端、ADR-002 RF vs CNN。實機驗收後把圖上的「待驗收」拿掉（改 `build_c4.py` 重產）。合併順序：`finals/realtime-w1w2` → `finals/dashboard` → `finals/architecture` |
 | W8 詢答手冊 | P1 | ⏳ | `finals/qa` | |
@@ -95,6 +95,7 @@ python docs/finals/poster/build_poster.py       # → docs/finals/poster/out/pos
 - ⚠ **B 第三次被燒成 Arduino 程式**（12/15 晚開機檢查發現，編譯路徑是組員那台 Mac）。已備份到 `data/raw/20261215/` 並燒回。請組員**不要再拿 A、B 燒別的程式**；需要練習請用另外的板子。每次開工先跑 `tools/preflight.py`，紅燈「沒有收到 CSI_DATA」就先 `verify_flash`
 - 要不要做「進階模型」補充實驗？做的話 W3 那趟加錄新跌倒 session S05（約 40 分鐘）當新考卷（見 `docs/finals/model_upgrade_notes.md`）
 - W3 錄製時間與受試者（3 人 × 2 輪 ≈ 70 分鐘；錄之前開發機先做漂移檢查）
+- ✅ W3 出來了：日常 44 分鐘 0 次誤報（上界約 4 次/時），對外以這個為主；但一定要同時講「坐馬桶時 68% 無法判定」，不要只講 0 次
 - ⚠ 對外講 5.7 次/時要小心：初賽評估不算區塊之間（進出浴室、準備）的時間，S03 這段 6.4 分鐘有 2 次警報。W3 會把進出算進去，日常數字可能比 5.7 高 → 解說稿、海報講「期末測試的平常時段」，W3 出來後以 W3 為主
 - ~~Telegram~~ → 改用 **Discord webhook**（12/15 使用者提供，存在開發機 `config/notify.local.json`，不進 git）。⚠ 網址出現在對話紀錄裡，決賽後到 Discord 頻道設定刪掉重建
 - 海報底部「資料不上傳雲端」要改：作息報告開 AI 改寫時，會把當天統計數字（不含 CSI、影像）送到 Claude API → 建議改成「跌倒偵測在本機運算；只有作息報告會送出統計數字」
@@ -105,6 +106,7 @@ python docs/finals/poster/build_poster.py       # → docs/finals/poster/out/pos
 - 向 GitHub Support 申請清除舊 commit `a9e1e3a`（repo 擁有者送出）
 
 ## 工作紀錄（新的寫在最上面）
+- 12/15 晚（開發機）：W3 S04a。錄前檢查 0.882 → 使用者調整板子 → 0.978、雜訊 1.19 倍 ✅；錄 P1 ×2、P3 ×1 → 0 次誤報、最高 P 0.397；坐馬桶 68% 無法判定（P1 28%／94%、P3 83%）。`daily_use.py` 加各活動分析
 - 12/15 晚（開發機）：實機拔線測試兩輪。第一輪：拔線 1.3 秒顯示「無法判定：資料中斷」、12 秒 Discord 通知 ✅，但**插回去不會恢復** → 修 `SerialReader` 每秒重新開埠。第二輪：插回 1 秒重連、B 重開增益變了 → 自動重新校正 → 「已恢復監測」✅，但通知要等重新校正完（30 秒）才送 → 修 `GateWatcher`。兩個修正各加測試，已合進 dashboard／daily-use／architecture
 - 12/15 晚（開發機）：W2 `gate_check.py` 跑完並填 `results/finals/quality_gate.md` B 表；第一次跑抓到重播 bug（一批封包跨過斷線時閘門來不及評估，S03 切 5 秒多 1 次誤報）→ 修 `realtime.chunks` ＋回歸測試、重跑後 0 次。開機檢查：第一次紅燈（B 被燒成 Arduino）→ 備份 16 MB、燒回 `csi_recv_custom`、verify OK → 86 筆/秒、遺失 5.4%、0 亂碼、增益 49/−30 綠燈；沒人雜訊 5.7% 黃燈。增益是燒錄後重開時鎖的，**錄 W3 前要浴室沒人時跑 `b_reset.py`**。修正已合進 dashboard、architecture、daily-use
 - 12/15 晚（開發機）：① 推播加 Discord webhook（`ml/realtime.py`：環境變數 `DISCORD_WEBHOOK_URL` 或 `config/notify.local.json`；`--test-notify`；Telegram 保留），已合進 `finals/dashboard`（`notified` 改成看任一推播管道）、`finals/architecture`、`finals/daily-use`；實送 3 則測試（一般、跌倒格式、無法判定格式）② `firmware/build_channels.sh` 編好頻道 1／6／11 → `firmware/prebuilt/`（commit 在 `finals/realtime-w1w2`）③ 在 scratchpad worktree 把 6 個分支依序試合併（沒推）：只有 `.gitignore`、`progress.md` 結尾的文字衝突（兩邊都保留），程式沒衝突，`pytest` 35 passed ④ 儀表板操作錄影 `video/dashboard_sim.mp4`（33 秒、模擬資料，不進 git）給短片用 ⑤ 進階模型的網路研究寫進 `docs/finals/model_upgrade_notes.md`
