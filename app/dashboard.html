@@ -32,6 +32,7 @@ html { font-size: 17px; } html.big { font-size: 20px; }
   --flag: #8a5a10; --flag-mark: #c8912a; --alert: #b5382a; --alert-soft: #f6e1dd;
   --tile-0: #e1e9e7; --tile-1: #c9e2dc; --tile-2: #8fc6ba; --tile-3: #4ea294; --tile-4: #23786e; --tile-5: #0e4f4a;
   --s-active: #2b5fa8; --s-still: #3e9e6b; --s-lying: #d2691e; --s-unavail: #8d9a98;
+  --edge: #cbd5d3;          /* 按鈕、選單、標籤的邊框 */
   --sign-slot: #dfe6e4; --glaze: inset 0 1px 0 #ffffff80, inset 0 -1px 0 #0e4f4a14;
   color-scheme: light;
 }
@@ -42,6 +43,7 @@ html { font-size: 17px; } html.big { font-size: 20px; }
   --flag: #e8b45a; --flag-mark: #e8b45a; --alert: #ff8a75; --alert-soft: #3a1f1b;
   --tile-0: #1d3332; --tile-1: #1f4a45; --tile-2: #2e6e65; --tile-3: #3f9a8c; --tile-4: #6cc6b6; --tile-5: #b4ebe0;
   --s-active: #5b93e0; --s-still: #4fb07c; --s-lying: #de7a33; --s-unavail: #6f817f;
+  --edge: #0a1514;
   --sign-slot: #0b1817; --glaze: inset 0 1px 0 #ffffff14, inset 0 -1px 0 #00000040;
   color-scheme: dark;
 }
@@ -52,6 +54,7 @@ html { font-size: 17px; } html.big { font-size: 20px; }
   --flag: #6b4407; --flag-mark: #b07810; --alert: #a3241a; --alert-soft: #fbe4e0;
   --tile-0: #e6ebea; --tile-1: #b7d8d1; --tile-2: #6fb3a5; --tile-3: #2c8577; --tile-4: #0f5c54; --tile-5: #032e2a;
   --s-active: #1f4f99; --s-still: #2e8558; --s-lying: #c45a12; --s-unavail: #7a8786;
+  --edge: #5c6b69;          /* 磁磚縫是白的，邊框要另外給深色（白底對比 5.5:1） */
   --sign-slot: #e6ebea; --glaze: none;
   color-scheme: light;
 }
@@ -78,14 +81,14 @@ header.top .wrap { display: flex; align-items: center; gap: 20px; min-height: 72
 .seg { display: inline-grid; grid-auto-flow: column; gap: var(--gap); background: var(--grout); padding: var(--gap); border-radius: 6px; }
 .seg button { border: 0; background: var(--surface); padding: 7px 14px; cursor: pointer; border-radius: var(--tile-r); font-size: .94rem; color: var(--muted); }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 600; }
-select.date { font: inherit; font-size: .94rem; color: var(--ink); background: var(--surface); border: 1px solid var(--grout);
+select.date { font: inherit; font-size: .94rem; color: var(--ink); background: var(--surface); border: 1px solid var(--edge);
               border-radius: 6px; padding: 7px 10px; }
 .theme { position: relative; }
-.iconbtn { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 6px; border: 1px solid var(--grout);
+.iconbtn { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 6px; border: 1px solid var(--edge);
            background: var(--surface); cursor: pointer; }
 .iconbtn svg { width: 22px; height: 22px; }
 .menu { position: absolute; right: 0; top: 48px; z-index: 30; width: 250px; padding: 8px; border-radius: 8px; background: var(--surface);
-        border: 1px solid var(--grout); box-shadow: 0 14px 34px -14px #0006; display: none; }
+        border: 1px solid var(--edge); box-shadow: 0 14px 34px -14px #0006; display: none; }
 .menu.open { display: block; }
 .menu p { font-size: var(--step--1); color: var(--muted); margin: 4px 8px 6px; }
 .opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border: 0; background: none; border-radius: 6px; cursor: pointer; text-align: left; }
@@ -129,7 +132,7 @@ section { padding: 64px 0 0; }
 .method { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 20px; font-size: var(--step--1); color: var(--muted); }
 .btn { border: 0; border-radius: 6px; background: var(--accent); color: var(--accent-ink); padding: 9px 16px; font-weight: 600; cursor: pointer; font-size: .94rem; }
 .btn[disabled] { opacity: .6; cursor: progress; }
-.btn.quiet { background: transparent; color: var(--ink); border: 1px solid var(--grout); font-weight: 500; padding: 5px 12px; }
+.btn.quiet { background: transparent; color: var(--ink); border: 1px solid var(--edge); font-weight: 500; padding: 5px 12px; }
 .flags { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 10px; }
 .flags li { display: grid; grid-template-columns: 18px 1fr; gap: 10px; align-items: baseline; }
 .flags li::before { content: ""; width: 11px; height: 11px; transform: rotate(45deg) translateY(-1px); background: var(--flag-mark); justify-self: center; }
@@ -162,6 +165,7 @@ th { color: var(--muted); font-weight: 500; font-size: var(--step--1); }
 
 /* ---------- 一週的磁磚牆 ---------- */
 .wall-scroll { overflow-x: auto; margin-top: 28px; padding: 4px 4px 8px; }
+.scroll-hint { display: none; margin-top: 8px; font-size: var(--step--1); color: var(--muted); }
 .wall { display: grid; grid-template-columns: 74px minmax(0, 1fr) repeat(3, 60px); gap: 8px 10px; min-width: 760px; align-items: center; }
 .wall .hd { font-size: var(--step--1); color: var(--muted); line-height: 1.2; }
 .wall .hd.num { text-align: right; }
@@ -190,9 +194,9 @@ th { color: var(--muted); font-weight: 500; font-size: var(--step--1); }
 .ramp .tile, .wall-legend .tile { width: 16px; height: 16px; aspect-ratio: auto; }
 
 /* ---------- 警報 ---------- */
-.tag { font-size: var(--step--1); padding: 2px 10px; border-radius: 4px; background: var(--surface); border: 1px solid var(--grout); white-space: nowrap; }
+.tag { font-size: var(--step--1); padding: 2px 10px; border-radius: 4px; background: var(--surface); border: 1px solid var(--edge); white-space: nowrap; }
 .tag.confirmed { background: var(--alert-soft); border-color: var(--alert); color: var(--alert); }
-.empty-state { margin-top: 20px; padding: 20px; border: 1px dashed var(--grout); border-radius: 6px; color: var(--muted); }
+.empty-state { margin-top: 20px; padding: 20px; border: 1px dashed var(--edge); border-radius: 6px; color: var(--muted); }
 td.when { font-weight: 600; } td.when .ic { color: var(--alert); margin-right: 6px; }
 #al-body table { margin-top: 20px; }
 
@@ -215,6 +219,16 @@ footer { margin-top: 88px; padding: 28px 0 56px; border-top: 1px solid var(--rul
   .sign { width: 160px; height: 80px; } .sign .face { font-size: 1.7rem; }
   .now h1 { font-size: var(--step-3); }
   .day-grid { grid-template-columns: 1fr; gap: 32px; }
+  .scroll-hint { display: block; }
+}
+@media (max-width: 560px) {
+  #al-body table, #al-body tbody, #al-body tr, #al-body td { display: block; width: 100%; }
+  #al-body tr.hdr { display: none; }
+  #al-body tr { padding: 10px 0 14px; border-bottom: 1px solid var(--rule); }
+  #al-body td { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border: 0; padding: 4px 0; }
+  #al-body td::before { content: attr(data-label); color: var(--muted); font-size: var(--step--1); font-weight: 400; }
+  #al-body td.act { justify-content: flex-start; gap: 10px; padding-top: 10px; }
+  #al-body td.act::before { content: none; }
 }
 @media print { header.top .seg, .theme, .btn { display: none !important; } section { break-inside: avoid; } }
 </style>
@@ -291,6 +305,7 @@ footer { margin-top: 88px; padding: 28px 0 56px; border-top: 1px solid var(--rul
     <h2>這一週什麼時候用了浴室</h2>
     <p class="lede">每一格是一小時，顏色越深，那一小時待在浴室越久。點一列就看那一天。</p>
     <div class="wall-scroll"><div class="wall" id="wall"></div></div>
+    <p class="scroll-hint">← 左右滑動，看整天和右邊的次數 →</p>
     <div class="wall-legend" id="wall-legend"></div>
   </section>
 
@@ -346,7 +361,11 @@ function setTheme(t) {
   try { localStorage.setItem("guardian-theme", t); } catch (e) {}
   document.querySelectorAll(".opt[data-pick]").forEach((b) => b.setAttribute("aria-checked", b.dataset.pick === t));
 }
-tbtn.onclick = (e) => { e.stopPropagation(); const o = menu.classList.toggle("open"); tbtn.setAttribute("aria-expanded", o); };
+function placeMenu() {                              // 手機上按鈕在左邊：選單往右挪，不要超出畫面
+  menu.style.right = ""; const r = menu.getBoundingClientRect();
+  if (r.left < 12) menu.style.right = `${Math.round(r.left - 12)}px`;
+}
+tbtn.onclick = (e) => { e.stopPropagation(); const o = menu.classList.toggle("open"); tbtn.setAttribute("aria-expanded", o); if (o) placeMenu(); };
 document.addEventListener("click", (e) => { if (!menu.contains(e.target)) { menu.classList.remove("open"); tbtn.setAttribute("aria-expanded", false); } });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && menu.classList.contains("open")) { menu.classList.remove("open"); tbtn.focus(); } });
 document.querySelectorAll(".opt[data-pick]").forEach((b) => b.onclick = () => setTheme(b.dataset.pick));
@@ -423,19 +442,24 @@ function numRow(label, val, unit, base, flagged, extra) {
   })();
   return `<div class="${extra || ""}"><dt>${label}</dt><dd>${fmt(val)}<small>${unit}</small></dd>${cmp}</div>`;
 }
+let lastStrip = null, stripTimer = 0;
+addEventListener("resize", () => { clearTimeout(stripTimer); stripTimer = setTimeout(() => lastStrip && drawStrip(lastStrip), 150); });
 function drawStrip(events) {
   const svg = $("strip"); svg.innerHTML = "";
   const defs = el("defs", {}, svg);
   const pat = el("pattern", { id: "hatch", width: 5, height: 5, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
   el("rect", { width: 5, height: 5, fill: "var(--tile-0)" }, pat);
   el("rect", { width: 2, height: 5, fill: "var(--s-unavail)" }, pat);
-  const X = (s) => (s / 86400) * 1000, top = 22, h = 40;
+  lastStrip = events;
+  const W = Math.max(Math.round(svg.getBoundingClientRect().width) || 1000, 280);
+  svg.setAttribute("viewBox", `0 0 ${W} 92`);
+  const X = (s) => (s / 86400) * W, top = 22, h = 40;
   for (const [a, b] of [[0, 6], [22, 24]]) {
     el("rect", { x: X(a * 3600), y: 8, width: X((b - a) * 3600), height: 5, rx: 2.5, fill: "var(--muted)", opacity: .45 }, svg);
   }
   el("text", { x: X(6 * 3600) + 6, y: 14 }, svg).textContent = "夜間";
   el("text", { x: X(22 * 3600) - 6, y: 14, "text-anchor": "end" }, svg).textContent = "夜間";
-  el("rect", { x: 0, y: top, width: 1000, height: h, rx: 4, fill: "var(--tile-0)" }, svg);
+  el("rect", { x: 0, y: top, width: W, height: h, rx: 4, fill: "var(--tile-0)" }, svg);
   for (const e of events) {
     if (!FILL[e.type]) continue;
     const r = el("rect", { x: X(e.start), y: top, width: Math.max(X(e.end) - X(e.start), 2), height: h, fill: FILL[e.type] }, svg);
@@ -448,7 +472,7 @@ function drawStrip(events) {
     c.dataset.tip = `可能跌倒的警報 ${hm(e.start)}`;
     el("text", { x: x + 10, y: top + h + 20, style: "fill:var(--alert);font-weight:600" }, svg).textContent = `警報 ${hm(e.start)}`;
   }
-  for (let hh = 0; hh <= 24; hh += 3) {
+  for (let hh = 0; hh <= 24; hh += W < 600 ? 6 : 3) {
     el("text", { x: X(hh * 3600), y: top + h + 20, "text-anchor": hh === 0 ? "start" : hh === 24 ? "end" : "middle" }, svg).textContent = `${hh}:00`;
   }
 }
@@ -531,9 +555,9 @@ function markWall() {
 async function loadAlerts() {
   const a = (await api("/api/alerts?source=" + src)).alerts;
   const REV = { pending: "還沒回報", confirmed: "真的跌倒", false_alarm: "誤報" };
-  $("al-body").innerHTML = a.length ? "<table><tr><th>時間</th><th>模型的把握</th><th>有沒有通知家人</th><th>家人回報</th><th></th></tr>" +
-    a.map((x) => `<tr><td class="when"><span class="ic">●</span>${esc(x.time)}</td><td>${(x.p * 100).toFixed(0)}%</td><td>${x.notified ? "有" : "沒有"}</td>` +
-      `<td><span class="tag ${x.review}">${REV[x.review]}</span></td><td style="white-space:nowrap;text-align:right"><button class="btn quiet" data-id="${x.id}" data-s="confirmed">是跌倒</button> <button class="btn quiet" data-id="${x.id}" data-s="false_alarm">是誤報</button></td></tr>`).join("") + "</table>"
+  $("al-body").innerHTML = a.length ? "<table><tr class=\"hdr\"><th>時間</th><th>模型的把握</th><th>有沒有通知家人</th><th>家人回報</th><th></th></tr>" +
+    a.map((x) => `<tr><td class="when" data-label="時間"><span><span class="ic">●</span>${esc(x.time)}</span></td><td data-label="模型的把握">${(x.p * 100).toFixed(0)}%</td><td data-label="有沒有通知家人">${x.notified ? "有" : "沒有"}</td>` +
+      `<td data-label="家人回報"><span class="tag ${x.review}">${REV[x.review]}</span></td><td class="act" style="white-space:nowrap;text-align:right"><button class="btn quiet" data-id="${x.id}" data-s="confirmed">是跌倒</button> <button class="btn quiet" data-id="${x.id}" data-s="false_alarm">是誤報</button></td></tr>`).join("") + "</table>"
     : `<p class="empty-state">這段期間沒有跌倒警報。</p>`;
   $("al-body").querySelectorAll("button").forEach((b) => b.onclick = async () => {
     await fetch("/api/review", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: b.dataset.id, status: b.dataset.s }) });
