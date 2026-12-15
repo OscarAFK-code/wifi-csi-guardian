@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>基於 WiFi CSI 之無鏡頭浴室跌倒偵測系統｜專題海報</title>
+<link rel="stylesheet" href="fonts/400.css"><link rel="stylesheet" href="fonts/700.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#6b7280;font-family:"Noto Sans TC","Source Han Sans TC","思源黑體","PingFang TC","Microsoft JhengHei",sans-serif;color:#2a3140}
+.poster{width:1414px;height:2000px;margin:0 auto;background:#fff;position:relative;overflow:hidden}
+header{padding:40px 52px 0}
+.kick{font-size:15px;color:#17807f;font-weight:700;letter-spacing:.5px}
+h1{font-size:56px;line-height:1.2;color:#1d2b45;margin:10px 0 6px;font-weight:700}
+.en{font-size:19px;color:#4a5466;line-height:1.4}
+.au{margin-top:16px;font-size:17px;line-height:1.7;color:#2a3140}
+.au b{color:#1d2b45}
+.au span{color:#6b7385;margin:0 10px}
+.rule{margin:20px 52px 0;border-top:4px solid #1d2b45;border-bottom:1px solid #1d2b45;height:7px}
+.cols{display:flex;gap:36px;padding:24px 52px 0}
+.col{flex:1;display:flex;flex-direction:column;gap:26px;min-width:0}
+h2{font-size:23px;color:#1d2b45;border-bottom:1.5px solid #1d2b45;padding-bottom:4px;margin-bottom:9px;font-weight:700}
+h2 .n{color:#17807f;margin-right:8px}
+p,li{font-size:16px;line-height:1.7;text-align:justify}
+p+p{margin-top:6px}
+ul,ol{padding-left:20px}
+li+li{margin-top:3px}
+strong{color:#1d2b45;font-weight:700}
+figure{margin-top:8px}
+figcaption{font-size:13.5px;color:#5b6475;margin-top:4px;line-height:1.5}
+figcaption b,.tcap b{color:#1d2b45}
+.tcap{font-size:13.5px;color:#5b6475;margin:8px 0 3px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+thead th{border-top:2px solid #1d2b45;border-bottom:1px solid #1d2b45;padding:5px 6px;font-weight:700;color:#1d2b45;text-align:center}
+td{padding:5px 6px;text-align:center;border-bottom:1px solid #e1e4e9}
+tbody tr:last-child td{border-bottom:2px solid #1d2b45}
+td:first-child,th:first-child{text-align:left}
+.t1 td:first-child{white-space:nowrap}
+tr.best td{font-weight:700;color:#1d2b45;background:#eef5f5}
+.kv td:first-child{color:#5b6475;width:34%}
+.kv td{text-align:left}
+.call{border-left:3px solid #17807f;padding:4px 0 4px 12px;margin-top:8px;font-size:16px;line-height:1.65;color:#1d2b45}
+footer{position:absolute;left:52px;right:52px;bottom:26px;border-top:1.5px solid #1d2b45;padding-top:12px;display:flex;align-items:center;gap:22px;font-size:13px;color:#5b6475}
+footer .sp{flex:1}
+.qr{display:flex;align-items:center;gap:8px}
+.qr i{width:64px;height:64px;border:1.2px dashed #9aa3b2;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;color:#9aa3b2}
+</style></head><body>
+<div class="poster">
+<header>
+  <div class="kick">2026 全國 AI 專題創意競賽　大會專題類・資電領域組</div>
+  <h1>基於 WiFi CSI 之無鏡頭浴室跌倒偵測系統</h1>
+  <div class="en">Camera-free Fall Detection in Bathrooms Using WiFi CSI on ESP32 with a Two-stage Random Forest Classifier</div>
+  <div class="au"><b>參賽隊伍：弄倒輝達人</b><span>|</span>報名編號 A397</div>
+</header>
+<div class="rule"></div>
+<div class="cols">
+
+<!-- ===== 第一欄 ===== -->
+<div class="col">
+  <section><h2><span class="n">1</span>研究動機</h2>
+    <p>浴室是長者最容易跌倒的地點之一，卻也是最不適合安裝攝影機的空間。穿戴式裝置在洗澡時通常會被取下，緊急按鈕則需要當事人仍有意識才能使用。</p>
+    <p>本研究的目標是建立一套<strong>不需影像、不需配戴</strong>的偵測系統，在跌倒發生後自動發出警報。</p></section>
+
+  <section><h2><span class="n">2</span>感測原理</h2>
+    <p>人體在空間中移動會改變 WiFi 訊號的傳播路徑。通道狀態資訊（Channel State Information, CSI）記錄每個子載波的振幅與相位，可用來推估環境中的動作，且不包含任何影像內容。系統僅使用兩片 ESP32 開發板，分別作為發射端與接收端。</p></section>
+
+  <section><h2><span class="n">3</span>系統配置</h2>
+    <figure><svg id="iso" viewBox="60 25 440 330" style="width:100%;height:320px"></svg>
+    <figcaption><b>圖 1</b>　浴室場域配置。發射端（TX）與接收端（RX）分置浴室兩側；虛線為訊號路徑，橘色為跌倒後躺地的位置示意。</figcaption></figure></section>
+
+  <section><h2><span class="n">4</span>韌體設計</h2>
+    <p>官方範例在實際浴室中每秒僅取得 69 筆資料、遺失率 24%，原因是序列埠頻寬不足與自動增益造成的振幅跳動。我們自行撰寫韌體 csi_recv_custom 解決這兩個問題。</p>
+    <div class="tcap"><b>表 1</b>　韌體改良前後比較</div>
+    <table class="t1"><thead><tr><th>項目</th><th>官方範例</th><th>csi_recv_custom</th></tr></thead><tbody>
+      <tr><td>序列埠</td><td>頻寬塞滿</td><td>1.5 Mbaud，僅 HT-LTF</td></tr>
+      <tr><td>增益控制</td><td>增益亂跳</td><td>開機後鎖定</td></tr>
+      <tr><td>取樣率</td><td>69 筆/秒</td><td><strong>88.6 筆/秒</strong></td></tr>
+      <tr><td>遺失率</td><td>24%</td><td><strong>2.6%</strong></td></tr></tbody></table></section>
+
+  <section><h2><span class="n">5</span>資料蒐集</h2>
+    <p>資料於真實浴室錄製。由於浴室內不宜錄影，我們以語音口令引導受試者依時間表動作，時間表即作為標籤。</p>
+    <div class="tcap"><b>表 2</b>　資料集概要</div>
+    <table class="kv"><tbody>
+      <tr><td>受試者</td><td>4 位</td></tr>
+      <tr><td>錄製段數／總長</td><td>4 段，共 115.4 分鐘</td></tr>
+      <tr><td>模擬跌倒</td><td>48 次（軟墊上進行）</td></tr>
+      <tr><td>困難負樣本</td><td>快速坐下、彎腰、蹲下、坐地</td></tr></tbody></table></section>
+</div>
+
+<!-- ===== 第二欄 ===== -->
+<div class="col">
+  <section><h2><span class="n">6</span>關鍵觀察</h2>
+    <p>若只看倒下瞬間的動作尖峰，跌倒與快速坐下幾乎無法區分，快速坐下的尖峰甚至更高。兩者真正的差異出現在<strong>倒下之後</strong>：跌倒後受試者躺著不動，動作指數回到基準；快速坐下後身體仍持續活動。</p>
+    <figure><svg viewBox="0 0 420 212" style="width:100%"><text x="95" y="16" font-size="13" font-weight="700" fill="#1d2b45" text-anchor="middle">倒下瞬間的尖峰</text><line x1="10" y1="168" x2="180" y2="168" stroke="#1d2b45" stroke-width="1.2"/><rect x="30" y="86.4" width="50" height="81.6" fill="#d9742b"/><text x="55" y="80.4" font-size="13" font-weight="700" fill="#2a3140" text-anchor="middle">13.6×</text><text x="55" y="185" font-size="12.5" font-weight="400" fill="#2a3140" text-anchor="middle">跌倒</text><rect x="110" y="57.599999999999994" width="50" height="110.4" fill="#9aa3b2"/><text x="135" y="51.599999999999994" font-size="13" font-weight="700" fill="#2a3140" text-anchor="middle">18.4×</text><text x="135" y="185" font-size="12.5" font-weight="400" fill="#2a3140" text-anchor="middle">快速坐下</text><text x="95" y="204" font-size="11.5" font-weight="400" fill="#6b7385" text-anchor="middle">AUC＝0.54，幾乎無法區分</text><line x1="205" y1="10" x2="205" y2="200" stroke="#d5d9e0"/><text x="310" y="16" font-size="13" font-weight="700" fill="#1d2b45" text-anchor="middle">倒下之後的動作指數</text><line x1="225" y1="168" x2="395" y2="168" stroke="#1d2b45" stroke-width="1.2"/><rect x="245" y="138.0" width="50" height="30.0" fill="#d9742b"/><text x="270" y="132.0" font-size="13" font-weight="700" fill="#2a3140" text-anchor="middle">1.00×</text><text x="270" y="185" font-size="12.5" font-weight="400" fill="#2a3140" text-anchor="middle">跌倒</text><rect x="325" y="61.5" width="50" height="106.5" fill="#9aa3b2"/><text x="350" y="55.5" font-size="13" font-weight="700" fill="#2a3140" text-anchor="middle">3.55×</text><text x="350" y="185" font-size="12.5" font-weight="400" fill="#2a3140" text-anchor="middle">快速坐下</text><text x="310" y="204" font-size="11.5" font-weight="400" fill="#6b7385" text-anchor="middle">跌倒後躺著不動，回到基準</text></svg>
+    <figcaption><b>圖 2</b>　跌倒與快速坐下的動作指數比較（以靜止基準為 1×）。</figcaption></figure></section>
+
+  <section><h2><span class="n">7</span>兩段式偵測方法</h2>
+    <p>依據上述觀察，我們將偵測拆成兩段：第一段以動作尖峰篩選候選事件，第二段由 Random Forest 檢視尖峰前後的完整時間窗，判斷是否為跌倒。</p>
+    <figure><svg viewBox="0 -2 440 488" style="width:100%"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0L8,4L0,8z" fill="#1d2b45"/></marker></defs><rect x="138" y="0" width="260" height="46" rx="3" fill="#fff" stroke="#1d2b45" stroke-width="1.5"/><text x="268.0" y="20.0" font-size="14" font-weight="700" fill="#1d2b45" text-anchor="middle">ESP32 擷取 CSI</text><text x="268.0" y="37.0" font-size="12" font-weight="400" fill="#5b6475" text-anchor="middle">HT-LTF 原始 int8，88.6 筆/秒</text><line x1="268" y1="46" x2="268" y2="64" stroke="#1d2b45" stroke-width="1.5" marker-end="url(#ah)"/><rect x="138" y="64" width="260" height="44" rx="3" fill="#fff" stroke="#1d2b45" stroke-width="1.5"/><text x="268.0" y="83.0" font-size="14" font-weight="700" fill="#1d2b45" text-anchor="middle">計算動作指數</text><text x="268.0" y="100.0" font-size="12" font-weight="400" fill="#5b6475" text-anchor="middle">相對靜止基準的倍數</text><line x1="268" y1="108" x2="268" y2="126" stroke="#1d2b45" stroke-width="1.5" marker-end="url(#ah)"/><polygon points="268,126.0 368.0,172 268,218.0 168.0,172" fill="#fff" stroke="#1d2b45" stroke-width="1.8"/><text x="268" y="169" font-size="13.5" font-weight="700" fill="#1d2b45" text-anchor="middle">動作尖峰</text><text x="268" y="187" font-size="13.5" font-weight="700" fill="#1d2b45" text-anchor="middle">＞ 基準 3.5 倍？</text><line x1="168" y1="172" x2="114" y2="172" stroke="#1d2b45" stroke-width="1.5" marker-end="url(#ah)"/><text x="150" y="164" font-size="13" font-weight="700" fill="#5b6475" text-anchor="middle">否</text><rect x="0" y="150" width="112" height="44" rx="3" fill="#f4f5f7" stroke="#9aa3b2" stroke-width="1.5"/><text x="56.0" y="177.0" font-size="14" font-weight="700" fill="#1d2b45" text-anchor="middle">繼續監測</text><line x1="268" y1="218" x2="268" y2="242" stroke="#1d2b45" stroke-width="1.5" marker-end="url(#ah)"/><text x="280" y="235" font-size="13" font-weight="700" fill="#5b6475" text-anchor="start">是</text><rect x="138" y="242" width="260" height="60" rx="3" fill="#fff" stroke="#1d2b45" stroke-width="1.5"/><text x="268.0" y="261.0" font-size="14" font-weight="700" fill="#1d2b45" text-anchor="middle">擷取 33 維特徵</text><text x="268.0" y="278.0" font-size="12" font-weight="400" fill="#5b6475" text-anchor="middle">尖峰前 4 秒、尖峰、尖峰後 2.5–7.5 秒、</text><text x="268.0" y="295.0" font-size="12" font-weight="400" fill="#5b6475" text-anchor="middle">子載波形狀</text><line x1="268" y1="302" x2="268" y2="320" stroke="#1d2b45" stroke-width="1.5" marker-end="url(#ah)"/><polygon points="268,320.0 368.0,366 268,412.0 168.0,366" fill="#fff" stroke="#17807f" stroke-width="1.8"/><text x="268" y="363" font-size="13.5" font-weight="700" fill="#1d2b45" text-anchor="middle">Random Forest</text><text x="268" y="381" font-size="13.5" font-weight="700" fill="#1d2b45" text-anchor="middle">判定為跌倒？</text><line x1="168" y1="366" x2="114" y2="366" stroke="#1d2b45" stroke-width="1.5" marker-end="url(#ah)"/><text x="150" y="358" font-size="13" font-weight="700" fill="#5b6475" text-anchor="middle">否</text><rect x="0" y="336" width="112" height="62" rx="3" fill="#f4f5f7" stroke="#9aa3b2" stroke-width="1.5"/><text x="56.0" y="356.0" font-size="14" font-weight="700" fill="#1d2b45" text-anchor="middle">排除</text><text x="56.0" y="373.0" font-size="12" font-weight="400" fill="#5b6475" text-anchor="middle">快速坐下、彎腰</text><text x="56.0" y="390.0" font-size="12" font-weight="400" fill="#5b6475" text-anchor="middle">蹲下、坐地</text><line x1="268" y1="412" x2="268" y2="436" stroke="#1d2b45" stroke-width="1.5" marker-end="url(#ah)"/><text x="280" y="429" font-size="13" font-weight="700" fill="#5b6475" text-anchor="start">是</text><rect x="138" y="436" width="260" height="46" rx="3" fill="#fdf1e7" stroke="#d9742b" stroke-width="1.5"/><text x="268.0" y="456.0" font-size="14" font-weight="700" fill="#a4521a" text-anchor="middle">發出警報</text><text x="268.0" y="473.0" font-size="12" font-weight="400" fill="#5b6475" text-anchor="middle">畫面轉紅＋語音（Telegram 可選）</text><path d="M380,126 h7 v92 h-7" fill="none" stroke="#17807f" stroke-width="1.4"/><text x="394" y="170.0" font-size="12.5" font-weight="700" fill="#17807f" text-anchor="start">第一段</text><text x="394" y="186.0" font-size="12.5" font-weight="400" fill="#17807f" text-anchor="start">候選</text><path d="M380,320 h7 v92 h-7" fill="none" stroke="#17807f" stroke-width="1.4"/><text x="394" y="364.0" font-size="12.5" font-weight="700" fill="#17807f" text-anchor="start">第二段</text><text x="394" y="380.0" font-size="12.5" font-weight="400" fill="#17807f" text-anchor="start">確認</text></svg>
+    <figcaption><b>圖 3</b>　偵測流程。33 維特徵涵蓋尖峰前、尖峰、尖峰後三個時間窗與子載波形狀。</figcaption></figure></section>
+
+  <section><h2><span class="n">8</span>評估設計</h2>
+    <ul><li>資料依<strong>時段與受試者</strong>切分，避免同一段錄製同時出現在訓練與測試。</li>
+    <li>期末測試：以 S01、S02 訓練，<strong>模型凍結後</strong>才錄製 S03、S03b 作為測試（共 12 次跌倒）。</li>
+    <li>即時系統以重播真實浴室資料驗證，輸出與離線結果的相關係數為 0.999。</li></ul></section>
+</div>
+
+<!-- ===== 第三欄 ===== -->
+<div class="col">
+  <section><h2><span class="n">9</span>實驗結果</h2>
+    <div class="tcap"><b>表 3</b>　期末測試結果（S03＋S03b，12 次跌倒）</div>
+    <table><thead><tr><th>方法</th><th>偵測</th><th>誤報/時</th><th>F1</th></tr></thead><tbody>
+      <tr><td>規則 A：僅看尖峰</td><td>11/12</td><td>167.6</td><td>0.14</td></tr>
+      <tr><td>規則 B：尖峰後靜止</td><td>2/12</td><td>5.7</td><td>0.25</td></tr>
+      <tr><td>1D-CNN（兩段式）</td><td>10/12</td><td>90.9</td><td>0.11</td></tr>
+      <tr class="best"><td>Random Forest（兩段式）</td><td>7/12</td><td>5.7</td><td>0.67</td></tr></tbody></table>
+    <figure style="margin-top:14px"><svg viewBox="0 0 420 188" style="width:100%"><line x1="132.0" y1="4" x2="132.0" y2="164" stroke="#e3e6eb"/><text x="132.0" y="180" font-size="11" font-weight="400" fill="#6b7385" text-anchor="middle">0.00</text><line x1="189.5" y1="4" x2="189.5" y2="164" stroke="#e3e6eb"/><text x="189.5" y="180" font-size="11" font-weight="400" fill="#6b7385" text-anchor="middle">0.25</text><line x1="247.0" y1="4" x2="247.0" y2="164" stroke="#e3e6eb"/><text x="247.0" y="180" font-size="11" font-weight="400" fill="#6b7385" text-anchor="middle">0.50</text><line x1="304.5" y1="4" x2="304.5" y2="164" stroke="#e3e6eb"/><text x="304.5" y="180" font-size="11" font-weight="400" fill="#6b7385" text-anchor="middle">0.75</text><line x1="362.0" y1="4" x2="362.0" y2="164" stroke="#e3e6eb"/><text x="362.0" y="180" font-size="11" font-weight="400" fill="#6b7385" text-anchor="middle">1.00</text><text x="124" y="24" font-size="12.5" font-weight="400" fill="#2a3140" text-anchor="end">開發集 S01 留一人</text><text x="124" y="39" font-size="10.5" font-weight="400" fill="#8a92a1" text-anchor="end">樂觀估計</text><rect x="132" y="12.0" width="170.2" height="21.0" fill="#9aa3b2"/><text x="307.2" y="27.0" font-size="12" font-weight="700" fill="#2a3140" text-anchor="start">0.74</text><text x="124" y="64" font-size="12.5" font-weight="400" fill="#2a3140" text-anchor="end">合併資料 留一人</text><text x="124" y="79" font-size="10.5" font-weight="400" fill="#8a92a1" text-anchor="end">未見過的受試者</text><rect x="132" y="52.0" width="121.9" height="21.0" fill="#9aa3b2"/><text x="258.9" y="67.0" font-size="12" font-weight="700" fill="#2a3140" text-anchor="start">0.53</text><text x="124" y="104" font-size="12.5" font-weight="400" fill="#2a3140" text-anchor="end">跨時段（兩次）</text><text x="124" y="119" font-size="10.5" font-weight="400" fill="#8a92a1" text-anchor="end">換時段，尺度改變</text><rect x="132" y="92.0" width="73.60000000000001" height="10.0" fill="#9aa3b2"/><text x="210.60000000000002" y="101.5" font-size="12" font-weight="700" fill="#2a3140" text-anchor="start">0.32</text><rect x="132" y="104.0" width="112.7" height="10.0" fill="#9aa3b2"/><text x="249.7" y="113.5" font-size="12" font-weight="700" fill="#2a3140" text-anchor="start">0.49</text><text x="124" y="144" font-size="12.5" font-weight="400" fill="#2a3140" text-anchor="end">期末測試</text><text x="124" y="159" font-size="10.5" font-weight="400" fill="#8a92a1" text-anchor="end">凍結後才錄製</text><rect x="132" y="132.0" width="154.10000000000002" height="21.0" fill="#1d2b45"/><text x="291.1" y="147.0" font-size="12" font-weight="700" fill="#2a3140" text-anchor="start">0.67</text></svg>
+    <figcaption><b>圖 4</b>　Random Forest 兩段式模型在不同評估方式下的 F1。</figcaption></figure></section>
+
+  <section><h2><span class="n">10</span>討論</h2>
+    <ul><li><strong>Random Forest 與 1D-CNN：</strong>兩者召回率相近，但 CNN 的誤報為 Random Forest 的 16 倍。在資料量有限時，結合領域知識的特徵較可靠。</li>
+    <li><strong>兩段式的必要性：</strong>在開發集上，兩段式 F1 為 0.74，直接以 2 秒視窗分類只有 0.27。</li>
+    <li><strong>活動辨識：</strong>5 類 macro F1 在開發集為 0.49、期末為 0.32；其中「活動」一類穩定在 0.73 以上。</li></ul></section>
+
+  <section><h2><span class="n">11</span>限制</h2>
+    <ul><li>受試者為 4 位年輕人，於軟墊上慢速模擬；緩慢倒下的情形僅偵測到 2/5。</li>
+    <li>模型學到「站定、倒下、靜止」的模式，走動中跌倒與分段坐倒目前無法偵測。</li>
+    <li>所有資料來自同一天、同一浴室、同一擺位；更換場地需重新校正或補收資料。</li>
+    <li>誤報率是在困難動作密集的錄製中量測，不代表日常使用的誤報率。</li></ul></section>
+
+  <section><h2><span class="n">12</span>未來工作</h2>
+    <ul><li>分級警報：疑似跌倒、持續倒地 30 秒通知家屬、2 分鐘後升級。</li>
+    <li>補錄走動中跌倒，並研究資料增強與新場域的快速適應。</li></ul></section>
+
+  <section><h2><span class="n">13</span>結論</h2>
+    <div class="call">跌倒與快速坐下的差異不在倒下瞬間，而在倒下之後。依此設計的兩段式 Random Forest，在模型凍結後的期末測試中達到 F1 0.67、每小時誤報 5.7 次。</div></section>
+</div>
+</div>
+
+<footer>
+  <div></div>
+  <div class="sp"></div>
+  <div class="qr"><i>QR</i>GitHub</div>
+  <div class="qr"><i>QR</i>Demo 影片</div>
+</footer>
+</div>
+<script>
+// 等角視角浴室示意圖
+const S=34,cx=270,cy=150,C=Math.cos(Math.PI/6),SN=.5;
+const P=(x,y,z)=>[cx+(x-y)*C*S,cy+(x+y)*SN*S-z*S];
+const pt=a=>a.map(p=>p.join(',')).join(' ');
+let o='';
+const poly=(pts,f,s='none',w=1,op=1)=>o+=`<polygon points="${pt(pts)}" fill="${f}" stroke="${s}" stroke-width="${w}" opacity="${op}"/>`;
+const box=(x,y,z,dx,dy,dz,top,l,r)=>{
+ poly([P(x,y,z+dz),P(x+dx,y,z+dz),P(x+dx,y+dy,z+dz),P(x,y+dy,z+dz)],top,'#0003',.6);
+ poly([P(x,y+dy,z),P(x+dx,y+dy,z),P(x+dx,y+dy,z+dz),P(x,y+dy,z+dz)],l,'#0003',.6);
+ poly([P(x+dx,y,z),P(x+dx,y+dy,z),P(x+dx,y+dy,z+dz),P(x+dx,y,z+dz)],r,'#0003',.6);
+};
+const W=6,H=3.2;
+// 牆
+poly([P(0,0,0),P(W,0,0),P(W,0,H),P(0,0,H)],'#dbe9ec','#9bb',1);
+poly([P(0,0,0),P(0,W,0),P(0,W,H),P(0,0,H)],'#cfe0e4','#9bb',1);
+// 地板
+poly([P(0,0,0),P(W,0,0),P(W,W,0),P(0,W,0)],'#f1efe6','#aab',1);
+for(let i=1;i<W;i++){o+=`<polyline points="${pt([P(i,0,0),P(i,W,0)])}" stroke="#d9d6c8" fill="none"/><polyline points="${pt([P(0,i,0),P(W,i,0)])}" stroke="#d9d6c8" fill="none"/>`}
+// 浴缸、馬桶、洗手台
+box(.3,.3,0,5.2,1.7,.9,'#ffffff','#e3e8ee','#d2d9e2');
+poly([P(.5,.5,.9),P(5.3,.5,.9),P(5.3,1.8,.9),P(.5,1.8,.9)],'#cfe8f4','#9bb',.6);
+box(.3,3.2,0,1,1,1,'#fff','#e3e8ee','#d2d9e2');
+box(4.6,4.6,0,1.1,1.1,1.4,'#fff','#e3e8ee','#d2d9e2');
+// 跌倒者（躺姿）與站姿殘影
+box(2.2,3.4,0,1.6,.5,.3,'#e8833a','#c96f2d','#b86226');
+const h=P(1.95,3.65,.45);o+=`<circle cx="${h[0]}" cy="${h[1]}" r="9" fill="#f2c9a0" stroke="#b86226"/>`;
+const s0=P(3.3,3.6,.2),s1=P(3.3,3.6,2.5);
+o+=`<line x1="${s0[0]}" y1="${s0[1]}" x2="${s1[0]}" y2="${s1[1]}" stroke="#e8833a" stroke-width="9" stroke-linecap="round" stroke-dasharray="2 9" opacity=".7"/>`;
+const hd=P(3.3,3.6,2.8);o+=`<circle cx="${hd[0]}" cy="${hd[1]}" r="8" fill="none" stroke="#e8833a" stroke-width="2" stroke-dasharray="3 3"/>`;
+const a0=P(3.3,3.1,2.2),a1=P(2.6,3.4,.9);
+o+=`<path d="M${a0[0]},${a0[1]} Q${a0[0]-40},${(a0[1]+a1[1])/2} ${a1[0]},${a1[1]-6}" fill="none" stroke="#e8833a" stroke-width="2.2" marker-end="url(#ar)"/>`;
+// ESP32 TX / RX
+const mod=(p,c,t)=>{const q=P(...p);o+=`<rect x="${q[0]-13}" y="${q[1]-9}" width="26" height="18" rx="2" fill="#1f2a44" stroke="${c}" stroke-width="2.5"/><circle cx="${q[0]-5}" cy="${q[1]}" r="2.5" fill="${c}"/><text x="${q[0]}" y="${q[1]-14}" text-anchor="middle" font-size="12" font-weight="700" fill="#1f2a44" stroke="#fff" stroke-width="4" paint-order="stroke">${t}</text>`;return q};
+const tx=mod([0,2.2,2.2],'#1a8a8a','TX 發射 ESP32'),rx=mod([5.6,0,2.2],'#e8833a','RX 接收 ESP32');
+// 訊號波
+[1,1.9,2.8].forEach((k,i)=>{o+=`<path d="M${tx[0]},${tx[1]} Q${(tx[0]+rx[0])/2},${(tx[1]+rx[1])/2+k*28-10} ${rx[0]},${rx[1]}" fill="none" stroke="#1a8a8a" stroke-width="1.8" stroke-dasharray="5 4" opacity="${.9-i*.25}"/>`});
+const pc=P(.2,5.9,.1);
+document.getElementById('iso').innerHTML=`<defs><marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0L8,4L0,8z" fill="#e8833a"/></marker></defs>`+o;
+</script>
+
+</body></html>

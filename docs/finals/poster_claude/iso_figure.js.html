@@ -1,0 +1,40 @@
+<script>
+// 等角視角浴室示意圖
+const S=34,cx=270,cy=150,C=Math.cos(Math.PI/6),SN=.5;
+const P=(x,y,z)=>[cx+(x-y)*C*S,cy+(x+y)*SN*S-z*S];
+const pt=a=>a.map(p=>p.join(',')).join(' ');
+let o='';
+const poly=(pts,f,s='none',w=1,op=1)=>o+=`<polygon points="${pt(pts)}" fill="${f}" stroke="${s}" stroke-width="${w}" opacity="${op}"/>`;
+const box=(x,y,z,dx,dy,dz,top,l,r)=>{
+ poly([P(x,y,z+dz),P(x+dx,y,z+dz),P(x+dx,y+dy,z+dz),P(x,y+dy,z+dz)],top,'#0003',.6);
+ poly([P(x,y+dy,z),P(x+dx,y+dy,z),P(x+dx,y+dy,z+dz),P(x,y+dy,z+dz)],l,'#0003',.6);
+ poly([P(x+dx,y,z),P(x+dx,y+dy,z),P(x+dx,y+dy,z+dz),P(x+dx,y,z+dz)],r,'#0003',.6);
+};
+const W=6,H=3.2;
+// 牆
+poly([P(0,0,0),P(W,0,0),P(W,0,H),P(0,0,H)],'#dbe9ec','#9bb',1);
+poly([P(0,0,0),P(0,W,0),P(0,W,H),P(0,0,H)],'#cfe0e4','#9bb',1);
+// 地板
+poly([P(0,0,0),P(W,0,0),P(W,W,0),P(0,W,0)],'#f1efe6','#aab',1);
+for(let i=1;i<W;i++){o+=`<polyline points="${pt([P(i,0,0),P(i,W,0)])}" stroke="#d9d6c8" fill="none"/><polyline points="${pt([P(0,i,0),P(W,i,0)])}" stroke="#d9d6c8" fill="none"/>`}
+// 浴缸、馬桶、洗手台
+box(.3,.3,0,5.2,1.7,.9,'#ffffff','#e3e8ee','#d2d9e2');
+poly([P(.5,.5,.9),P(5.3,.5,.9),P(5.3,1.8,.9),P(.5,1.8,.9)],'#cfe8f4','#9bb',.6);
+box(.3,3.2,0,1,1,1,'#fff','#e3e8ee','#d2d9e2');
+box(4.6,4.6,0,1.1,1.1,1.4,'#fff','#e3e8ee','#d2d9e2');
+// 跌倒者（躺姿）與站姿殘影
+box(2.2,3.4,0,1.6,.5,.3,'#e8833a','#c96f2d','#b86226');
+const h=P(1.95,3.65,.45);o+=`<circle cx="${h[0]}" cy="${h[1]}" r="9" fill="#f2c9a0" stroke="#b86226"/>`;
+const s0=P(3.3,3.6,.2),s1=P(3.3,3.6,2.5);
+o+=`<line x1="${s0[0]}" y1="${s0[1]}" x2="${s1[0]}" y2="${s1[1]}" stroke="#e8833a" stroke-width="9" stroke-linecap="round" stroke-dasharray="2 9" opacity=".7"/>`;
+const hd=P(3.3,3.6,2.8);o+=`<circle cx="${hd[0]}" cy="${hd[1]}" r="8" fill="none" stroke="#e8833a" stroke-width="2" stroke-dasharray="3 3"/>`;
+const a0=P(3.3,3.1,2.2),a1=P(2.6,3.4,.9);
+o+=`<path d="M${a0[0]},${a0[1]} Q${a0[0]-40},${(a0[1]+a1[1])/2} ${a1[0]},${a1[1]-6}" fill="none" stroke="#e8833a" stroke-width="2.2" marker-end="url(#ar)"/>`;
+// ESP32 TX / RX
+const mod=(p,c,t)=>{const q=P(...p);o+=`<rect x="${q[0]-13}" y="${q[1]-9}" width="26" height="18" rx="2" fill="#1f2a44" stroke="${c}" stroke-width="2.5"/><circle cx="${q[0]-5}" cy="${q[1]}" r="2.5" fill="${c}"/><text x="${q[0]}" y="${q[1]-14}" text-anchor="middle" font-size="12" font-weight="700" fill="#1f2a44" stroke="#fff" stroke-width="4" paint-order="stroke">${t}</text>`;return q};
+const tx=mod([0,2.2,2.2],'#1a8a8a','TX 發射 ESP32'),rx=mod([5.6,0,2.2],'#e8833a','RX 接收 ESP32');
+// 訊號波
+[1,1.9,2.8].forEach((k,i)=>{o+=`<path d="M${tx[0]},${tx[1]} Q${(tx[0]+rx[0])/2},${(tx[1]+rx[1])/2+k*28-10} ${rx[0]},${rx[1]}" fill="none" stroke="#1a8a8a" stroke-width="1.8" stroke-dasharray="5 4" opacity="${.9-i*.25}"/>`});
+const pc=P(.2,5.9,.1);
+document.getElementById('iso').innerHTML=`<defs><marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0L8,4L0,8z" fill="#e8833a"/></marker></defs>`+o;
+</script>
