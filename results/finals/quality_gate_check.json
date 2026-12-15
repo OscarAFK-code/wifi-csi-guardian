@@ -1,0 +1,603 @@
+{
+ "note": "決賽補充實驗，非期末測試；模型與門檻 0.40 未改",
+ "config": {
+  "rate_win_s": 2.0,
+  "loss_win_s": 5.0,
+  "noise_win": 300,
+  "noise_pct": 10,
+  "recover_s": 3.0,
+  "unavailable": {
+   "gap_s": 3.0,
+   "pkt_rate": 50.0,
+   "loss": 0.25,
+   "noise_ratio": 3.0
+  },
+  "degraded": {
+   "pkt_rate": 80.0,
+   "loss": 0.1,
+   "noise_ratio": 2.0
+  }
+ },
+ "sessions": {
+  "S01": {
+   "per_second": {
+    "seconds": 2451,
+    "rate_p1": 78.0,
+    "rate_p5": 84.0,
+    "rate_median": 90.0,
+    "loss_median": 0.011111111111111072,
+    "loss_p95": 0.07777777777777772,
+    "loss_p99": 0.1444444444444445,
+    "frac_sec_loss_gt_10": 0.02529579763361893,
+    "frac_sec_loss_gt_25": 0.0028559771521827824,
+    "max_gap_s": 1.6389999389648438
+   }
+  },
+  "S02": {
+   "per_second": {
+    "seconds": 2504,
+    "rate_p1": 25.01,
+    "rate_p5": 38.05000000000001,
+    "rate_median": 89.0,
+    "loss_median": 0.022222222222222254,
+    "loss_p95": 0.5640141467727675,
+    "loss_p99": 0.7066509803921569,
+    "frac_sec_loss_gt_10": 0.14302836596084698,
+    "frac_sec_loss_gt_25": 0.08789452656811826,
+    "max_gap_s": 1.6837999820709229
+   }
+  },
+  "S03": {
+   "per_second": {
+    "seconds": 2230,
+    "rate_p1": 83.0,
+    "rate_p5": 86.0,
+    "rate_median": 90.0,
+    "loss_median": 0.011111111111111072,
+    "loss_p95": 0.05555555555555558,
+    "loss_p99": 0.0888888888888889,
+    "frac_sec_loss_gt_10": 0.006280843427545985,
+    "frac_sec_loss_gt_25": 0.0,
+    "max_gap_s": 1.6388001441955566
+   },
+   "clean": {
+    "no_gate": {
+     "alarms": [
+      1796124945.11,
+      1796125062.72,
+      1796125164.52,
+      1796125563.62,
+      1796125807.22,
+      1796125835.82,
+      1796125943.32
+     ],
+     "event": {
+      "n_falls": 9,
+      "tp": 4,
+      "n_true_alarms": 4,
+      "fa": 0,
+      "normal_hours": 0.30593777775764464,
+      "n_outside": 3,
+      "detected": [
+       true,
+       false,
+       false,
+       false,
+       true,
+       true,
+       false,
+       false,
+       true
+      ],
+      "n_clear": 4,
+      "tp_clear": 3,
+      "missed": [
+       "P1 fall_side_dry（弱）",
+       "P1 fall_back_dry（弱）",
+       "P3 fall_front_dry（弱）",
+       "P3 fall_front_shower（弱）",
+       "P3 fall_side_shower"
+      ],
+      "fa_list": []
+     },
+     "alarms_in_unavailable": 0,
+     "suppressed": 0,
+     "summary": null,
+     "unavailable_s": 0
+    },
+    "gate": {
+     "alarms": [
+      1796124945.11,
+      1796125062.72,
+      1796125164.52,
+      1796125563.62,
+      1796125807.22,
+      1796125835.82,
+      1796125943.32
+     ],
+     "event": {
+      "n_falls": 9,
+      "tp": 4,
+      "n_true_alarms": 4,
+      "fa": 0,
+      "normal_hours": 0.30593777775764464,
+      "n_outside": 3,
+      "detected": [
+       true,
+       false,
+       false,
+       false,
+       true,
+       true,
+       false,
+       false,
+       true
+      ],
+      "n_clear": 4,
+      "tp_clear": 3,
+      "missed": [
+       "P1 fall_side_dry（弱）",
+       "P1 fall_back_dry（弱）",
+       "P3 fall_front_dry（弱）",
+       "P3 fall_front_shower（弱）",
+       "P3 fall_side_shower"
+      ],
+      "fa_list": []
+     },
+     "alarms_in_unavailable": 0,
+     "suppressed": 0,
+     "summary": {
+      "OK": 0.8202247191011236,
+      "DEGRADED": 0.11945594322885866,
+      "UNAVAILABLE": 0.06031933767001774
+     },
+     "unavailable_s": 102
+    },
+    "identical": true
+   },
+   "drop30": {
+    "no_gate": {
+     "alarms": [
+      1796124803.31,
+      1796124945.11,
+      1796124947.21,
+      1796125062.72,
+      1796125563.62,
+      1796125597.92,
+      1796125633.22,
+      1796125807.22,
+      1796125835.82,
+      1796125943.32
+     ],
+     "event": {
+      "n_falls": 9,
+      "tp": 4,
+      "n_true_alarms": 4,
+      "fa": 3,
+      "normal_hours": 0.30593777775764464,
+      "n_outside": 3,
+      "detected": [
+       true,
+       false,
+       false,
+       false,
+       true,
+       true,
+       false,
+       false,
+       true
+      ],
+      "n_clear": 4,
+      "tp_clear": 3,
+      "missed": [
+       "P1 fall_side_dry（弱）",
+       "P1 fall_back_dry（弱）",
+       "P3 fall_front_dry（弱）",
+       "P3 fall_front_shower（弱）",
+       "P3 fall_side_shower"
+      ],
+      "fa_list": [
+       {
+        "t": 1796124803.3139794,
+        "subject": "P1",
+        "where": "hard/move"
+       },
+       {
+        "t": 1796125597.918482,
+        "subject": "P3",
+        "where": "hard/recover"
+       },
+       {
+        "t": 1796125633.218682,
+        "subject": "P3",
+        "where": "hard/bend_pick"
+       }
+      ]
+     },
+     "alarms_in_unavailable": 0,
+     "suppressed": 0,
+     "summary": null,
+     "unavailable_s": 0
+    },
+    "gate": {
+     "alarms": [],
+     "event": {
+      "n_falls": 9,
+      "tp": 0,
+      "n_true_alarms": 0,
+      "fa": 0,
+      "normal_hours": 0.30593777775764464,
+      "n_outside": 0,
+      "detected": [
+       false,
+       false,
+       false,
+       false,
+       false,
+       false,
+       false,
+       false,
+       false
+      ],
+      "n_clear": 4,
+      "tp_clear": 0,
+      "missed": [
+       "P1 fall_front_dry（弱）",
+       "P1 fall_side_dry（弱）",
+       "P1 fall_back_dry（弱）",
+       "P3 fall_front_dry（弱）",
+       "P3 fall_side_dry",
+       "P3 fall_back_dry",
+       "P3 fall_front_shower（弱）",
+       "P3 fall_side_shower",
+       "P3 fall_back_shower"
+      ],
+      "fa_list": []
+     },
+     "alarms_in_unavailable": 0,
+     "suppressed": 10,
+     "summary": {
+      "OK": 0.0,
+      "DEGRADED": 0.0,
+      "UNAVAILABLE": 1.0
+     },
+     "unavailable_s": 1691
+    }
+   },
+   "cut5_at_falls": {
+    "no_gate": {
+     "alarms": [
+      1796124945.11,
+      1796125164.52,
+      1796125563.62,
+      1796125801.42
+     ],
+     "event": {
+      "n_falls": 9,
+      "tp": 0,
+      "n_true_alarms": 0,
+      "fa": 1,
+      "normal_hours": 0.30593777775764464,
+      "n_outside": 3,
+      "detected": [
+       false,
+       false,
+       false,
+       false,
+       false,
+       false,
+       false,
+       false,
+       false
+      ],
+      "n_clear": 4,
+      "tp_clear": 0,
+      "missed": [
+       "P1 fall_front_dry（弱）",
+       "P1 fall_side_dry（弱）",
+       "P1 fall_back_dry（弱）",
+       "P3 fall_front_dry（弱）",
+       "P3 fall_side_dry",
+       "P3 fall_back_dry",
+       "P3 fall_front_shower（弱）",
+       "P3 fall_side_shower",
+       "P3 fall_back_shower"
+      ],
+      "fa_list": [
+       {
+        "t": 1796125801.419635,
+        "subject": "P3",
+        "where": "fall_dry/move"
+       }
+      ]
+     },
+     "alarms_in_unavailable": 0,
+     "suppressed": 0,
+     "summary": null,
+     "unavailable_s": 0
+    },
+    "gate": {
+     "alarms": [
+      1796124945.11,
+      1796125164.52,
+      1796125563.62
+     ],
+     "event": {
+      "n_falls": 9,
+      "tp": 0,
+      "n_true_alarms": 0,
+      "fa": 0,
+      "normal_hours": 0.30593777775764464,
+      "n_outside": 3,
+      "detected": [
+       false,
+       false,
+       false,
+       false,
+       false,
+       false,
+       false,
+       false,
+       false
+      ],
+      "n_clear": 4,
+      "tp_clear": 0,
+      "missed": [
+       "P1 fall_front_dry（弱）",
+       "P1 fall_side_dry（弱）",
+       "P1 fall_back_dry（弱）",
+       "P3 fall_front_dry（弱）",
+       "P3 fall_side_dry",
+       "P3 fall_back_dry",
+       "P3 fall_front_shower（弱）",
+       "P3 fall_side_shower",
+       "P3 fall_back_shower"
+      ],
+      "fa_list": []
+     },
+     "alarms_in_unavailable": 0,
+     "suppressed": 1,
+     "summary": {
+      "OK": 0.7723240685984625,
+      "DEGRADED": 0.12359550561797752,
+      "UNAVAILABLE": 0.10408042578356003
+     },
+     "unavailable_s": 176
+    }
+   }
+  },
+  "S03b": {
+   "per_second": {
+    "seconds": 285,
+    "rate_p1": 82.82,
+    "rate_p5": 85.0,
+    "rate_median": 90.0,
+    "loss_median": 0.011111111111111072,
+    "loss_p95": 0.06666666666666665,
+    "loss_p99": 0.08904868913857682,
+    "frac_sec_loss_gt_10": 0.0035087719298245615,
+    "frac_sec_loss_gt_25": 0.0,
+    "max_gap_s": 0.04350018501281738
+   },
+   "clean": {
+    "no_gate": {
+     "alarms": [
+      1796126314.7,
+      1796126347.49,
+      1796126368.09
+     ],
+     "event": {
+      "n_falls": 3,
+      "tp": 2,
+      "n_true_alarms": 2,
+      "fa": 1,
+      "normal_hours": 0.04600972228580051,
+      "n_outside": 0,
+      "detected": [
+       true,
+       false,
+       true
+      ],
+      "n_clear": 3,
+      "tp_clear": 2,
+      "missed": [
+       "P1 fall_side_shower"
+      ],
+      "fa_list": [
+       {
+        "t": 1796126347.490613,
+        "subject": "P1",
+        "where": "fall_shower/lie"
+       }
+      ]
+     },
+     "alarms_in_unavailable": 0,
+     "suppressed": 0,
+     "summary": null,
+     "unavailable_s": 0
+    },
+    "gate": {
+     "alarms": [
+      1796126314.7,
+      1796126347.49,
+      1796126368.09
+     ],
+     "event": {
+      "n_falls": 3,
+      "tp": 2,
+      "n_true_alarms": 2,
+      "fa": 1,
+      "normal_hours": 0.04600972228580051,
+      "n_outside": 0,
+      "detected": [
+       true,
+       false,
+       true
+      ],
+      "n_clear": 3,
+      "tp_clear": 2,
+      "missed": [
+       "P1 fall_side_shower"
+      ],
+      "fa_list": [
+       {
+        "t": 1796126347.490613,
+        "subject": "P1",
+        "where": "fall_shower/lie"
+       }
+      ]
+     },
+     "alarms_in_unavailable": 0,
+     "suppressed": 0,
+     "summary": {
+      "OK": 0.75390625,
+      "DEGRADED": 0.0,
+      "UNAVAILABLE": 0.24609375
+     },
+     "unavailable_s": 63
+    },
+    "identical": true
+   },
+   "drop30": {
+    "no_gate": {
+     "alarms": [
+      1796126314.72,
+      1796126347.51,
+      1796126368.01
+     ],
+     "event": {
+      "n_falls": 3,
+      "tp": 2,
+      "n_true_alarms": 2,
+      "fa": 1,
+      "normal_hours": 0.04600972228580051,
+      "n_outside": 0,
+      "detected": [
+       true,
+       false,
+       true
+      ],
+      "n_clear": 3,
+      "tp_clear": 2,
+      "missed": [
+       "P1 fall_side_shower"
+      ],
+      "fa_list": [
+       {
+        "t": 1796126347.5105762,
+        "subject": "P1",
+        "where": "fall_shower/lie"
+       }
+      ]
+     },
+     "alarms_in_unavailable": 0,
+     "suppressed": 0,
+     "summary": null,
+     "unavailable_s": 0
+    },
+    "gate": {
+     "alarms": [],
+     "event": {
+      "n_falls": 3,
+      "tp": 0,
+      "n_true_alarms": 0,
+      "fa": 0,
+      "normal_hours": 0.04600972228580051,
+      "n_outside": 0,
+      "detected": [
+       false,
+       false,
+       false
+      ],
+      "n_clear": 3,
+      "tp_clear": 0,
+      "missed": [
+       "P1 fall_front_shower",
+       "P1 fall_side_shower",
+       "P1 fall_back_shower"
+      ],
+      "fa_list": []
+     },
+     "alarms_in_unavailable": 0,
+     "suppressed": 3,
+     "summary": {
+      "OK": 0.0,
+      "DEGRADED": 0.0,
+      "UNAVAILABLE": 1.0
+     },
+     "unavailable_s": 256
+    }
+   },
+   "cut5_at_falls": {
+    "no_gate": {
+     "alarms": [
+      1796126347.49
+     ],
+     "event": {
+      "n_falls": 3,
+      "tp": 0,
+      "n_true_alarms": 0,
+      "fa": 1,
+      "normal_hours": 0.04600972228580051,
+      "n_outside": 0,
+      "detected": [
+       false,
+       false,
+       false
+      ],
+      "n_clear": 3,
+      "tp_clear": 0,
+      "missed": [
+       "P1 fall_front_shower",
+       "P1 fall_side_shower",
+       "P1 fall_back_shower"
+      ],
+      "fa_list": [
+       {
+        "t": 1796126347.490139,
+        "subject": "P1",
+        "where": "fall_shower/lie"
+       }
+      ]
+     },
+     "alarms_in_unavailable": 0,
+     "suppressed": 0,
+     "summary": null,
+     "unavailable_s": 0
+    },
+    "gate": {
+     "alarms": [],
+     "event": {
+      "n_falls": 3,
+      "tp": 0,
+      "n_true_alarms": 0,
+      "fa": 0,
+      "normal_hours": 0.04600972228580051,
+      "n_outside": 0,
+      "detected": [
+       false,
+       false,
+       false
+      ],
+      "n_clear": 3,
+      "tp_clear": 0,
+      "missed": [
+       "P1 fall_front_shower",
+       "P1 fall_side_shower",
+       "P1 fall_back_shower"
+      ],
+      "fa_list": []
+     },
+     "alarms_in_unavailable": 0,
+     "suppressed": 1,
+     "summary": {
+      "OK": 0.6484375,
+      "DEGRADED": 0.01171875,
+      "UNAVAILABLE": 0.33984375
+     },
+     "unavailable_s": 87
+    }
+   }
+  }
+ }
+}
