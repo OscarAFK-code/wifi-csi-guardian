@@ -2,7 +2,7 @@
 
 > 完整計畫：[`docs/finals/plan.md`](plan.md)（W1～W9、取捨順序、當天清單）。
 > 這份檔案只記「現在做到哪、下一步做什麼、要注意什麼」。**每次停下來前都要更新這份並 push。**
-> 最後更新：2026/12/15 晚（W5 架構文件完成）
+> 最後更新：2026/12/15 晚（W5 完成；記下「換進階模型」的想法）
 
 ## 怎麼接手（給下一個 Claude Code / 組員）
 1. `git clone https://github.com/OscarAFK-code/wifi-csi-guardian.git`（12/15 起決賽工作都推在這裡；MickXie 已是協作者。之前暫用的 fork `MickXie/wifi-csi-guardian` 不再更新）
@@ -49,6 +49,7 @@
 | W5 架構文件 | P1 | ✅ | `finals/architecture`（從 `finals/dashboard` 開） | `docs/architecture/`：C4 情境圖＋容器圖（`build_c4.py` 產生 SVG，海報寬 ≥ 46 cm 字 ≥ 24 pt）、Event Schema（md＋json）＋一致性測試（32 passed）、介面契約 2 張、ADR-001 本機 vs 雲端、ADR-002 RF vs CNN。實機驗收後把圖上的「待驗收」拿掉（改 `build_c4.py` 重產）。合併順序：`finals/realtime-w1w2` → `finals/dashboard` → `finals/architecture` |
 | W8 詢答手冊 | P1 | ⏳ | `finals/qa` | |
 | W7 測試、CI、REPRODUCE.md | P1 | ⏳ | `finals/tests` | |
+| （想法）換進階模型提高抓到率 | — | 💡 | — | 使用者 12/15 提出，**還沒決定**。筆記 `docs/finals/model_upgrade_notes.md`：初賽數字不改、S03 已看過不能當新考卷 → 要錄新跌倒 session S05；候選由低到高風險：梯度提升樹、RF＋CNN 集成、處理尺度漂移、資料增強 CNN、自監督預訓練 |
 
 ## 開發機下一步（W1、W2 驗收）——照順序
 ```bash
@@ -91,6 +92,7 @@ python docs/finals/poster/build_poster.py       # → docs/finals/poster/out/pos
 - 送印前：輸出店確認「A1 實際尺寸、不縮放、出血 0」
 
 ## 需要使用者決定或提供
+- 要不要做「進階模型」補充實驗？做的話 W3 那趟加錄新跌倒 session S05（約 40 分鐘）當新考卷（見 `docs/finals/model_upgrade_notes.md`）
 - W3 錄製時間與受試者（3 人 × 2 輪 ≈ 70 分鐘；錄之前開發機先做漂移檢查）
 - ⚠ 對外講 5.7 次/時要小心：初賽評估不算區塊之間（進出浴室、準備）的時間，S03 這段 6.4 分鐘有 2 次警報。W3 會把進出算進去，日常數字可能比 5.7 高 → 解說稿、海報講「期末測試的平常時段」，W3 出來後以 W3 為主
 - Telegram bot token 與 chat id（只設環境變數）：短片一定要拍到手機推播
