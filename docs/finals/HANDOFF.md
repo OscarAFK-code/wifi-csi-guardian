@@ -5,10 +5,9 @@
 > 最後更新：2026/12/15（W1／W2 程式、W6 海報初稿完成）
 
 ## 怎麼接手（給下一個 Claude Code / 組員）
-1. `git clone https://github.com/MickXie/wifi-csi-guardian.git`（fork；原始 repo 是 `OscarAFK-code/wifi-csi-guardian`，MickXie 沒有推送權限）
-2. `git remote add upstream https://github.com/OscarAFK-code/wifi-csi-guardian.git`
-3. 讀 `CLAUDE.md` → `docs/finals/plan.md` → 本檔「待辦」那節，從第一個 ⏳ 接著做
-4. 對 Claude Code 說：「讀 docs/finals/HANDOFF.md，接著做」
+1. `git clone https://github.com/OscarAFK-code/wifi-csi-guardian.git`（12/15 起決賽工作都推在這裡；MickXie 已是協作者。之前暫用的 fork `MickXie/wifi-csi-guardian` 不再更新）
+2. 讀 `CLAUDE.md` → `docs/finals/plan.md` → 本檔「待辦」那節，從第一個 ⏳ 接著做
+3. 對 Claude Code 說：「讀 docs/finals/HANDOFF.md，接著做」
 
 ## 兩台電腦的分工
 | 電腦 | 有什麼 | 做什麼 |
@@ -16,12 +15,13 @@
 | **開發機**（`~/wifi-csi-guardian`，有 `.env/` 環境） | 板子 A/B、`data/raw/`、`models/rf_S01+S02_to_S03+S03b.joblib` | 實機、重播、W3 錄製與分析、preflight 驗證、燒三種頻道韌體、展場預演 |
 | **MickXie 的 Mac**（只有程式碼） | 沒有板子、沒有資料與模型、沒有 numpy 環境 | 寫程式（用合成資料測）、文件、海報、儀表板（模擬資料） |
 
-開發機要拿到這邊的成果：`git remote add mick https://github.com/MickXie/wifi-csi-guardian.git && git fetch mick && git merge mick/main`
+開發機要拿到這邊的成果：`git fetch origin`，再切到要驗收的 `finals/*` 分支
 
 ## 規則（摘要，細節見 plan.md 第 0 節）
 - **不可改 `results/` 既有檔案**（初賽數據凍結）；新實驗放 `results/finals/`，標「決賽補充實驗，非期末測試」
 - repo 公開：token、API key、組員／受試者真名、學號、電話不進 git；金鑰放環境變數或 `.env.local`（已在 `.gitignore`）
 - 組員姓名在 plan.md 已換成「組員A～E」，對照表只在組內
+- **commit 時用檔名逐一 `git add`，不要 `git add -A`**；commit 前看 `git diff --cached --name-only`。12/15 曾因 `git add -A` 把含姓名的 `team.local.json` 推到 fork（已移除；舊 commit `a9e1e3a` 待 GitHub Support 清除）
 - 不用中國模型（Qwen、DeepSeek、GLM、Yi、Baichuan）
 - 每個工作項目一個分支 `finals/<項目>`，驗收後合併回 main
 
@@ -53,8 +53,7 @@
 ## 開發機下一步（W1、W2 驗收）——照順序
 ```bash
 cd ~/wifi-csi-guardian && source activate.sh
-git remote add mick https://github.com/MickXie/wifi-csi-guardian.git   # 第一次才需要
-git fetch mick && git switch -c finals/realtime-w1w2 mick/finals/realtime-w1w2
+git fetch origin && git switch finals/realtime-w1w2
 pip install pytest -c <(pip freeze)            # 只裝 pytest，不動 ESP-IDF 的套件
 python -m pytest -q tests                       # 應該 14 passed
 python ml/realtime_check.py S03 S03b            # ① 初賽重播驗證要和以前一樣：即時 6/12、2.8 次/時
@@ -84,9 +83,10 @@ python docs/finals/poster/build_poster.py       # → docs/finals/poster/out/pos
 - LLM API key（W4；沒有也行，會退回規則版）
 - 決賽短片的 YouTube 連結（W6 QR code）
 - 決賽短片與作品說明書要放哪個連結（海報 QR code）
-- 海報 GitHub QR 要指向原始 repo 還是 fork
+- 向 GitHub Support 申請清除舊 commit `a9e1e3a`（repo 擁有者送出）
 
 ## 工作紀錄（新的寫在最上面）
+- 12/15：MickXie 成為原始 repo 協作者 → main 與三個 `finals/*` 分支推回 `OscarAFK-code/wifi-csi-guardian`
 - 12/15：W6 海報初稿（分支 `finals/poster`）：HTML/CSS → Playwright → A1 向量 PDF，1 頁、594×841 mm 驗證通過
 - 12/15：W1／W2 程式完成（分支 `finals/realtime-w1w2`）：`ml/quality_gate.py`、`realtime.py --mode booth --calib-sec --no-gate`、`tools/preflight.py`、`tools/demo_launcher.py`、`firmware/build_channels.sh`、`docs/finals/channel_sop.md`、`tests/`（合成 CSI，14 passed）。實機與真實資料驗證待開發機
 - 12/15：fork 到 MickXie、建立交接機制（本檔與 plan.md）
