@@ -2,7 +2,7 @@
 
 > 完整計畫：[`docs/finals/plan.md`](plan.md)（W1～W9、取捨順序、當天清單）。
 > 這份檔案只記「現在做到哪、下一步做什麼、要注意什麼」。**每次停下來前都要更新這份並 push。**
-> 最後更新：2026/12/15（W1／W2 程式、W6 海報初稿完成）
+> 最後更新：2026/12/15 晚（W4 儀表板新設計在開發機驗收、修手機版）
 
 ## 怎麼接手（給下一個 Claude Code / 組員）
 1. `git clone https://github.com/OscarAFK-code/wifi-csi-guardian.git`（12/15 起決賽工作都推在這裡；MickXie 已是協作者。之前暫用的 fork `MickXie/wifi-csi-guardian` 不再更新）
@@ -45,7 +45,7 @@
 | W6 海報 | P1 | 🔄 | `finals/poster` | 初稿完成（1 頁 A1 向量 PDF）；待：全員審稿、QR（影片／說明書連結）、W3 一句話、圖 3 字太小 → 12/17 晚定稿、12/18 送印 |
 | W6 短片、解說稿 | P1 | ⏳ | — | |
 | W3 日常使用誤報 | P1 | ⏳ | — | 開發機＋浴室錄製 |
-| W4 事件紀錄、每日統計、LLM 報告、儀表板 | P1 | 🧪 | `finals/dashboard` | 程式＋13 個測試完成（共 26 passed）；儀表板四種主題；待：有金鑰的機器做 LLM 抽查 5 份、即時系統接上看事件。步驟見分支內 `docs/finals/w4_dashboard.md` |
+| W4 事件紀錄、每日統計、LLM 報告、儀表板 | P1 | 🧪 | `finals/dashboard` | 程式＋測試完成（28 passed）；儀表板已改成新設計（浴室磁磚牆、門鎖首屏、三種外觀：瓷白／夜燈／清晰），開發機截圖驗收完成、手機版修好、兩張圖重拍。待：有金鑰的機器做 LLM 抽查 5 份、即時系統接上看事件。步驟見分支內 `docs/finals/w4_dashboard.md` |
 | W5 架構文件 | P1 | ⏳ | `finals/architecture` | |
 | W8 詢答手冊 | P1 | ⏳ | `finals/qa` | |
 | W7 測試、CI、REPRODUCE.md | P1 | ⏳ | `finals/tests` | |
@@ -98,6 +98,8 @@ python docs/finals/poster/build_poster.py       # → docs/finals/poster/out/pos
 - 向 GitHub Support 申請清除舊 commit `a9e1e3a`（repo 擁有者送出）
 
 ## 工作紀錄（新的寫在最上面）
+- 12/15 晚（開發機）：儀表板重新設計（`finals/dashboard` 的 `074c5b0`）：首屏是門鎖上的「有人／無人」小窗、一週是浴室磁磚牆（7 天 × 24 小時），主題改成**瓷白（預設）／夜燈（深色）／清晰（高對比白底）**，網址 `?theme=porcelain|nightlight|clear`。開發機驗收（`203a142`）：三種主題 × 1280／390 px 整頁截圖，電腦版沒問題；修了 4 個問題——手機警報表撐寬整頁（改卡片）、手機時間軸刻度字約 4 px（viewBox 跟實際寬度）、清晰主題按鈕／選單邊框是白色看不到（新增 `--edge`）、手機「外觀」選單超出左邊；重拍 `docs/finals/fig_dashboard_sim.png`、`fig_dashboard_timeline_sim.png`；progress.md、w4_dashboard.md 改成新主題名稱。360～1280 px、一般／字放大，頁面都不會左右晃；28 passed
+- 12/15 晚：`074c5b0` 的自動安全審查因服務忙碌（HTTP 429）沒跑完，改成人工審查：只改 `app/dashboard.html`，伺服器端的 Host／Origin／JSON 檢查沒動；LLM 報告與狀態檔用 `textContent` 顯示；`/api/review` 仍送 JSON、狀態值由伺服器白名單檢查；沒有外部字型或網址。沒發現問題
 - 12/15：W4 程式完成（分支 `finals/dashboard`）：事件紀錄、每日統計、LLM 報告（數字檢查＋範本退回）、離線家屬儀表板（參考 slapmac.com 的設計，四種主題＋大字模式）、模擬一週；26 tests passed。LLM 實際呼叫未驗證（這台沒有金鑰）
 - 12/15：MickXie 成為原始 repo 協作者 → main 與三個 `finals/*` 分支推回 `OscarAFK-code/wifi-csi-guardian`
 - 12/15：W6 海報初稿（分支 `finals/poster`）：HTML/CSS → Playwright → A1 向量 PDF，1 頁、594×841 mm 驗證通過
