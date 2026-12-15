@@ -797,3 +797,13 @@
 - 修正一個說法：海報與舊稿寫「資料不上傳雲端」，但作息報告開啟 AI 改寫時，會把當天的統計數字（不含 CSI、影像）送到 Claude API（`app/daily_report.py` 的 `facts()`）→ 解說稿改成「偵測在本機；只有作息報告會送統計數字」。海報那句待海報負責人修改
 - `docs/finals/video_shotlist.md`：決賽短片分鏡（目標 2:40）、素材盤點（可沿用初賽 21:25 浴室實機素材）、要新拍的：**手機收到 Telegram 推播**（必要）、拔 USB →「無法判定」、揮手熱圖；剪輯沿用 `make_video.py`
 - 短片還不能剪：要先設定 Telegram 並拍到手機推播
+
+## 2026/12/16 決賽 W7 可重現性與自動測試、W8 詢答手冊（分支 `finals/tests`、`finals/qa`）
+- 整合：新分支 `finals/integration` 從 main 依序合併 realtime-w1w2 → dashboard → architecture → daily-use → pitch → poster → qa；只有 `.gitignore`、`progress.md` 的文字衝突（兩邊都保留），程式沒衝突，38 passed
+- 新測試 `tests/test_prep_consistency.py`（合成 CSI）：有效子載波 114 個、虛實部順序、跳檔（×2／×½）正規化後不變、100 Hz 內插長度與斷線標記、因果平滑／動作指數只用過去；**即時引擎一批一批算出的動作指數、平滑訊號、候選時間與 33 個特徵，和離線 prep → candidates 完全一樣**；已知跌倒時間 ±1.5 秒內一定有候選 → 共 45 passed
+- 寫測試時抓到的是測試本身的錯（×½ 會被整數取整、浮點誤差讓格點數差 1），程式沒有問題
+- CI：`.github/workflows/tests.yml`，Ubuntu＋Python 3.11，只裝 `requirements-ci.txt`（不裝 PyTorch）；本機先用乾淨 venv 驗證 45 passed，GitHub 上第一次就綠燈
+- `REPRODUCE.md`：最終模型 SHA-256 `65e3be8b…c9c5f9`、產生的 commit `b8c392c`、門檻 0.40、每張表的指令與應得數字。**照文件重跑一次**（另一個 worktree、資料複本，不動原本的 `results/`、`models/`）：前處理 npz 全部相同；規則版／RF／重播／學習曲線結果檔與圖逐位元相同；重新訓練的 RF 最終模型 SHA-256 和凍結的一樣；CNN 成績相同（只有訓練秒數不同）
+- README 改寫：一句話介紹、CI 徽章、架構圖、不用板子也能跑的快速開始
+- W8：`docs/finals/qa.md` 28 題（30 秒答案＋出處），`docs/finals/checklist.md` 當天清單；解說稿、短片分鏡、海報同步改成 Discord 並加上 W3 結果與坐馬桶盲區
+
