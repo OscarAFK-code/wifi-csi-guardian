@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>無鏡頭的浴室守護者｜A1 海報</title>
+<!-- 決賽 W6-1。字級：標題 ≥ 90 pt、小標 ≥ 40 pt、內文 ≥ 24 pt。每個數字旁標出處。
+     {{...}} 由 build_poster.py 從 team.local.json 填入（姓名不進 git） -->
+<style>
+  @page { size: 594mm 841mm; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --navy: #14213d; --teal: #1d7874; --teal-l: #e3f1ef; --red: #c8553d; --amber: #e9a23b;
+    --gray: #5c6672; --line: #cfd8dc; --bg: #f7f9fa;
+  }
+  html, body { width: 594mm; height: 841mm; }
+  body { font-family: "PingFang TC", "Noto Sans TC", "Heiti TC", sans-serif; color: var(--navy);
+         font-size: 24pt; line-height: 1.32; background: #fff; }
+  .page { width: 594mm; height: 841mm; padding: 12mm 16mm 10mm; display: flex; flex-direction: column; gap: 5mm;
+          overflow: hidden; }
+  header { background: var(--navy); color: #fff; border-radius: 6mm; padding: 7mm 12mm 6mm; }
+  h1 { font-size: 100pt; line-height: 1.05; letter-spacing: 2pt; }
+  .tagline { font-size: 42pt; margin-top: 3mm; color: #ffd28a; font-weight: 600; }
+  .team { font-size: 24pt; margin-top: 4mm; color: #dfe6ee; }
+  .row { display: grid; gap: 6mm; }
+  section { background: var(--bg); border-radius: 5mm; padding: 5mm 7mm; overflow: hidden; }
+  h2 { font-size: 40pt; line-height: 1.15; margin-bottom: 3mm; color: var(--teal); }
+  h2 small { font-size: 24pt; color: var(--gray); font-weight: 400; margin-left: 3mm; }
+  .src { font-size: 24pt; color: var(--gray); }
+  b, strong { color: var(--navy); }
+  .em { color: var(--red); font-weight: 700; }
+
+  /* 痛點 */
+  .pains { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; }
+  .pain { background: #fff; border-radius: 4mm; padding: 4mm 4mm; text-align: center; }
+  .pain .ic { font-size: 64pt; line-height: 1.1; }
+  .pain p { font-size: 26pt; font-weight: 600; }
+
+  /* 流程方塊 */
+  .flow { display: flex; align-items: stretch; gap: 3mm; }
+  .box { background: #fff; border: 1.2mm solid var(--teal); border-radius: 3mm; padding: 3mm 4mm; flex: 1;
+         font-size: 24pt; text-align: center; display: flex; flex-direction: column; justify-content: center; }
+  .box.plan { border-style: dashed; border-color: var(--gray); color: var(--gray); background: transparent; }
+  .box.done { background: var(--teal-l); }
+  .arr { align-self: center; font-size: 40pt; color: var(--teal); font-weight: 700; }
+  .legend { font-size: 24pt; color: var(--gray); margin-top: 3mm; }
+  .legend i { display: inline-block; width: 14mm; height: 7mm; vertical-align: middle; border: 1mm solid var(--teal);
+              background: var(--teal-l); margin: 0 2mm 0 5mm; border-radius: 1.5mm; }
+  .legend i.p { border: 1mm dashed var(--gray); background: transparent; }
+
+  /* 三態 */
+  .states { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; margin-top: 4mm; }
+  .st { border-radius: 3mm; padding: 3mm; text-align: center; font-size: 24pt; color: #fff; }
+  .st b { display: block; font-size: 32pt; color: #fff; }
+  .ok { background: #2a9d8f; } .dg { background: var(--amber); } .na { background: #6c757d; }
+
+  /* 數據 */
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; margin-bottom: 4mm; }
+  .kpi { background: #fff; border-radius: 4mm; padding: 3mm 4mm; text-align: center; }
+  .kpi .v { font-size: 66pt; font-weight: 800; color: var(--teal); line-height: 1.05; }
+  .kpi .k { font-size: 24pt; }
+  table { width: 100%; border-collapse: collapse; font-size: 24pt; background: #fff; }
+  th, td { padding: 1.6mm 3mm; border-bottom: 0.5mm solid var(--line); text-align: center; }
+  th { background: var(--navy); color: #fff; font-weight: 600; }
+  td:first-child, th:first-child { text-align: left; }
+  tr.best td { background: var(--teal-l); font-weight: 700; }
+  .fw { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin-top: 4mm; }
+  .fw div { background: #fff; border-radius: 4mm; padding: 3mm 4mm; }
+  .fw .v { font-size: 40pt; font-weight: 800; color: var(--teal); }
+
+  /* 一天 */
+  .day { display: grid; grid-template-columns: 34mm 1fr; row-gap: 2.5mm; column-gap: 4mm; }
+  .day .t { font-weight: 800; color: var(--teal); font-size: 28pt; }
+  .day .plan { color: var(--gray); }
+  .value { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+  .value div { background: #fff; border-radius: 4mm; padding: 3mm 4mm; }
+  .value h3 { font-size: 30pt; color: var(--navy); }
+
+  .limits { background: #fff4e5; border: 1mm solid var(--amber); }
+  .limits h2 { color: #a55f00; }
+  .limits ul { padding-left: 9mm; }
+  footer { display: grid; grid-template-columns: 1fr auto; gap: 8mm; align-items: center; }
+  .qrs { display: flex; gap: 8mm; }
+  .qr { text-align: center; font-size: 24pt; }
+  .qr svg { width: 40mm; height: 40mm; display: block; }
+  .qr-missing div { width: 40mm; height: 40mm; border: 1mm dashed var(--gray); display: flex; align-items: center;
+                    justify-content: center; color: var(--gray); font-size: 30pt; }
+  img.fig { width: 100%; display: block; border-radius: 2mm; background: #fff; }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <h1>無鏡頭的浴室守護者</h1>
+  <div class="tagline">不用鏡頭、不用配戴，用 WiFi 守護浴室裡的長者</div>
+  <div class="team">隊名：弄倒輝達人｜國立臺灣海洋大學 資訊工程學系｜指導老師：{{ADVISOR}}｜隊員：{{MEMBERS}}</div>
+</header>
+
+<div class="row" style="grid-template-columns: 1fr 1.15fr;">
+  <section id="pain">
+    <h2>為什麼是浴室？</h2>
+    <div class="pains">
+      <div class="pain"><div class="ic">🛁</div><p>地板濕滑<br>最容易跌倒</p></div>
+      <div class="pain"><div class="ic">📷</div><p>隱私空間<br>不能裝鏡頭</p></div>
+      <div class="pain"><div class="ic">⌚</div><p>洗澡時<br>手環會拿下</p></div>
+    </div>
+  </section>
+  <section id="how">
+    <h2>原理：人一動，WiFi 就變</h2>
+    <div class="flow">
+      <div class="box">發射端 A<br>每秒約 91 個封包</div><div class="arr">⇢</div>
+      <div class="box">訊號經人體、牆面<br>多條路徑反射</div><div class="arr">⇢</div>
+      <div class="box">接收端 B 讀 CSI<br>114 個子載波</div>
+    </div>
+    <p style="margin-top:3mm">像在浴室裡聽回音：人站著、躺下、移動，回音（CSI）的樣子都不同。<b>只輸出狀態，不產生任何影像。</b></p>
+  </section>
+</div>
+
+<div class="row" style="grid-template-columns: 1fr 1fr;">
+  <section id="arch">
+    <h2>系統架構</h2>
+    <div class="flow">
+      <div class="box done">ESP32 A<br>發射</div><div class="arr">→</div>
+      <div class="box done">ESP32 B<br><b>自製韌體</b></div><div class="arr">→</div>
+      <div class="box done" style="flex:2.2">筆電（本機運算）<br>品質閘門・兩段式偵測</div>
+    </div>
+    <div class="flow" style="margin-top:3mm">
+      <div class="box done">Telegram<br>跌倒推播</div>
+      <div class="box plan">每日統計<br>作息報告</div>
+      <div class="box plan">家屬<br>儀表板</div>
+      <div class="box plan">LINE<br>推播</div>
+    </div>
+    <div class="legend">圖例<i></i>已完成<i class="p"></i>開發中／規劃中</div>
+    <div class="fw">
+      <div>自製接收韌體<br><span class="v">69 → 89</span> 筆/秒</div>
+      <div>封包遺失<br><span class="v">24% → 2.6%</span></div>
+    </div>
+    <p class="src" style="margin-top:2mm">出處：說明書表 3（序列埠 921600 → 1.5M baud、鎖定增益）</p>
+  </section>
+  <section id="finding">
+    <h2>關鍵發現：要看「倒下之後」</h2>
+    <img class="fig" src="{{FIG_FALL}}" alt="跌倒與快速坐下的動作指數">
+    <p style="margin-top:2mm">倒下那一瞬間，跌倒和快速坐下的尖峰差不多高；差別在之後 2.5～7.5 秒：
+       跌倒 <span class="em">1.00 倍</span>（躺著不動），快速坐下 <span class="em">3.55 倍</span>。</p>
+    <p class="src">資料：S01＋S02，清楚的跌倒 26 次、快速坐下 18 次（說明書圖 3）</p>
+  </section>
+</div>
+
+<div class="row" style="grid-template-columns: 1fr 1.25fr;">
+  <section id="model">
+    <h2>兩段式模型＋品質閘門</h2>
+    <div class="flow">
+      <div class="box">① 尖峰<br>≥ 3.5 倍</div><div class="arr">→</div>
+      <div class="box" style="flex:1.5">② 再看 7.5 秒<br>隨機森林判斷</div><div class="arr">→</div>
+      <div class="box" style="border-color:var(--red)">③ 警報<br>手機推播</div>
+    </div>
+    <p style="margin-top:4mm"><b>看不清楚的時候，系統會說「我不確定」，而不是亂猜。</b></p>
+    <div class="states">
+      <div class="st ok"><b>正常</b>照常判斷</div>
+      <div class="st dg"><b>品質下降</b>照常判斷＋提示</div>
+      <div class="st na"><b>無法判定</b>停止判斷</div>
+    </div>
+    <p class="src" style="margin-top:2mm">依封包率、遺失、中斷、環境底噪判斷（決賽新增）</p>
+  </section>
+  <section id="result">
+    <h2>成果數據<small>期末測試：模型凍結後才蒐集，12 次跌倒</small></h2>
+    <div class="kpis">
+      <div class="kpi"><div class="v">7/12</div><div class="k">抓到跌倒</div></div>
+      <div class="kpi"><div class="v">5.7</div><div class="k">誤報 次/小時</div></div>
+      <div class="kpi"><div class="v">0.67</div><div class="k">跌倒 F1</div></div>
+    </div>
+    <table>
+      <tr><th>方法</th><th>抓到</th><th>誤報/時</th><th>F1</th></tr>
+      <tr><td>規則：尖峰後不動</td><td>2/12</td><td>5.7</td><td>0.25</td></tr>
+      <tr><td>1D-CNN 兩段式</td><td>10/12</td><td>90.9</td><td>0.11</td></tr>
+      <tr class="best"><td>隨機森林兩段式（採用）</td><td>7/12</td><td>5.7</td><td>0.67</td></tr>
+    </table>
+    <p class="src" style="margin-top:2mm">出處：說明書表 12（S01＋S02 訓練 → S03＋S03b 測試，4 位受試者、48 次模擬跌倒）。{{DAILY_USE}}</p>
+  </section>
+</div>
+
+<div class="row" style="grid-template-columns: 1fr 1fr;">
+  <section id="day">
+    <h2>長者的一天<small>情境示意</small></h2>
+    <div class="day">
+      <div class="t">07:10</div><div>起床如廁：系統只記下「進入浴室、停留 6 分鐘」</div>
+      <div class="t">19:30</div><div>洗澡：沒有鏡頭、不用穿戴，家人看不到任何畫面</div>
+      <div class="t">23:40</div><div>夜間如廁<b>跌倒、倒地不動</b> → 約 8 秒後家人手機收到警報</div>
+      <div class="t plan">隔天</div><div class="plan">家人收到作息摘要：使用次數、停留時間、與平常比較（開發中）</div>
+    </div>
+  </section>
+  <section id="value">
+    <h2>誰得到什麼</h2>
+    <div class="value">
+      <div><h3>長者</h3>不被拍、不用戴、不用按，維持獨立與尊嚴</div>
+      <div><h3>家屬</h3>跌倒即時通知；平常看得到作息變化</div>
+      <div><h3>照護單位</h3>不侵犯隱私的浴室安全紀錄（規劃中）</div>
+    </div>
+    <table style="margin-top:4mm">
+      <tr><th>方式</th><th>隱私</th><th>長者配合</th><th>浴室可用</th></tr>
+      <tr><td>攝影機</td><td>低</td><td>不需要</td><td>不適合</td></tr>
+      <tr><td>手環／手錶</td><td>高</td><td>要戴</td><td>洗澡常拿下</td></tr>
+      <tr><td>緊急按鈕</td><td>高</td><td>要按得到</td><td>要摸得到</td></tr>
+      <tr class="best"><td>本作品</td><td>高（無影像）</td><td>不需要</td><td>實測可</td></tr>
+    </table>
+    <p class="src">出處：說明書表 6</p>
+  </section>
+</div>
+
+<section id="limits" class="limits">
+  <h2>限制與誠實聲明</h2>
+  <ul>
+    <li>跌倒是在軟墊上模擬（站定後倒下）；同一間浴室、4 位受試者。慢慢倒的弱跌倒較難抓（清楚 5/7、弱 2/5）。</li>
+    <li>期末測試只有 12 次跌倒，錯 1 次 = 召回率差 8%。現場展示用「展場模式」（現場校正＋規則）與浴室真實資料重播。</li>
+    <li><b>沒有警報不等於沒有跌倒；本系統不取代緊急救援。</b></li>
+  </ul>
+</section>
+
+<footer>
+  <div class="src">本作品未使用任何中國籍或中資的模型、API 與工具。<br>即時運算在本機完成，資料不上傳雲端；不保存任何影像。</div>
+  <div class="qrs">{{QR_GITHUB}}{{QR_VIDEO}}{{QR_REPORT}}</div>
+</footer>
+
+</div>
+</body>
+</html>
