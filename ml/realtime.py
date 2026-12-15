@@ -9,7 +9,11 @@ realtime.py — 即時跌倒偵測（和訓練共用同一套前處理、特徵�
   3. 動作指數尖峰 ≥ 校正值 3.5 倍 → 候選；等到尖峰後 7.5 秒，用 candidates.features 算 33 個特徵 → 最終版 RF 判斷
   4. P(跌倒) ≥ 門檻（訓練時選的 0.40）→ 警報：畫面變紅、Mac 語音、（有設定的話）Telegram
   另外每 0.5 秒用活動 RF 顯示目前狀態（參考用，期末考 macro F1 只有 0.32）
-Telegram（可選）：執行前在終端機設定環境變數 TELEGRAM_BOT_TOKEN、TELEGRAM_CHAT_ID（不要寫進程式或 git）
+推播（可選，兩種都設就兩邊都送）：
+  Discord：環境變數 DISCORD_WEBHOOK_URL，或寫在 config/notify.local.json 的 "discord_webhook"（.gitignore 已排除，不會進 git）
+  Telegram：環境變數 TELEGRAM_BOT_TOKEN、TELEGRAM_CHAT_ID
+  測試推播：python ml/realtime.py --test-notify（送一則「測試」訊息就結束，不用接板子）
+  ⚠ webhook 網址就是密碼：不要寫進程式、文件或 git；外流就到 Discord 頻道設定刪掉重建
 每次即時執行都會把原始資料存成 data/raw/<日期>/realtime_<時間>.csv（格式和 csi_logger 一樣），之後可以重播
 
 決賽新增（2026/12/15）：
@@ -56,6 +60,7 @@ COOLDOWN = 15.0         # 15 秒內的多次警報只通知一次（和評估的
 GATE_LOOKBACK = 12.0    # 候選的特徵窗（尖峰前 4 秒～後 7.5 秒）+ 判斷延遲；這段時間碰到「無法判定」就不發警報
 SYS_NOTIFY_AFTER = 10.0  # 「無法判定」持續這麼久才推播「系統暫時無法監測」（避免一閃就通知家屬）
 BOOTH_CONFIG = os.path.join(ROOT, "config", "booth.yaml")
+NOTIFY_LOCAL = os.path.join(ROOT, "config", "notify.local.json")   # 本機推播設定（不進 git）
 CN = {"empty": "沒人", "active": "活動", "still": "靜止", "fall": "跌倒", "lying": "躺地"}
 
 
@@ -308,7 +313,23 @@ class Alerts:
         self.prefix = prefix                     # 重播時加「【重播展示】」，不和真實警報混淆
         self.voice = voice and subprocess.run(["which", "say"], capture_output=True).returncode == 0
         self.tg = (os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID"))
+        self.discord = os.environ.get("DISCORD_WEBHOOK_URL") or local_notify().get("discord_webhook")
         self.last_wall, self.last_text = None, ""
+
+    def channels(self):
+        return [n for n, ok in (("Discord", self.discord), ("Telegram", all(self.tg))) if ok]
+
+    def _push(self, msg, wait=False):
+        jobs = []
+        if self.discord:
+            jobs.append(threading.Thread(target=self._discord, args=(msg,), daemon=True))
+        if all(self.tg):
+            jobs.append(threading.Thread(target=self._telegram, args=(msg,), daemon=True))
+        for j in jobs:
+            j.start()
+        if wait:
+            for j in jobs:
+                j.join(15)
 
     def __call__(self, t_event, p):
         self.last_wall = time.time()
@@ -317,15 +338,25 @@ class Alerts:
         print("\n" + "!" * 60 + f"\n{msg}\n" + "!" * 60, flush=True)
         if self.voice:
             subprocess.Popen(["say", "-v", "Meijia", "-r", "190", "偵測到跌倒，請立即確認"])
-        if all(self.tg):
-            threading.Thread(target=self._telegram, args=(msg,), daemon=True).start()
+        self._push(msg)
 
     def system(self, msg):
         """系統狀態通知（例如「系統暫時無法監測」），不是跌倒警報：不出語音"""
         msg = self.prefix + msg
         print(f"\n[系統通知] {msg}", flush=True)
-        if all(self.tg):
-            threading.Thread(target=self._telegram, args=(msg,), daemon=True).start()
+        self._push(msg)
+
+    def _discord(self, msg):
+        """Discord webhook：POST JSON。網址不印出來、不寫進 log（網址本身就是密碼）"""
+        try:
+            body = json.dumps({"content": msg[:1900], "allowed_mentions": {"parse": []}}).encode()
+            req = urllib.request.Request(self.discord, body, {"Content-Type": "application/json",
+                                                               "User-Agent": "wifi-csi-guardian/1.0"})
+            urllib.request.urlopen(req, timeout=10)
+            print("   （Discord 已送出）", flush=True)
+        except Exception as e:  # noqa: BLE001
+            code = getattr(e, "code", "")
+            print(f"   （Discord 失敗：{type(e).__name__} {code}）", flush=True)
 
     def _telegram(self, msg):
         try:
@@ -334,6 +365,14 @@ class Alerts:
             print("   （Telegram 已送出）", flush=True)
         except Exception as e:  # noqa: BLE001
             print(f"   （Telegram 失敗：{type(e).__name__}）", flush=True)
+
+
+def local_notify():
+    try:
+        with open(NOTIFY_LOCAL, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
 
 
 # ---------------- 序列埠 ----------------
@@ -632,7 +671,16 @@ def main():
     ap.add_argument("--calib-sec", type=float, default=CAL_SEC, help="校正秒數（預設 60；展場可用 20～30）")
     ap.add_argument("--no-gate", action="store_true", help="關掉觀察品質閘門（重現初賽重播驗證時用）")
     ap.add_argument("--no-events", action="store_true", help="不寫事件紀錄 data/events.db（W4）")
+    ap.add_argument("--test-notify", action="store_true", help="送一則測試推播（Discord／Telegram）就結束")
     args = ap.parse_args()
+    if args.test_notify:
+        a = Alerts(voice=False)
+        if not a.channels():
+            raise SystemExit("沒有設定推播：設環境變數 DISCORD_WEBHOOK_URL，或建立 config/notify.local.json")
+        msg = f"【測試】浴室守護系統推播測試（{datetime.now():%m/%d %H:%M:%S}），收到代表推播設定正確。"
+        print(f"送到：{'、'.join(a.channels())}\n{msg}")
+        a._push(msg, wait=True)
+        return
     if args.mode == "booth":
         rule = BoothRule()
         model = rule.as_model()
@@ -655,7 +703,7 @@ def main():
     save = os.path.join(ROOT, "data", "raw", day, f"realtime_{datetime.now():%H%M%S}.csv")
     q = queue.Queue()
     alerts = Alerts(voice=not args.no_voice, prefix="【重播展示：浴室錄製資料】" if args.simulate else "")
-    print("Telegram：" + ("已設定" if all(alerts.tg) else "沒有設定（只用畫面和語音）"))
+    print("推播：" + ("、".join(alerts.channels()) or "沒有設定（只用畫面和語音）"))
     tracker = None
     mode = "replay" if (args.simulate and args.mode == "bathroom") else args.mode
     if not args.no_events:
@@ -670,7 +718,7 @@ def main():
         if tracker is not None:
             lag = max(0.0, float(eng.mi.T[-1] - c)) if eng.mi.n else 0.0     # 警報在尖峰後 7.5 秒才判斷 → 回推
             q_now = watcher.q.as_dict() if (watcher is not None and watcher.q is not None) else None
-            tracker.alarm(time.time() - lag, p, notified=all(alerts.tg), quality=q_now)
+            tracker.alarm(time.time() - lag, p, notified=bool(alerts.channels()), quality=q_now)
 
     eng = Engine(model, on_alarm=on_alarm, gate=gate, cal_sec=args.calib_sec)
     if args.simulate:
