@@ -622,6 +622,20 @@ def run_gui(eng, q, alerts, reader, snapshot=None, seconds=0.0, mode="bathroom",
 
 
 # ---------------- 重播驗證 ----------------
+GAP_SPLIT = 0.5   # 重播時兩筆封包相隔超過這麼久（秒）就切開分批，讓閘門先評估斷線那幾秒
+
+
+def chunks(th, n, split_gaps=False):
+    """把封包切成每批 n 筆（模擬即時時每 0.1 秒收到一批）。
+    split_gaps：一批裡如果有斷線，從斷線處切開。否則斷線前後的封包會一起餵進去，
+    模型在閘門還沒評估斷線那幾秒之前就先下判斷（12/15 gate_check 在 S03 抓到；實機每秒都會評估，不受影響）"""
+    cuts = set(range(0, len(th), n))
+    if split_gaps and len(th) > 1:
+        cuts |= set((np.flatnonzero(np.diff(th) > GAP_SPLIT) + 1).tolist())
+    cuts = sorted(cuts) + [len(th)]
+    return list(zip(cuts[:-1], cuts[1:]))
+
+
 def replay(path, model, chunk=9, t_from=None, gate=None, cal_sec=CAL_SEC, d=None):
     """t_from（Mac 時間）：從這個時間開始餵，模擬「浴室沒人時才按下啟動」
     gate：品質閘門（可選）。用錄製時的 t_host 當時鐘，每 1 秒評估一次；d：已讀好的資料（人為掉包測試用）"""
@@ -634,8 +648,7 @@ def replay(path, model, chunk=9, t_from=None, gate=None, cal_sec=CAL_SEC, d=None
                  cal_sec=cal_sec)
     t0 = time.time()
     next_eval = d["th"][0] + 1.0
-    for a in range(0, len(d["lts"]), chunk):
-        b = a + chunk
+    for a, b in chunks(d["th"], chunk, split_gaps=gate is not None):
         if gate is not None:
             th = d["th"][a:b]
             while next_eval <= th[0]:                         # 資料中斷：中間沒有封包的秒數也要評估

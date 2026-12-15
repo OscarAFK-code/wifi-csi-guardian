@@ -54,3 +54,15 @@ def test_cut_5s_is_unavailable(clean):
     eng, g, _ = run(synth.subset(clean, keep))
     during = [s for (now, s) in g.history if 94 <= now - clean["th"][0] < 95]
     assert during and set(during) == {"UNAVAILABLE"}
+
+
+def test_gap_inside_one_chunk_still_blocks_alarm(clean):
+    """重播時一批封包同時含「斷線前」與「斷線後」：斷線那幾秒也要先評估成 UNAVAILABLE，
+    不能讓模型拿內插過的空白（看起來像倒下後不動）先下判斷（12/15 gate_check 在 S03 抓到的重播 bug）"""
+    t = clean["th"] - clean["th"][0]
+    keep = ~((t > FALLS[0] - 1.0) & (t < FALLS[0] + 4.0))      # 尖峰前的候選，「之後 2.5～7.5 秒」正好落在斷線裡
+    _, _, a0 = run(synth.subset(clean, keep), gate=False)
+    assert any(FALLS[0] - 8 < a < FALLS[0] for a in a0)           # 不開閘門：會在斷線上亂報（確認這個情境真的會出事）
+    _, g, alarms = run(synth.subset(clean, keep))
+    assert all(not (FALLS[0] - 8 < a < FALLS[0] + 10) for a in alarms)
+    assert any(s == "UNAVAILABLE" for now, s in g.history if 0 < now - clean["th"][0] - FALLS[0] < 4)
