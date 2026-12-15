@@ -45,7 +45,7 @@
 | W6 海報 | P1 | 🔄 | `finals/poster` | 初稿完成（1 頁 A1 向量 PDF）；待：全員審稿、QR（影片／說明書連結）、W3 一句話、圖 3 字太小 → 12/17 晚定稿、12/18 送印 |
 | W6 短片、解說稿 | P1 | ⏳ | — | |
 | W3 日常使用誤報 | P1 | ⏳ | — | 開發機＋浴室錄製 |
-| W4 事件紀錄、每日統計、LLM 報告、儀表板 | P1 | ⏳ | `finals/dashboard` | |
+| W4 事件紀錄、每日統計、LLM 報告、儀表板 | P1 | 🧪 | `finals/dashboard` | 程式＋13 個測試完成（共 26 passed）；儀表板四種主題；待：有金鑰的機器做 LLM 抽查 5 份、即時系統接上看事件。步驟見分支內 `docs/finals/w4_dashboard.md` |
 | W5 架構文件 | P1 | ⏳ | `finals/architecture` | |
 | W8 詢答手冊 | P1 | ⏳ | `finals/qa` | |
 | W7 測試、CI、REPRODUCE.md | P1 | ⏳ | `finals/tests` | |
@@ -67,6 +67,18 @@ bash firmware/build_channels.sh                 # ⑥ 頻道 1/6/11 韌體 → �
 - 預演：照 `results/finals/booth_rehearsal.md` 填；誤報太多只調 `config/booth.yaml`
 - ⚠ 如果 ① 的數字和以前不一樣：**不要合併**，先比對 `--no-gate`（閘門關掉應該完全一樣）
 
+## W4 儀表板驗收（開發機）
+```bash
+git switch finals/dashboard                     # 從 finals/realtime-w1w2 分出來，含 W1/W2
+python -m pytest -q tests                       # 應該 26 passed
+python app/simulate_week.py && python app/dashboard.py   # 模擬一週 → http://127.0.0.1:8765
+pip install anthropic -c <(pip freeze); ant auth login   # 或設 ANTHROPIC_API_KEY（不要寫進檔案）
+python app/daily_report.py --source simulated --check 5  # → results/finals/llm_report_check.md，人工逐份勾選
+python ml/realtime.py --simulate data/raw/nb/S03b_20261201/csi.csv --from-sec 28   # 儀表板切「重播展示」看事件
+```
+- 已知限制：展場模式沒有活動辨識 → 只記「無法判定」與警報；活動 5 類期末考 macro F1 0.32，真實每日統計只當參考
+- 合併順序：先合 `finals/realtime-w1w2`，再合 `finals/dashboard`
+
 ## 海報怎麼產生（任何一台 Mac）
 ```bash
 git fetch origin && git switch finals/poster
@@ -86,6 +98,7 @@ python docs/finals/poster/build_poster.py       # → docs/finals/poster/out/pos
 - 向 GitHub Support 申請清除舊 commit `a9e1e3a`（repo 擁有者送出）
 
 ## 工作紀錄（新的寫在最上面）
+- 12/15：W4 程式完成（分支 `finals/dashboard`）：事件紀錄、每日統計、LLM 報告（數字檢查＋範本退回）、離線家屬儀表板（參考 slapmac.com 的設計，四種主題＋大字模式）、模擬一週；26 tests passed。LLM 實際呼叫未驗證（這台沒有金鑰）
 - 12/15：MickXie 成為原始 repo 協作者 → main 與三個 `finals/*` 分支推回 `OscarAFK-code/wifi-csi-guardian`
 - 12/15：W6 海報初稿（分支 `finals/poster`）：HTML/CSS → Playwright → A1 向量 PDF，1 頁、594×841 mm 驗證通過
 - 12/15：W1／W2 程式完成（分支 `finals/realtime-w1w2`）：`ml/quality_gate.py`、`realtime.py --mode booth --calib-sec --no-gate`、`tools/preflight.py`、`tools/demo_launcher.py`、`firmware/build_channels.sh`、`docs/finals/channel_sop.md`、`tests/`（合成 CSI，14 passed）。實機與真實資料驗證待開發機
