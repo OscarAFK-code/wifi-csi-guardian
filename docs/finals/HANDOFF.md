@@ -2,7 +2,7 @@
 
 > 完整計畫：[`docs/finals/plan.md`](plan.md)（W1～W9、取捨順序、當天清單）。
 > 這份檔案只記「現在做到哪、下一步做什麼、要注意什麼」。**每次停下來前都要更新這份並 push。**
-> 最後更新：2026/12/16 凌晨（W7 測試／CI／REPRODUCE、W8 詢答手冊、當天清單、解說稿與海報更新 W3；全部分支合進 `finals/integration`，**合回 main 等使用者點頭**）
+> 最後更新：2026/12/16 凌晨（W7 測試／CI／REPRODUCE、W8 詢答手冊、當天清單、解說稿與海報更新 W3；全部分支合進 `finals/integration` 並**已合回 main**）
 
 ## 怎麼接手（給下一個 Claude Code / 組員）
 1. `git clone https://github.com/OscarAFK-code/wifi-csi-guardian.git`（12/15 起決賽工作都推在這裡；MickXie 已是協作者。之前暫用的 fork `MickXie/wifi-csi-guardian` 不再更新）
@@ -92,7 +92,7 @@ python docs/finals/poster/build_poster.py       # → docs/finals/poster/out/pos
 - 送印前：輸出店確認「A1 實際尺寸、不縮放、出血 0」
 
 ## 需要使用者決定或提供
-- **合回 main**：`finals/integration`（edada08）＝ main ＋ 全部 `finals/*`（含 W7 tests、W8 qa、海報、解說稿），45 passed、CI 綠燈、密鑰掃描乾淨。使用者同意後：`git switch main && git merge --ff-only finals/integration && git push`（main 之後只有 HANDOFF 的 commit 時改用一般 merge）
+- ✅ **12/16 已合回 main**（使用者同意，快轉到 `finals/integration` 31cd43b，45 passed）。之後的新工作照舊開 `finals/<項目>` 分支，做完再合回 main
 - ⚠ **B 第三次被燒成 Arduino 程式**（12/15 晚開機檢查發現，編譯路徑是組員那台 Mac）。已備份到 `data/raw/20261215/` 並燒回。請組員**不要再拿 A、B 燒別的程式**；需要練習請用另外的板子。每次開工先跑 `tools/preflight.py`，紅燈「沒有收到 CSI_DATA」就先 `verify_flash`
 - 要不要做「進階模型」補充實驗？做的話 W3 那趟加錄新跌倒 session S05（約 40 分鐘）當新考卷（見 `docs/finals/model_upgrade_notes.md`）
 - W3 錄製時間與受試者（3 人 × 2 輪 ≈ 70 分鐘；錄之前開發機先做漂移檢查）
