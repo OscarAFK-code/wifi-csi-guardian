@@ -3,7 +3,7 @@ event_store.py — 事件紀錄（W4-1）：把即時系統的狀態變化寫進
 
 比喻：像門口的簽到簿，不是每 0.5 秒拍一張照，而是「狀態換了才寫一行」：幾點幾分開始、幾點幾分結束、是什麼狀態。
 
-事件契約（Event Schema，W5 的 docs/finals/event_schema.md 會引用這裡）：
+事件契約（Event Schema v1，完整說明 docs/architecture/event_schema.md；改格式要一起改 event_schema.json 與 tests/test_event_schema.py）：
   event_id       字串（uuid4）
   device_id      字串，例如 "bath-01"
   type           empty 無人 / active 活動 / still 靜止 / lying 躺地 / fall_alert 疑似跌倒 / unavailable 無法判定
