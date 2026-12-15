@@ -2,7 +2,7 @@
 
 > 完整計畫：[`docs/finals/plan.md`](plan.md)（W1～W9、取捨順序、當天清單）。
 > 這份檔案只記「現在做到哪、下一步做什麼、要注意什麼」。**每次停下來前都要更新這份並 push。**
-> 最後更新：2026/12/15 晚（W5 完成；記下「換進階模型」的想法）
+> 最後更新：2026/12/15 晚（推播改用 Discord 測試成功、三頻道韌體編好、全部分支試合併 35 passed）
 
 ## 怎麼接手（給下一個 Claude Code / 組員）
 1. `git clone https://github.com/OscarAFK-code/wifi-csi-guardian.git`（12/15 起決賽工作都推在這裡；MickXie 已是協作者。之前暫用的 fork `MickXie/wifi-csi-guardian` 不再更新）
@@ -41,7 +41,7 @@
 |---|---|---|---|---|
 | 交接機制（本檔、plan.md） | — | ✅ | `finals/handoff` | |
 | W2 觀察品質閘門 | P0 | 🧪 | `finals/realtime-w1w2` | 程式＋14 個測試完成；待開發機跑 `gate_check.py` 與實機拔線測試 |
-| W1 展場模式、preflight、launcher、換頻道 SOP | P0 | 🧪 | `finals/realtime-w1w2` | 程式完成（合成資料測過）；待開發機：編三種頻道韌體、預演 |
+| W1 展場模式、preflight、launcher、換頻道 SOP | P0 | 🧪 | `finals/realtime-w1w2` | 程式完成（合成資料測過）；✅ 三種頻道韌體已編好（`firmware/prebuilt/`，A、B 各 3 份，未燒錄）；✅ 推播加 Discord（`--test-notify` 實測手機收到）。待：preflight 實機、預演、燒錄測試（**W3 錄完再換頻道**） |
 | W6 海報 | P1 | 🔄 | `finals/poster` | 初稿完成（1 頁 A1 向量 PDF）；待：全員審稿、QR（影片／說明書連結）、W3 一句話、圖 3 字太小 → 12/17 晚定稿、12/18 送印 |
 | W6 短片、解說稿 | P1 | 🔄 | `finals/pitch` | ✅ 解說稿 `docs/finals/pitch.md`（動線 7 站、30 秒／3 分鐘／加長版、出狀況話術、數字對照表）；短片分鏡 `docs/finals/video_shotlist.md`。待：設定 Telegram → **拍手機收到推播**（必要）、錄拔 USB「無法判定」→ Claude 剪輯 → 上傳 YouTube（不公開）；12/18 彩排前把 pitch.md 的 ⏳ 換成實際數字 |
 | W3 日常使用誤報 | P1 | 🔄 | `finals/daily-use`（從 `finals/realtime-w1w2` 開） | ✅ 工具：`record_session.py --daily-use 2`（語音帶洗手、刷牙、如廁、洗臉、淋浴區不開水、整理、進出；每輪約 11 分、不跌倒）、`ml/daily_use.py`（凍結 RF 重播、誤報／時、閘門比例、逐筆圖）；S03 試跑和初賽重播驗證一致。待：**浴室錄 ≥ 60 分鐘**（步驟在 `results/finals/daily_use.md`）→ Claude 分析、填逐筆原因 → 海報一句話 |
@@ -95,7 +95,7 @@ python docs/finals/poster/build_poster.py       # → docs/finals/poster/out/pos
 - 要不要做「進階模型」補充實驗？做的話 W3 那趟加錄新跌倒 session S05（約 40 分鐘）當新考卷（見 `docs/finals/model_upgrade_notes.md`）
 - W3 錄製時間與受試者（3 人 × 2 輪 ≈ 70 分鐘；錄之前開發機先做漂移檢查）
 - ⚠ 對外講 5.7 次/時要小心：初賽評估不算區塊之間（進出浴室、準備）的時間，S03 這段 6.4 分鐘有 2 次警報。W3 會把進出算進去，日常數字可能比 5.7 高 → 解說稿、海報講「期末測試的平常時段」，W3 出來後以 W3 為主
-- Telegram bot token 與 chat id（只設環境變數）：短片一定要拍到手機推播
+- ~~Telegram~~ → 改用 **Discord webhook**（12/15 使用者提供，存在開發機 `config/notify.local.json`，不進 git）。⚠ 網址出現在對話紀錄裡，決賽後到 Discord 頻道設定刪掉重建
 - 海報底部「資料不上傳雲端」要改：作息報告開 AI 改寫時，會把當天統計數字（不含 CSI、影像）送到 Claude API → 建議改成「跌倒偵測在本機運算；只有作息報告會送出統計數字」
 - 零件實際購買價格（W8 Q11）
 - LLM API key（W4；沒有也行，會退回規則版）
@@ -104,6 +104,7 @@ python docs/finals/poster/build_poster.py       # → docs/finals/poster/out/pos
 - 向 GitHub Support 申請清除舊 commit `a9e1e3a`（repo 擁有者送出）
 
 ## 工作紀錄（新的寫在最上面）
+- 12/15 晚（開發機）：① 推播加 Discord webhook（`ml/realtime.py`：環境變數 `DISCORD_WEBHOOK_URL` 或 `config/notify.local.json`；`--test-notify`；Telegram 保留），已合進 `finals/dashboard`（`notified` 改成看任一推播管道）、`finals/architecture`、`finals/daily-use`；實送 3 則測試（一般、跌倒格式、無法判定格式）② `firmware/build_channels.sh` 編好頻道 1／6／11 → `firmware/prebuilt/`（commit 在 `finals/realtime-w1w2`）③ 在 scratchpad worktree 把 6 個分支依序試合併（沒推）：只有 `.gitignore`、`progress.md` 結尾的文字衝突（兩邊都保留），程式沒衝突，`pytest` 35 passed ④ 儀表板操作錄影 `video/dashboard_sim.mp4`（33 秒、模擬資料，不進 git）給短片用 ⑤ 進階模型的網路研究寫進 `docs/finals/model_upgrade_notes.md`
 - 12/15 晚（開發機）：W5 架構文件（分支 `finals/architecture`）。Event Schema 照 `app/event_store.py` 實際格式寫，和 plan.md 草案不同處列表說明；圖上標出待驗收的元件。發現的缺口記在文件、沒改程式：每日統計沒算「系統沒開」的分鐘數、Telegram 失敗不重送、對外要說「只有推播和作息報告會連網」（海報那句同上一筆）
 - 12/15 晚（開發機）：W3 工具（分支 `finals/daily-use`）。錄製模式乾跑通過；`ml/daily_use.py` 拿 S03＋S03b 試跑 → 6/12、2.8 次/時、F1 0.63，和 `results/realtime_check_S03+S03b.json` 一樣，開閘門不改變警報；`pytest tests/` 17 passed。試跑發現區塊之間有未計入的警報（見「需要使用者決定」）。試跑的圖沒進 git（不是日常使用資料）
 - 12/15 晚（開發機）：W6 解說稿與短片分鏡（分支 `finals/pitch`）。`pitch.md`：現場實機＝展場模式、成績＝浴室模型期末測試，兩者分開講；每個數字對到說明書表號或 repo 檔案；未驗收的（推播、預演、閘門真實資料、W3、LLM 抽查）標 ⏳。`video_shotlist.md`：目標 2:40，沿用初賽 21:25 浴室實機素材，新拍手機推播與「無法判定」示範。發現海報「資料不上傳雲端」與 W4 作息報告不一致（見「需要使用者決定」）

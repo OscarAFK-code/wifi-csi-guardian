@@ -33,3 +33,33 @@
 ## 待使用者決定
 - 要不要做？做的話，W3 那趟要不要加錄 S05（多約 40 分鐘）？
 - 決賽只當補充實驗報告，還是有機會換成展示模型？
+
+## 網路上的研究（12/15 晚搜尋；數字都是論文自己報的，資料集小、環境少，**不能和我們的 7/12 直接比**）
+| 方向 | 代表研究 | 對我們的意義 |
+|---|---|---|
+| **跨環境（換浴室、換天）** | Physics-driven attention Transformer（arXiv 2605.00869，2026 預印本）：用「動態變異閘門」壓掉不動的環境成分，再用符合無線傳播的資料增強（雜訊、依距離縮放振幅、時間平移、低通）；自稱沒看過的環境 98.8%。審稿意見指出只有 4 個環境、差異沒量化 | 和我們的問題（S02 尺度大 1.4 倍）最接近 → **候選 3、4 有根據**：先做「物理合理的資料增強」 |
+| 對抗式資料增強 | FallDeFi 資料集上的 adversarial data augmentation（arXiv 2005.11932） | 同上；也指出「一般 CNN 直接吃 CSI 不適合」，和我們 CNN 過度擬合的經驗一致 |
+| **標註少 → 自監督預訓練** | SimCLR 式對比學習在 UT-HAR 上：標籤越少（1%）幫助越大，標籤多時和監督式差不多（GitHub pardus-wifi-csi-ssl，審稿中）；2021 年 WiFi 對比學習 macro F1 +17.7%（arXiv 2104.09072）；系統性研究指出效果取決於正負樣本怎麼配、預訓練和目標資料差多少 | 我們只有 48 次跌倒，正好是「標籤最少」的情況 → **候選 5 有根據**；沒標籤的資料用 W3 日常使用＋每次錄的沒人時段 |
+| 少樣本（few-shot） | FewSense（arXiv 2203.02014）、ReWiS（arXiv 2201.00869） | 換新浴室時只錄幾次就能調整：適合當「下一步」 |
+| 大型資料集／基礎模型 | CSI-Bench（NeurIPS 2025 資料集，35 人、26 環境，有跌倒、跨環境切分）；零樣本跨環境基礎模型評估（arXiv 2511.18792）：預訓練資料越多，沒看過的環境越好 | 可以拿公開資料預訓練，但**裝置不同（不是 ESP32）、而且要先確認資料與權重的來源國籍**（競賽規定），不直接用別人的權重 |
+| ESP32 同類作品 | ESP32 跌倒偵測概念驗證（arXiv 2611.15532）：跌倒 vs 走路，準確率 93.1%、召回率 87.5%，受控環境；GitHub BhuvanB1405 用 SVM／RF | 證明我們的方向不是孤例；但他們只分「跌倒 vs 走路」，沒有快速坐下等困難負樣本、沒有凍結後的期末測試，數字較高不代表比較準 |
+| 誠實的提醒 | Rethinking Fall Detection With Wi-Fi（IEEE，ResearchGate 367632593）：實驗室高準確率在真實情境會大幅下降 | 支持我們做 W3 日常使用與品質閘門；詢答時可以引用 |
+
+### 結論（給決定用）
+1. 研究最支持的兩條路：**物理合理的資料增強**（處理跨天尺度漂移）和**自監督預訓練**（處理標註太少）。
+2. 決賽前（3 天）實際做得完的：候選 1 梯度提升樹、2 集成、4 資料增強＋CNN。自監督（5）當「下一步」寫進簡報，引用上面的研究。
+3. 不論哪個，都要 **S05 新考卷**才能說「比較好」。
+
+來源：
+- https://arxiv.org/html/2605.00869v1
+- https://arxiv.org/html/2005.11932.pdf
+- https://github.com/proffatih/pardus-wifi-csi-ssl
+- https://arxiv.org/html/2104.09072v1.pdf
+- https://www.semanticscholar.org/paper/fa7dca5c982e49052cc98bccfdfd64df214a081d
+- https://arxiv.org/pdf/2203.02014
+- https://arxiv.org/pdf/2201.00869
+- https://arxiv.org/pdf/2505.21866
+- https://arxiv.org/html/2511.18792
+- https://arxiv.org/abs/2611.15532
+- https://github.com/BhuvanB1405/wifi-csi-activity-fall-detection
+- https://www.researchgate.net/publication/367632593_Rethinking_Fall_Detection_With_Wi-Fi
