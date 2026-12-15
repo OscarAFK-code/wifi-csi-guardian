@@ -49,7 +49,7 @@
 | W5 架構文件 | P1 | ✅ | `finals/architecture`（從 `finals/dashboard` 開） | `docs/architecture/`：C4 情境圖＋容器圖（`build_c4.py` 產生 SVG，海報寬 ≥ 46 cm 字 ≥ 24 pt）、Event Schema（md＋json）＋一致性測試（32 passed）、介面契約 2 張、ADR-001 本機 vs 雲端、ADR-002 RF vs CNN。實機驗收後把圖上的「待驗收」拿掉（改 `build_c4.py` 重產）。合併順序：`finals/realtime-w1w2` → `finals/dashboard` → `finals/architecture` |
 | W8 詢答手冊、當天清單 | P1 | ✅ | `finals/qa` | `docs/finals/qa.md` 28 題（每題 30 秒答案＋出處，含淋浴開水沒測、兩人／寵物沒測、筆電當機發不出通知等誠實限制）；`docs/finals/checklist.md` 當天可勾選清單。待組員：Q24 分工、Q25 零件實際價格 |
 | W7 測試、CI、REPRODUCE.md | P1 | ✅ | `finals/tests`（從 `finals/integration` 開） | 新增 7 個測試（前處理、**離線＝即時一致**、已知跌倒會產生候選）→ 共 45 passed；GitHub Actions 每次 push 跑 pytest（不裝 PyTorch），第一次就綠燈；`REPRODUCE.md`：最終模型 SHA-256、commit、門檻、每張表的指令。**12/16 照文件重跑：規則版、RF、重播驗證的結果檔與圖全部逐位元相同，重新訓練的最終模型 SHA-256 和凍結的一樣**；CNN 成績也相同、前處理 npz 全部相同；README 改寫 |
-| （想法）換進階模型提高抓到率 | — | 💡 | — | 使用者 12/15 提出，**還沒決定**。筆記 `docs/finals/model_upgrade_notes.md`：初賽數字不改、S03 已看過不能當新考卷 → 要錄新跌倒 session S05；候選由低到高風險：梯度提升樹、RF＋CNN 集成、處理尺度漂移、資料增強 CNN、自監督預訓練 |
+| （想法）換進階模型提高抓到率 | — | 💡 | `finals/model-upgrade` | 12/16 寫好成本規劃 `docs/finals/model_upgrade_plan.md`：方案 0 調展場規則（Claude 1～2 小時＋預演試倒）、方案 1 只換模型（半天，但沒有新考卷不能宣稱變好）、方案 2 錄 S05（新跌倒方式，訓練）＋S06（新考卷），你們 3 人約 2 小時＋Claude 約 1 天、0 元。**等使用者看完決定** |
 
 ## 開發機下一步（W1、W2 驗收）——照順序
 ```bash
