@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant" data-theme="cream">
+<html lang="zh-Hant" data-theme="terracotta">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,33 +20,33 @@ try { const t = localStorage.getItem("guardian-theme"); if (t) document.document
   --radius: 22px; --radius-sm: 12px;
   --ease: cubic-bezier(.2, .8, .2, 1);
 }
-/* ---------- 主題：奶油綠（預設） ---------- */
-[data-theme="cream"] {
-  --bg: #fdf7f0; --fg: #0d261e; --muted: #4a6b60; --subtle: #7d958c;
-  --card: #fffdfa; --border: #dae7e2; --line: #e9efe9;
-  --primary: #448f22; --primary-fg: #f5fffc; --primary-soft: #e2f3ed; --ring: #0ea472;
-  --dash: #9ccc7a; --callout: #f3f8ee;
-  --shadow: 0 4px 12px #0d261e0f, 0 1px 2px -1px #0d261e0f;
-  --shadow-lg: 0 18px 40px -12px #0d261e2e, 0 4px 12px #0d261e0f;
+/* ---------- 主題：陶土（預設，暖色） ---------- */
+[data-theme="terracotta"] {
+  --bg: #f7f0e8; --fg: #2a1c14; --muted: #6b5244; --subtle: #9a8273;
+  --card: #fffaf5; --border: #eadccf; --line: #f0e5da;
+  --primary: #b04a24; --primary-fg: #fff8f3; --primary-soft: #f6e2d6; --ring: #d0683c;
+  --dash: #dfa184; --callout: #fbeee5;
+  --shadow: 0 4px 12px #2a1c140f, 0 1px 2px -1px #2a1c140f;
+  --shadow-lg: 0 18px 40px -12px #2a1c142e, 0 4px 12px #2a1c140f;
   color-scheme: light;
 }
-/* ---------- 主題：夜間 ---------- */
-[data-theme="night"] {
-  --bg: #12100d; --fg: #f4f1ea; --muted: #b3aa9c; --subtle: #8a8275;
-  --card: #1b1814; --border: #2c2822; --line: #26221d;
-  --primary: #89c428; --primary-fg: #10170a; --primary-soft: #223018; --ring: #12d393;
-  --dash: #4b6b2c; --callout: #171a12;
+/* ---------- 主題：深海（深色） ---------- */
+[data-theme="deepsea"] {
+  --bg: #0a1120; --fg: #e6edf7; --muted: #9fb0c8; --subtle: #6f819c;
+  --card: #111a2c; --border: #1e2a40; --line: #182237;
+  --primary: #5cb8ff; --primary-fg: #04101f; --primary-soft: #14294a; --ring: #5cb8ff;
+  --dash: #2f5f8f; --callout: #0f1b30;
   --shadow: 0 4px 12px #0000004d; --shadow-lg: 0 18px 40px -12px #000000a0;
   color-scheme: dark;
 }
-/* ---------- 主題：海霧藍 ---------- */
-[data-theme="mist"] {
-  --bg: #eef3f6; --fg: #0f2233; --muted: #4b6276; --subtle: #7b8fa1;
-  --card: #fbfdfe; --border: #d5e1ea; --line: #e3ebf1;
-  --primary: #2a6f97; --primary-fg: #f4fbff; --primary-soft: #dcebf5; --ring: #2a6f97;
-  --dash: #8fb8d3; --callout: #e8f1f7;
-  --shadow: 0 4px 12px #0f22330f, 0 1px 2px -1px #0f22330f;
-  --shadow-lg: 0 18px 40px -12px #0f22332e, 0 4px 12px #0f22330f;
+/* ---------- 主題：薰衣草 ---------- */
+[data-theme="lavender"] {
+  --bg: #f5f3fb; --fg: #1c1736; --muted: #585274; --subtle: #8a85a3;
+  --card: #fdfcff; --border: #e2ddf3; --line: #ebe7f7;
+  --primary: #6246d1; --primary-fg: #ffffff; --primary-soft: #ebe5ff; --ring: #7a5ff0;
+  --dash: #b2a3ee; --callout: #f0ecff;
+  --shadow: 0 4px 12px #1c17360f, 0 1px 2px -1px #1c17360f;
+  --shadow-lg: 0 18px 40px -12px #1c17362e, 0 4px 12px #1c17360f;
   color-scheme: light;
 }
 /* ---------- 主題：紙本（全亮色、高對比，適合長輩家屬或列印） ---------- */
@@ -273,10 +273,10 @@ footer .mono { display: block; margin-top: 8px; font-size: .8rem; color: var(--s
       <button class="iconbtn" id="theme-btn" aria-haspopup="true" aria-expanded="false" title="選擇主題"><svg class="i"><use href="#i-palette"/></svg></button>
       <div class="menu" id="menu" role="menu">
         <h4>主題</h4>
-        <button class="swatch" data-theme="cream" role="menuitemradio"><span class="sw"><i style="background:#fdf7f0"></i><i style="background:#448f22"></i><i style="background:#2a1d12"></i></span>奶油綠</button>
-        <button class="swatch" data-theme="night" role="menuitemradio"><span class="sw"><i style="background:#12100d"></i><i style="background:#89c428"></i><i style="background:#16243a"></i></span>夜間</button>
-        <button class="swatch" data-theme="mist" role="menuitemradio"><span class="sw"><i style="background:#eef3f6"></i><i style="background:#2a6f97"></i><i style="background:#33141f"></i></span>海霧藍</button>
-        <button class="swatch" data-theme="paper" role="menuitemradio"><span class="sw"><i style="background:#fff"></i><i style="background:#1f6f3a"></i><i style="background:#eef4fb"></i></span>紙本（高對比）</button>
+        <button class="swatch" data-pick="terracotta" role="menuitemradio"><span class="sw"><i style="background:#f7f0e8"></i><i style="background:#b04a24"></i><i style="background:#2a1c14"></i></span>陶土</button>
+        <button class="swatch" data-pick="deepsea" role="menuitemradio"><span class="sw"><i style="background:#0a1120"></i><i style="background:#5cb8ff"></i><i style="background:#e6edf7"></i></span>深海（深色）</button>
+        <button class="swatch" data-pick="lavender" role="menuitemradio"><span class="sw"><i style="background:#f5f3fb"></i><i style="background:#6246d1"></i><i style="background:#1c1736"></i></span>薰衣草</button>
+        <button class="swatch" data-pick="paper" role="menuitemradio"><span class="sw"><i style="background:#fff"></i><i style="background:#1f6f3a"></i><i style="background:#111"></i></span>紙本（高對比）</button>
         <hr>
         <button class="swatch" id="big-btn" role="menuitemcheckbox">大字模式（給長輩或遠距離看）</button>
       </div>
@@ -392,19 +392,21 @@ const icon = (id) => `<svg class="i"><use href="#${id}"/></svg>`;
 
 // ---------- 主題 ----------
 const menu = $("menu"), tbtn = $("theme-btn");
+const THEMES = ["terracotta", "deepsea", "lavender", "paper"];
 function setTheme(t) {
+  if (!THEMES.includes(t)) t = THEMES[0];   // 舊版存的主題名稱會回到預設
   document.documentElement.dataset.theme = t;
   try { localStorage.setItem("guardian-theme", t); } catch (e) {}
-  document.querySelectorAll(".swatch[data-theme]").forEach((b) => b.setAttribute("aria-checked", b.dataset.theme === t));
+  document.querySelectorAll(".swatch[data-pick]").forEach((b) => b.setAttribute("aria-checked", b.dataset.pick === t));
 }
 tbtn.onclick = (e) => { e.stopPropagation(); const o = menu.classList.toggle("open"); tbtn.setAttribute("aria-expanded", o); };
 document.addEventListener("click", (e) => { if (!menu.contains(e.target)) { menu.classList.remove("open"); tbtn.setAttribute("aria-expanded", false); } });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") menu.classList.remove("open"); });
-document.querySelectorAll(".swatch[data-theme]").forEach((b) => b.onclick = () => setTheme(b.dataset.theme));
+document.querySelectorAll(".swatch[data-pick]").forEach((b) => b.onclick = () => setTheme(b.dataset.pick));
 $("big-btn").onclick = () => { const on = document.documentElement.classList.toggle("big");
   $("big-btn").setAttribute("aria-checked", on); try { localStorage.setItem("guardian-big", on ? "1" : "0"); } catch (e) {} };
 const qTheme = new URLSearchParams(location.search).get("theme");
-setTheme(qTheme || document.documentElement.dataset.theme || "cream");
+setTheme(qTheme || document.documentElement.dataset.theme);
 $("big-btn").setAttribute("aria-checked", document.documentElement.classList.contains("big"));
 
 // ---------- 捲動效果 ----------
@@ -540,7 +542,7 @@ async function loadAlerts() {
       `<td><span class="tag ${x.review}">${REV[x.review]}</span></td><td><button class="mini" data-id="${x.id}" data-s="confirmed">確認</button><button class="mini" data-id="${x.id}" data-s="false_alarm">誤報</button></td></tr>`).join("") + "</table>"
     : `<div class="empty-state">這段期間沒有跌倒警報。</div>`;
   $("al-body").querySelectorAll("button").forEach((b) => b.onclick = async () => {
-    await fetch("/api/review", { method: "POST", body: JSON.stringify({ id: b.dataset.id, status: b.dataset.s }) });
+    await fetch("/api/review", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: b.dataset.id, status: b.dataset.s }) });
     loadAlerts(); loadDay();
   });
 }
