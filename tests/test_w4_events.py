@@ -1,0 +1,164 @@
+"""W4：事件紀錄、每日統計、LLM 報告的檢查與備援、儀表板 API（不需要網路、金鑰、板子）"""
+import json
+from datetime import date, datetime
+
+import pytest
+
+import daily_report as dr
+from daily_stats import TZ, daily_stats, load_rules
+from event_store import StateTracker, connect, fetch, insert
+from simulate_week import simulate
+
+D = date(2026, 12, 18)
+
+
+def ts(h, m=0, s=0, d=D):
+    return datetime(d.year, d.month, d.day, h, m, s, tzinfo=TZ).timestamp()
+
+
+@pytest.fixture
+def con():
+    return connect(":memory:")
+
+
+@pytest.fixture(scope="module")
+def sim():
+    c = connect(":memory:")
+    simulate(c, D, days=14, seed=7)
+    return c
+
+
+# ---------------- 事件紀錄 ----------------
+def test_tracker_debounces_flapping(con):
+    """活動／靜止每秒來回跳 → 不產生事件；穩定 3 秒以上才換"""
+    tr = StateTracker(con, "live", "test")
+    t = ts(8)
+    for i in range(10):
+        tr.observe(t + i, "active", 0.8, {"state": "OK"})
+    for i in range(10, 20):
+        tr.observe(t + i, "still" if i % 2 else "active", 0.6, {"state": "OK"})
+    for i in range(20, 30):
+        tr.observe(t + i, "still", 0.7, {"state": "OK"})
+    tr.close(t + 30)
+    ev = fetch(con, "live", t - 1, t + 60)
+    assert [e["type"] for e in ev] == ["active", "still"]
+    assert ev[1]["start_ts"] == pytest.approx(t + 20)        # 回推到第一次看到穩定的「靜止」
+    assert ev[0]["end_ts"] == pytest.approx(t + 20)
+
+
+def test_unavailable_overrides_model(con):
+    tr = StateTracker(con, "live", "test")
+    t = ts(9)
+    for i in range(5):
+        tr.observe(t + i, "active", 0.9, {"state": "OK"})
+    tr.observe(t + 5, "active", 0.9, {"state": "UNAVAILABLE"})   # 品質不足：立刻記成無法判定
+    tr.close(t + 6)
+    ev = fetch(con, "live", t - 1, t + 60)
+    assert [e["type"] for e in ev] == ["active", "unavailable"]
+    assert ev[1]["confidence"] is None
+
+
+def test_alarm_point_event_and_status_file(con, tmp_path):
+    p = tmp_path / "status.json"
+    tr = StateTracker(con, "replay", "test", status_path=str(p))
+    tr.observe(ts(10), "still", 0.7, {"state": "OK"})
+    tr.alarm(ts(10, 0, 5), 0.69, notified=False)
+    ev = [e for e in fetch(con, "replay", ts(9), ts(11)) if e["type"] == "fall_alert"]
+    assert len(ev) == 1 and ev[0]["start_ts"] == ev[0]["end_ts"] and ev[0]["review_status"] == "pending"
+    st = json.loads(p.read_text(encoding="utf-8"))
+    assert st["zh"] == "靜止" and st["last_alarm_ts"] == pytest.approx(ts(10, 0, 5))
+
+
+# ---------------- 每日統計 ----------------
+def test_visits_merge_short_gaps_and_night(con):
+    r = load_rules(None)
+    ev = [("active", ts(2, 30), ts(2, 33)), ("empty", ts(2, 33), ts(2, 33, 30)), ("still", ts(2, 33, 30), ts(2, 36)),
+          ("active", ts(8), ts(8, 0, 10)),                     # 10 秒：太短，不算一次
+          ("still", ts(14), ts(14, 20)), ("unavailable", ts(15), ts(15, 40))]
+    for typ, a, b in ev:
+        insert(con, {"type": typ, "start_ts": a, "end_ts": b, "source": "live"})
+    s = daily_stats(con, D, "live", r)
+    assert s["visits"] == 2                                   # 2:30 那次中間無人 30 秒 → 合併
+    assert s["night_visits"] == 1
+    assert s["longest_minutes"] == 20.0 and s["longest_start"] == "14:00"
+    assert s["unavailable_minutes"] == 40.0
+    assert s["baseline"] is None and s["flags"] == [i for i in s["flags"] if i["rule"] == "unavailable"]
+
+
+def test_sim_week_flags_last_day(sim):
+    s = daily_stats(sim, D, "simulated")
+    rules = {f["rule"] for f in s["flags"]}
+    assert {"long_stay", "night_more"} <= rules
+    normal = daily_stats(sim, date(2026, 12, 12), "simulated")
+    assert normal["flags"] == []
+    alert_day = daily_stats(sim, date(2026, 12, 16), "simulated")
+    assert alert_day["fall_alerts"] == 1 and alert_day["fall_alerts_false"] == 1
+
+
+# ---------------- 報告：數字檢查、禁字、備援 ----------------
+def test_numbers_in_text_chinese_and_times():
+    assert sorted(dr.numbers_in_text("昨晚兩次、15:42 開始、十二分鐘")) == [2.0, 12.0, 15.0, 42.0]
+
+
+def test_validate_rejects_invented_numbers_and_banned_words(sim):
+    s = daily_stats(sim, D, "simulated")
+    good = dr.template(s)
+    assert not [p for p in dr.validate(good, s) if "數字" in p or "字眼" in p]
+    bad = good + "約為平常的 2.5 倍。"
+    assert any("沒有的數字" in p for p in dr.validate(bad, s))
+    assert any("字眼" in p for p in dr.validate(good + "可能有頻尿。", s))
+
+
+def _fake(text):
+    return lambda system, user: (text, "fake-model")
+
+
+def test_generate_falls_back_on_bad_llm(sim):
+    s = daily_stats(sim, D, "simulated")
+    r = dr.generate(s, _fake("今天進出 99 次，建議就醫。"))
+    assert r["method"] == "template" and r["problems"]
+    assert r["text"].startswith("【模擬資料】") and r["text"].endswith(dr.ENDING)
+
+
+def test_generate_accepts_faithful_llm(sim):
+    s = daily_stats(sim, D, "simulated")
+    b = s["baseline"]
+    body = (f"今天長輩進出浴室 {s['visits']} 次，合計約 {s['total_minutes']:g} 分鐘，平均每次 {s['avg_minutes']:g} 分鐘。"
+            f"最長的一次在 {s['longest_start']} 開始，停留了 {s['longest_minutes']:g} 分鐘，比平常最長約 {b['longest_minutes']:g} 分鐘來得久。"
+            f"夜間（{s['night_window']}）進出 {s['night_visits']} 次，平常大約 {b['night_visits']:g} 次；"
+            f"整天的進出次數也比平常約 {b['visits']:g} 次多一些。這幾項和平常不太一樣，"
+            "建議找個時間打電話關心一下，或直接問問長輩今天過得如何，也可以留意接下來幾天是否持續。")
+    r = dr.generate(s, _fake(body))
+    assert r["problems"] == [] and r["method"] == "llm" and r["model"] == "fake-model"
+
+
+def test_generate_survives_llm_exception(sim):
+    def boom(system, user):
+        raise ConnectionError("no network")
+    r = dr.generate(daily_stats(sim, D, "simulated"), boom)
+    assert r["method"] == "template" and "LLM 失敗" in r["problems"][0]
+
+
+def test_no_llm_needed_offline(sim):
+    r = dr.generate(daily_stats(sim, D, "simulated"), dr.get_llm("none"))
+    assert r["method"] == "template" and dr.ENDING in r["text"]
+
+
+# ---------------- 儀表板 API ----------------
+def test_dashboard_api(tmp_path):
+    from dashboard import API
+    db = str(tmp_path / "e.db")
+    simulate(connect(db), D, days=10, seed=1)
+    api = API(db, "none", status_path=str(tmp_path / "none.json"))
+    assert api.days({"source": "simulated"})["dates"][-1] == D.isoformat()
+    day = api.day({"source": "simulated"})
+    assert day["stats"]["date"] == D.isoformat() and day["events"]
+    assert len(api.week({"source": "simulated"})["days"]) == 7
+    rep = api.report({"source": "simulated"})
+    assert rep["method"] == "template" and rep["text"].endswith(dr.ENDING)
+    assert api.report({"source": "simulated"})["cached"] is True
+    assert api.status({}) == {"running": False}
+    al = api.alerts({"source": "simulated"})["alerts"]
+    assert al and api.review({"id": al[0]["id"], "status": "confirmed"})["updated"] == 1
+    with pytest.raises(ValueError):
+        api.review({"id": al[0]["id"], "status": "hack"})

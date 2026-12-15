@@ -2,7 +2,7 @@
 demo_launcher.py — 決賽攤位一個指令開啟所有展示視窗（W1）
   1. 現場實機：python ml/realtime.py --mode booth --calib-sec 25   （要接 B；校正時請大家退開）
   2. 浴室真實資料重播：python ml/realtime.py --simulate <S03b> --from-sec 28   （凍結模型，主要成績）
-  3. 家屬儀表板：streamlit run app/dashboard.py   （有這個檔案才開）
+  3. 家屬儀表板：python app/dashboard.py   （本機網頁 http://127.0.0.1:8765，不需要網路）
 用法（在專案根目錄、source activate.sh 之後）：
   python tools/demo_launcher.py                     # 全開
   python tools/demo_launcher.py --no-live           # 板子出問題：只開重播＋儀表板（備援第 2 步）
@@ -58,10 +58,10 @@ def main():
             print(f"⚠ 找不到重播檔 {os.path.relpath(args.replay_file, ROOT)} → 跳過重播（這台電腦沒有 data/raw？）")
     dash = os.path.join(ROOT, "app", "dashboard.py")
     if not args.no_dashboard:
-        if os.path.exists(dash) and shutil.which("streamlit"):
-            jobs.append(("dashboard", ["streamlit", "run", dash, "--server.headless", "false"]))
+        if os.path.exists(dash):
+            jobs.append(("dashboard", [sys.executable, dash]))
         else:
-            print("⚠ 沒有 app/dashboard.py 或沒有安裝 streamlit → 跳過儀表板")
+            print("⚠ 沒有 app/dashboard.py → 跳過儀表板")
     if not jobs:
         print("沒有可以開的視窗。")
         return 2

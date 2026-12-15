@@ -19,6 +19,8 @@ Telegram（可選）：執行前在終端機設定環境變數 TELEGRAM_BOT_TOKE
   --calib-sec：校正秒數（預設 60，展場可用 20～30）
   觀察品質閘門（ml/quality_gate.py，W2）：封包太少、遺失太多、資料中斷、環境太吵時顯示「無法判定」並停止發跌倒警報；
                 --no-gate 關掉（重現初賽重播驗證時用）
+  事件紀錄（app/event_store.py，W4）：每秒把「活動狀態 + 觀察品質」交給 StateTracker，狀態改變才寫進 data/events.db；
+                跌倒警報另存一筆 fall_alert；儀表板的狀態燈讀 data/live_status.json。--no-events 關掉
 """
 import argparse
 import json
@@ -41,6 +43,7 @@ from prep import amp_norm, load_csv
 from quality_gate import DEGRADED, OK, UNAVAILABLE, QualityGate, load_config
 
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, os.path.join(ROOT, "app"))
 from csi_common import CSIParser  # noqa: E402
 
 MODEL = os.path.join(ROOT, "models", "rf_S01+S02_to_S03+S03b.joblib")
@@ -433,21 +436,28 @@ def drain(q, eng, max_items=5000):
 
 
 class GateWatcher:
-    """每 1 秒評估一次品質；「無法判定」持續 SYS_NOTIFY_AFTER 秒推播一次，恢復時再推播一次"""
+    """每 1 秒：評估一次品質；「無法判定」持續 SYS_NOTIFY_AFTER 秒推播一次，恢復時再推播一次；
+    有 tracker（app/event_store.StateTracker）時，把這一秒的狀態交給它寫事件紀錄"""
 
-    def __init__(self, eng, reader, alerts=None):
-        self.eng, self.reader, self.alerts = eng, reader, alerts
+    def __init__(self, eng, reader, alerts=None, tracker=None):
+        self.eng, self.reader, self.alerts, self.tracker = eng, reader, alerts, tracker
         self.next_t, self.bad_since, self.notified = None, None, False
         self.q = None
 
     def tick(self):
-        gate = self.eng.gate
-        if gate is None:
-            return None
         now = self.reader.clock()
         if self.next_t is not None and now < self.next_t:
             return self.q
         self.next_t = now + 1.0
+        gate = self.eng.gate
+        if gate is not None:
+            self._gate(gate, now)
+        if self.tracker is not None and self.eng.cal is not None:
+            self.tracker.observe(time.time(), self.eng.state, self.eng.state_p,
+                                 self.q.as_dict() if self.q is not None else None)
+        return self.q
+
+    def _gate(self, gate, now):
         self.q = gate.evaluate(now, calibrated=self.eng.cal is not None)
         if self.q.state == UNAVAILABLE and self.eng.cal is not None:
             self.bad_since = self.bad_since if self.bad_since is not None else now
@@ -458,7 +468,6 @@ class GateWatcher:
             if self.notified and self.alerts:
                 self.alerts.system("浴室守護系統已恢復監測。")
             self.bad_since, self.notified = None, False
-        return self.q
 
 
 # ---------------- 畫面（demo 用） ----------------
@@ -622,6 +631,7 @@ def main():
                     help="bathroom：凍結的 RF（預設）；booth：展場模式（現場校正＋規則，config/booth.yaml）")
     ap.add_argument("--calib-sec", type=float, default=CAL_SEC, help="校正秒數（預設 60；展場可用 20～30）")
     ap.add_argument("--no-gate", action="store_true", help="關掉觀察品質閘門（重現初賽重播驗證時用）")
+    ap.add_argument("--no-events", action="store_true", help="不寫事件紀錄 data/events.db（W4）")
     args = ap.parse_args()
     if args.mode == "booth":
         rule = BoothRule()
@@ -646,7 +656,23 @@ def main():
     q = queue.Queue()
     alerts = Alerts(voice=not args.no_voice, prefix="【重播展示：浴室錄製資料】" if args.simulate else "")
     print("Telegram：" + ("已設定" if all(alerts.tg) else "沒有設定（只用畫面和語音）"))
-    eng = Engine(model, on_alarm=alerts, gate=gate, cal_sec=args.calib_sec)
+    tracker = None
+    mode = "replay" if (args.simulate and args.mode == "bathroom") else args.mode
+    if not args.no_events:
+        from event_store import STATUS_PATH, StateTracker, connect
+        mver = "booth-rule" if args.mode == "booth" else os.path.splitext(os.path.basename(args.model))[0]
+        tracker = StateTracker(connect(), "replay" if args.simulate else "live", mver,
+                               status_path=STATUS_PATH, mode=mode)
+        print(f"事件紀錄：data/events.db（來源 {tracker.source}）；儀表板：python app/dashboard.py")
+
+    def on_alarm(c, p):
+        alerts(c, p)
+        if tracker is not None:
+            lag = max(0.0, float(eng.mi.T[-1] - c)) if eng.mi.n else 0.0     # 警報在尖峰後 7.5 秒才判斷 → 回推
+            q_now = watcher.q.as_dict() if (watcher is not None and watcher.q is not None) else None
+            tracker.alarm(time.time() - lag, p, notified=all(alerts.tg), quality=q_now)
+
+    eng = Engine(model, on_alarm=on_alarm, gate=gate, cal_sec=args.calib_sec)
     if args.simulate:
         d0 = load_csv(args.simulate)
         reader = SimReader(args.simulate, q, args.speed, t_from=d0["th"][0] + args.from_sec)
@@ -656,8 +682,7 @@ def main():
         reader = SerialReader(args.port, args.baud, q, save)
         print(f"原始資料存到 {os.path.relpath(save, ROOT)}")
     reader.start()
-    watcher = GateWatcher(eng, reader, alerts) if gate is not None else None
-    mode = "replay" if (args.simulate and args.mode == "bathroom") else args.mode
+    watcher = GateWatcher(eng, reader, alerts, tracker) if (gate is not None or tracker is not None) else None
     try:
         if args.snapshot:
             run_gui(eng, q, alerts, reader, snapshot=args.snapshot, seconds=args.seconds, mode=mode, watcher=watcher)
@@ -677,6 +702,8 @@ def main():
     finally:
         reader.alive = False
         time.sleep(0.3)
+        if tracker is not None:
+            tracker.close()
         print(f"\n結束：候選 {len(eng.cands)} 個、警報 {sum(a for _, _, a in eng.cands)} 次｜資料 {os.path.relpath(save, ROOT)}")
 
 

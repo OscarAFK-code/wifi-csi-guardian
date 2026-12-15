@@ -1,0 +1,14 @@
+# 每日統計規則（W4-2，app/daily_stats.py 讀）
+# 「異常」全部由這裡的規則判斷，LLM 只負責把結果寫成白話，不自己判斷
+night_start_h: 22          # 夜間：22:00～隔天 06:00（開始時間落在這段的那次如廁算夜間）
+night_end_h: 6
+merge_gap_s: 60            # 兩段「有人」之間的「無人」短於 60 秒 → 算同一次（例如門開一下又回來）
+min_visit_s: 20            # 短於 20 秒的「有人」不算一次進出（避免雜訊）
+baseline_days: 7           # 和前 7 天的平均比較
+min_baseline_days: 3       # 前面少於 3 天有資料 → 不做比較、不標異常
+long_stay_ratio: 2.0       # 最長一次停留 ≥ 平常（前 7 天每天最長一次的平均）2 倍
+long_stay_min_minutes: 15  #   且至少 15 分鐘，才標「停留時間比平常長」
+visits_ratio: 1.5          # 進出次數 ≥ 平常 1.5 倍 或 ≤ 1/1.5 → 標「次數和平常不同」
+visits_min_diff: 3         #   且相差至少 3 次
+night_extra: 2             # 夜間次數比平常多 2 次以上 → 標「夜間如廁變多」
+unavailable_warn_minutes: 30   # 一天「無法判定」累計 ≥ 30 分鐘 → 標「設備有一段時間無法監測」

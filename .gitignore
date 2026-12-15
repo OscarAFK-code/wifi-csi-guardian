@@ -40,3 +40,12 @@ data/events.db
 config/*.local.*
 results/finals/raw/
 data/demo_logs/
+
+# W4：即時狀態燈（儀表板讀）
+data/live_status.json
+data/live_status.json.tmp
+
+# 海報：姓名與輸出不進 git（和 finals/poster 分支一致）
+docs/finals/poster/team.local.json
+docs/finals/poster/out/
+**/*.local.json

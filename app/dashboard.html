@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="cream">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>浴室守護｜家屬儀表板</title>
+<script>/* 先套主題再畫面出現，避免閃一下 */
+try { const t = localStorage.getItem("guardian-theme"); if (t) document.documentElement.dataset.theme = t;
+      if (localStorage.getItem("guardian-big") === "1") document.documentElement.classList.add("big"); } catch (e) {}
+</script>
+<style>
+/* =====================================================================
+   設計：暖色底 + 深色主題卡（參考 slapmac.com 的設計語言，內容與圖形都是本專案自己的）
+   全部離線：沒有外部字型、CSS、JS、圖片
+   主題 = 一組 CSS 變數；切換時只改 <html data-theme>
+   ===================================================================== */
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "PingFang TC", "Heiti TC", "Noto Sans TC", sans-serif;
+  --font-mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, monospace;
+  --radius: 22px; --radius-sm: 12px;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+/* ---------- 主題：奶油綠（預設） ---------- */
+[data-theme="cream"] {
+  --bg: #fdf7f0; --fg: #0d261e; --muted: #4a6b60; --subtle: #7d958c;
+  --card: #fffdfa; --border: #dae7e2; --line: #e9efe9;
+  --primary: #448f22; --primary-fg: #f5fffc; --primary-soft: #e2f3ed; --ring: #0ea472;
+  --dash: #9ccc7a; --callout: #f3f8ee;
+  --shadow: 0 4px 12px #0d261e0f, 0 1px 2px -1px #0d261e0f;
+  --shadow-lg: 0 18px 40px -12px #0d261e2e, 0 4px 12px #0d261e0f;
+  color-scheme: light;
+}
+/* ---------- 主題：夜間 ---------- */
+[data-theme="night"] {
+  --bg: #12100d; --fg: #f4f1ea; --muted: #b3aa9c; --subtle: #8a8275;
+  --card: #1b1814; --border: #2c2822; --line: #26221d;
+  --primary: #89c428; --primary-fg: #10170a; --primary-soft: #223018; --ring: #12d393;
+  --dash: #4b6b2c; --callout: #171a12;
+  --shadow: 0 4px 12px #0000004d; --shadow-lg: 0 18px 40px -12px #000000a0;
+  color-scheme: dark;
+}
+/* ---------- 主題：海霧藍 ---------- */
+[data-theme="mist"] {
+  --bg: #eef3f6; --fg: #0f2233; --muted: #4b6276; --subtle: #7b8fa1;
+  --card: #fbfdfe; --border: #d5e1ea; --line: #e3ebf1;
+  --primary: #2a6f97; --primary-fg: #f4fbff; --primary-soft: #dcebf5; --ring: #2a6f97;
+  --dash: #8fb8d3; --callout: #e8f1f7;
+  --shadow: 0 4px 12px #0f22330f, 0 1px 2px -1px #0f22330f;
+  --shadow-lg: 0 18px 40px -12px #0f22332e, 0 4px 12px #0f22330f;
+  color-scheme: light;
+}
+/* ---------- 主題：紙本（全亮色、高對比，適合長輩家屬或列印） ---------- */
+[data-theme="paper"] {
+  --bg: #ffffff; --fg: #111111; --muted: #444444; --subtle: #6b6b6b;
+  --card: #ffffff; --border: #cfcfcf; --line: #e6e6e6;
+  --primary: #1f6f3a; --primary-fg: #ffffff; --primary-soft: #e8f3eb; --ring: #1f6f3a;
+  --dash: #8bb89a; --callout: #f6faf7;
+  --shadow: none; --shadow-lg: none;
+  color-scheme: light;
+}
+
+/* ---------- 深色主題卡的「色調」：每張卡一種，四個主題共用（紙本主題改成淺色版） ---------- */
+.tone { --t-fg: #f7f3ec; --t-muted: #c9bfb0; --t-line: #ffffff1f; --t-chip: #ffffff0d; --t-chip-hi: #ffffff1a;
+        --c-active: #338ced; --c-still: #00a888; --c-lying: #e76624; --c-empty: #ffffff14; --c-unavail: #8a8a8a;
+        --c-bar: #ffffff38; --c-grid: #ffffff14; --c-crit: #ff6b6b; }
+.tone.amber  { --t-bg: radial-gradient(120% 90% at 100% 0%, #4a3218 0%, #2a1d12 55%, #1d140c 100%); --t-accent: #f4b860; --t-surface: #1d1a16; }
+.tone.navy   { --t-bg: radial-gradient(120% 90% at 100% 0%, #24406b 0%, #16243a 55%, #0e1726 100%); --t-accent: #8ec5ff; --t-surface: #16202f; }
+.tone.berry  { --t-bg: radial-gradient(120% 90% at 100% 0%, #5a2235 0%, #33141f 55%, #220d15 100%); --t-accent: #ff9cc0; --t-surface: #24141b; }
+.tone.forest { --t-bg: radial-gradient(120% 90% at 100% 0%, #2c4a33 0%, #18291e 55%, #0f1b14 100%); --t-accent: #b7e07a; --t-surface: #14231b; }
+[data-theme="paper"] .tone { --t-fg: #111; --t-muted: #444; --t-line: #00000024; --t-chip: #0000000a; --t-chip-hi: #00000014;
+  --c-active: #257de0; --c-still: #00a383; --c-lying: #e0622a; --c-empty: #00000010; --c-unavail: #8a8a8a;
+  --c-bar: #00000030; --c-grid: #00000014; --c-crit: #c62828; }
+[data-theme="paper"] .tone.amber  { --t-bg: #fbf5ea; --t-accent: #8a5a12; --t-surface: #fbf5ea; }
+[data-theme="paper"] .tone.navy   { --t-bg: #eef4fb; --t-accent: #1d5a96; --t-surface: #eef4fb; }
+[data-theme="paper"] .tone.berry  { --t-bg: #fbf0f4; --t-accent: #9a2f58; --t-surface: #fbf0f4; }
+[data-theme="paper"] .tone.forest { --t-bg: #eff6ef; --t-accent: #2f6b1f; --t-surface: #eff6ef; }
+
+/* ---------- 基本 ---------- */
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; font-size: 16px; }
+html.big { font-size: 19px; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 1rem/1.6 var(--font-sans); letter-spacing: -0.01em;
+       -webkit-font-smoothing: antialiased; transition: background .3s var(--ease), color .3s var(--ease); }
+a { color: inherit; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+.mono { font-family: var(--font-mono); letter-spacing: 0; }
+.muted { color: var(--muted); }
+svg.i { width: 1em; height: 1em; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- 頂部列 ---------- */
+.nav { position: sticky; top: 0; z-index: 20; backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px);
+       background: color-mix(in srgb, var(--bg) 82%, transparent); border-bottom: 1px solid transparent; transition: border-color .2s; }
+.nav.scrolled { border-bottom-color: var(--border); }
+.nav .wrap { display: flex; align-items: center; gap: 14px; height: 68px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; letter-spacing: -0.02em; text-decoration: none; }
+.brand .mark { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--primary); color: var(--primary-fg); }
+.badge-award { display: inline-flex; flex-direction: column; line-height: 1.15; padding: 5px 12px; border-radius: 10px;
+               border: 1px solid var(--border); background: var(--card); font-size: .72rem; color: var(--muted); }
+.badge-award b { color: var(--fg); font-size: .82rem; }
+.links { display: flex; gap: 2px; margin-left: auto; }
+.links a { text-decoration: none; color: var(--muted); padding: 6px 10px; border-radius: 999px; font-size: .93rem; transition: color .15s, background .15s; }
+.links a:hover { color: var(--fg); background: var(--primary-soft); }
+.iconbtn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border); background: var(--card); color: var(--fg);
+           display: grid; place-items: center; cursor: pointer; font-size: 18px; transition: transform .15s var(--ease), border-color .15s; }
+.iconbtn:hover { transform: translateY(-1px); border-color: var(--ring); }
+.pill { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--card);
+        color: var(--fg); padding: 8px 16px; font: inherit; font-size: .93rem; cursor: pointer; text-decoration: none; }
+
+/* 主題選單 */
+.menu { position: absolute; right: 0; top: 50px; width: 270px; padding: 10px; border-radius: 16px; background: var(--card);
+        border: 1px solid var(--border); box-shadow: var(--shadow-lg); display: none; }
+.menu.open { display: block; animation: pop .18s var(--ease); }
+@keyframes pop { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
+.menu h4 { margin: 4px 8px 8px; font-size: .75rem; letter-spacing: .12em; color: var(--subtle); font-weight: 600; }
+.swatch { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border-radius: 10px; border: 0; background: none;
+          color: var(--fg); font: inherit; font-size: .93rem; cursor: pointer; text-align: left; }
+.swatch:hover { background: var(--primary-soft); }
+.swatch .sw { display: flex; } .swatch .sw i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--card); margin-left: -5px; box-shadow: 0 0 0 1px var(--border); }
+.swatch .sw i:first-child { margin-left: 0; }
+.swatch[aria-checked="true"]::after { content: "✓"; margin-left: auto; color: var(--primary); font-weight: 700; }
+.menu hr { border: 0; border-top: 1px solid var(--line); margin: 8px 4px; }
+
+/* ---------- 首屏：現在狀態 ---------- */
+.hero { text-align: center; padding: 56px 0 28px; }
+.orb { position: relative; width: 168px; height: 168px; margin: 0 auto 28px; }
+.orb .core { position: absolute; inset: 24px; border-radius: 50%; background: var(--st, #9aa39e); display: grid; place-items: center;
+             color: #fff; box-shadow: inset 0 -8px 18px #0000002a, 0 14px 30px -10px var(--st, #9aa39e); transition: background .4s; }
+.orb .core svg.i { width: 54px; height: 54px; stroke-width: 2.2; }
+.orb .ring { position: absolute; inset: 24px; border-radius: 50%; border: 2px solid var(--st, #9aa39e); opacity: 0; }
+.orb.live .ring { animation: ripple 2.8s var(--ease) infinite; }
+.orb.live .ring:nth-child(2) { animation-delay: .9s; } .orb.live .ring:nth-child(3) { animation-delay: 1.8s; }
+.orb.alarm .ring { animation-duration: 1.2s; }
+@keyframes ripple { from { transform: scale(1); opacity: .55; } to { transform: scale(1.55); opacity: 0; } }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: .78rem; letter-spacing: .14em; font-weight: 600; color: var(--muted); }
+.dotlive { width: 8px; height: 8px; border-radius: 50%; background: var(--subtle); }
+.dotlive.on { background: #12b36b; box-shadow: 0 0 0 4px #12b36b2a; animation: blink 1.6s infinite; }
+@keyframes blink { 50% { opacity: .35; } }
+h1.state { font-size: clamp(3rem, 8vw, 4.6rem); line-height: 1.05; margin: 14px 0 12px; letter-spacing: -0.045em; font-weight: 750; }
+.hero p.sub { font-size: 1.22rem; color: var(--muted); margin: 0 auto 26px; max-width: 34ch; line-height: 1.55; }
+.specs { margin-top: 18px; font-size: .86rem; color: var(--muted); }
+.specs span + span::before { content: "·"; margin: 0 10px; color: var(--subtle); }
+
+/* 資料來源切換（pill 群組） */
+.seg { display: inline-flex; padding: 4px; gap: 2px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow); }
+.seg button { border: 0; background: transparent; padding: 9px 18px; border-radius: 999px; font: inherit; font-size: .95rem; color: var(--muted); cursor: pointer; transition: all .2s var(--ease); }
+.seg button[aria-pressed="true"] { background: var(--primary); color: var(--primary-fg); font-weight: 600; box-shadow: 0 6px 16px -8px var(--primary); }
+.controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; margin-top: 8px; }
+select.pill { appearance: none; -webkit-appearance: none; padding: 11px 36px 11px 18px; box-shadow: var(--shadow);
+              background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+              background-position: calc(100% - 19px) 55%, calc(100% - 14px) 55%; background-size: 5px 5px; background-repeat: no-repeat; }
+
+/* 虛線提示框 */
+.callout { display: flex; align-items: center; gap: 16px; margin: 28px auto 0; max-width: 760px; padding: 18px 22px; border-radius: 18px;
+           border: 2px dashed var(--dash); background: var(--callout); text-align: left; }
+.callout .emoji { font-size: 30px; flex: none; }
+.callout b { font-weight: 650; }
+
+/* ---------- 區段標題（兩色） ---------- */
+.section-title { text-align: center; margin: 88px 0 34px; }
+.section-title h2 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.12; margin: 0; letter-spacing: -0.04em; font-weight: 720; }
+.section-title h2 em { font-style: normal; color: var(--primary); display: block; }
+.section-title p { color: var(--muted); margin: 14px 0 0; }
+
+/* ---------- 深色主題卡 ---------- */
+.feature { position: relative; overflow: hidden; border-radius: var(--radius); padding: 30px 34px 26px; margin: 0 0 22px; background: var(--t-bg);
+           color: var(--t-fg); box-shadow: var(--shadow-lg); border: 1px solid var(--t-line); isolation: isolate; }
+.feature::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: .5; pointer-events: none;
+                   background-image: radial-gradient(#ffffff10 1px, transparent 1px); background-size: 18px 18px;
+                   mask-image: linear-gradient(to bottom, #000, transparent 70%); -webkit-mask-image: linear-gradient(to bottom, #000, transparent 70%); }
+[data-theme="paper"] .feature::before { display: none; }
+.f-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.f-eyebrow { display: inline-flex; align-items: center; gap: 10px; font-size: .78rem; letter-spacing: .16em; font-weight: 600; color: var(--t-accent); }
+.f-badge { font-size: .72rem; letter-spacing: .08em; padding: 5px 12px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--t-accent) 55%, transparent);
+           color: var(--t-accent); font-weight: 600; white-space: nowrap; }
+.feature h3 { font-size: clamp(1.8rem, 4.2vw, 2.7rem); line-height: 1.15; letter-spacing: -0.04em; margin: 22px 0 12px; font-weight: 700; }
+.feature h3 em { font-style: normal; color: var(--t-accent); }
+.feature .lead { color: var(--t-muted); font-size: 1.05rem; max-width: 62ch; margin: 0 0 18px; }
+.report-text { font-size: 1.16rem; line-height: 1.85; color: var(--t-fg); margin: 0 0 20px; max-width: 70ch; }
+.chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin: 18px 0 6px; }
+.chip { border: 1px solid var(--t-line); background: var(--t-chip); border-radius: var(--radius-sm); padding: 12px 14px; transition: background .15s; min-width: 0; }
+.chip:hover { background: var(--t-chip-hi); }
+.chip .k { font-size: .8rem; color: var(--t-muted); }
+.chip .v { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.chip .v small { font-size: .85rem; font-weight: 500; color: var(--t-muted); margin-left: 4px; }
+.chip .d { font-size: .78rem; color: var(--t-muted); margin-top: 2px; }
+.chip.flag { display: flex; gap: 10px; align-items: flex-start; }
+.chip.flag .ic { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: .8rem; background: #fbb315; color: #191919; }
+.chip.flag.high .ic { background: var(--c-crit); color: #fff; }
+.chip.flag.info .ic { background: var(--c-unavail); color: #fff; }
+.f-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--t-line); }
+.flow { color: var(--t-accent); font-weight: 600; font-size: .98rem; }
+.flow span { opacity: .7; margin: 0 6px; }
+.roundbtn { width: 42px; height: 42px; border-radius: 50%; border: 1.5px solid var(--t-accent); color: var(--t-accent); background: transparent;
+            display: grid; place-items: center; cursor: pointer; font-size: 18px; transition: transform .2s var(--ease), background .2s; flex: none; }
+.roundbtn:hover { background: color-mix(in srgb, var(--t-accent) 16%, transparent); transform: rotate(-12deg); }
+.roundbtn.spin svg { animation: spin 1s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
+.feature svg.chart { display: block; width: 100%; height: auto; overflow: visible; }
+.feature svg.chart text { fill: var(--t-muted); font-size: 11px; font-family: var(--font-sans); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: .85rem; color: var(--t-muted); margin-top: 12px; }
+.legend span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; background: var(--c); }
+.legend .hatch::before { background: repeating-linear-gradient(45deg, #8a8a8a 0 2px, #d6d6d6 2px 5px); }
+.smalls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
+.smalls .chip h4 { margin: 0 0 6px; font-size: .86rem; font-weight: 600; color: var(--t-fg); }
+details.tbl summary { cursor: pointer; color: var(--t-muted); font-size: .88rem; margin-top: 12px; list-style: none; }
+details.tbl summary::before { content: "▸ "; } details.tbl[open] summary::before { content: "▾ "; }
+table { width: 100%; border-collapse: collapse; font-size: .92rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--t-line); }
+th { color: var(--t-muted); font-weight: 500; font-size: .82rem; letter-spacing: .04em; }
+.tag { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .78rem; border: 1px solid var(--t-line); background: var(--t-chip); }
+.tag.false_alarm { color: var(--t-muted); } .tag.confirmed { border-color: var(--c-crit); color: var(--c-crit); }
+.mini { font: inherit; font-size: .82rem; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--t-line); background: var(--t-chip); color: var(--t-fg); cursor: pointer; margin-right: 6px; }
+.mini:hover { background: var(--t-chip-hi); }
+.empty-state { padding: 22px; text-align: center; color: var(--t-muted); border: 1px dashed var(--t-line); border-radius: var(--radius-sm); }
+
+/* ---------- FAQ ---------- */
+.faq { max-width: 780px; margin: 0 auto; }
+.faq details { background: var(--card); border: 1px solid var(--border); border-radius: 16px; margin-bottom: 10px; box-shadow: var(--shadow); transition: border-color .2s; }
+.faq details[open] { border-color: var(--ring); }
+.faq summary { list-style: none; cursor: pointer; padding: 18px 22px; font-weight: 620; font-size: 1.04rem; display: flex; justify-content: space-between; gap: 16px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; font-size: 1.4rem; line-height: 1; color: var(--primary); transition: transform .2s var(--ease); }
+.faq details[open] summary::after { transform: rotate(45deg); }
+.faq .ans { padding: 0 22px 18px; color: var(--muted); line-height: 1.75; }
+.faq code { font-family: var(--font-mono); font-size: .86em; background: var(--primary-soft); padding: 1px 6px; border-radius: 6px; }
+
+footer { margin-top: 90px; padding: 34px 0 60px; border-top: 1px solid var(--border); text-align: center; color: var(--muted); font-size: .88rem; }
+footer .mono { display: block; margin-top: 8px; font-size: .8rem; color: var(--subtle); }
+.totop { position: fixed; right: 26px; bottom: 26px; z-index: 30; width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--border);
+         background: var(--card); color: var(--primary); box-shadow: var(--shadow-lg); display: grid; place-items: center; cursor: pointer;
+         font-size: 20px; opacity: 0; transform: translateY(10px); pointer-events: none; transition: all .25s var(--ease); }
+.totop.show { opacity: 1; transform: none; pointer-events: auto; }
+#tip { position: fixed; pointer-events: none; background: #111; color: #fff; padding: 7px 11px; border-radius: 8px; font-size: .82rem; display: none; z-index: 50; white-space: nowrap; box-shadow: 0 8px 20px #0004; }
+.reveal { opacity: 0; transform: translateY(16px); transition: opacity .6s var(--ease), transform .6s var(--ease); }
+.reveal.in { opacity: 1; transform: none; }
+.noanim .reveal { opacity: 1; transform: none; transition: none; }
+@media (max-width: 860px) {
+  .links { display: none; } .badge-award { display: none; } .smalls { grid-template-columns: 1fr; }
+  .feature { padding: 24px 20px 20px; } .brand-name { display: none; } .nav .wrap > div:last-child { margin-left: auto; }
+  .flow { font-size: .85rem; }
+}
+@media print { .nav, .totop, .controls, .roundbtn, .mini { display: none !important; } .feature { break-inside: avoid; box-shadow: none; } .reveal { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+<!-- 線條圖示（自己畫的簡單 SVG） -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M2 9a15 15 0 0 1 20 0"/><circle cx="12" cy="19.5" r="1"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4-4 4h-2a2 2 0 0 0-1.5 3.3A1.6 1.6 0 0 1 12 22z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15.5" cy="7.5" r="1"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></symbol>
+  <symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 18V7M3 13h18v5M21 13a3 3 0 0 0-3-3h-7v3"/><circle cx="7" cy="10.5" r="1.6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
+  <symbol id="i-door" viewBox="0 0 24 24"><path d="M4 21h16M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17"/><circle cx="14.5" cy="12" r=".8"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/></symbol>
+</svg>
+
+<nav class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="mark"><svg class="i"><use href="#i-wifi"/></svg></span><span class="brand-name">浴室守護</span></a>
+    <span class="badge-award"><span>2026 全國 AI 專題創意競賽</span><b>決賽展示版</b></span>
+    <div class="links">
+      <a href="#report">報告</a><a href="#timeline">時間軸</a><a href="#week">近 7 天</a><a href="#alerts">警報</a><a href="#faq">常見問題</a>
+    </div>
+    <div style="position:relative">
+      <button class="iconbtn" id="theme-btn" aria-haspopup="true" aria-expanded="false" title="選擇主題"><svg class="i"><use href="#i-palette"/></svg></button>
+      <div class="menu" id="menu" role="menu">
+        <h4>主題</h4>
+        <button class="swatch" data-theme="cream" role="menuitemradio"><span class="sw"><i style="background:#fdf7f0"></i><i style="background:#448f22"></i><i style="background:#2a1d12"></i></span>奶油綠</button>
+        <button class="swatch" data-theme="night" role="menuitemradio"><span class="sw"><i style="background:#12100d"></i><i style="background:#89c428"></i><i style="background:#16243a"></i></span>夜間</button>
+        <button class="swatch" data-theme="mist" role="menuitemradio"><span class="sw"><i style="background:#eef3f6"></i><i style="background:#2a6f97"></i><i style="background:#33141f"></i></span>海霧藍</button>
+        <button class="swatch" data-theme="paper" role="menuitemradio"><span class="sw"><i style="background:#fff"></i><i style="background:#1f6f3a"></i><i style="background:#eef4fb"></i></span>紙本（高對比）</button>
+        <hr>
+        <button class="swatch" id="big-btn" role="menuitemcheckbox">大字模式（給長輩或遠距離看）</button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap" id="top">
+  <!-- ========== 首屏：現在狀態 ========== -->
+  <section class="hero">
+    <div class="orb" id="orb"><span class="ring"></span><span class="ring"></span><span class="ring"></span>
+      <div class="core" id="core"><svg class="i"><use href="#i-plug"/></svg></div></div>
+    <span class="eyebrow"><span class="dotlive" id="dotlive"></span><span id="hero-eyebrow">現在狀態</span></span>
+    <h1 class="state" id="state">連線中…</h1>
+    <p class="sub" id="state-sub">不裝鏡頭，只看 WiFi 訊號的變化，<br>讓家人知道浴室裡一切平安。</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="資料來源">
+        <button data-src="simulated" aria-pressed="true">模擬資料（一週）</button>
+        <button data-src="live" aria-pressed="false">今日即時</button>
+        <button data-src="replay" aria-pressed="false">重播展示</button>
+      </div>
+      <select class="pill" id="date" aria-label="日期"></select>
+    </div>
+    <div class="specs mono" id="specs"></div>
+    <div class="callout" id="banner"></div>
+  </section>
+
+  <!-- ========== 報告 ========== -->
+  <div class="section-title reveal"><h2>今天的浴室，<em>和平常一樣嗎？</em></h2>
+    <p>數字由程式從事件紀錄算出；LLM 只負責把它寫成白話。</p></div>
+
+  <article class="feature tone forest reveal" id="report">
+    <div class="f-top"><span class="f-eyebrow"><svg class="i"><use href="#i-doc"/></svg>作息報告</span><span class="f-badge" id="rep-badge">產生中</span></div>
+    <h3 id="rep-head">今天的使用情形</h3>
+    <p class="report-text" id="rep-text">產生中…</p>
+    <div class="chips" id="rep-flags"></div>
+    <div class="f-foot">
+      <span class="flow">事件紀錄<span>→</span>每日統計<span>→</span>規則判斷<span>→</span>LLM 改寫<span>→</span>數字檢查</span>
+      <button class="roundbtn" id="regen" title="重新產生（會呼叫 LLM；沒有金鑰或沒網路時仍是規則版範本）"><svg class="i"><use href="#i-refresh"/></svg></button>
+    </div>
+  </article>
+
+  <!-- ========== 時間軸 ========== -->
+  <article class="feature tone navy reveal" id="timeline">
+    <div class="f-top"><span class="f-eyebrow"><svg class="i"><use href="#i-clock"/></svg>當天時間軸</span><span class="f-badge mono" id="tl-badge">—</span></div>
+    <h3 id="tl-head">一天 24 小時</h3>
+    <p class="lead">每一段顏色是一個狀態；斜線是「無法判定」（訊號品質不足，系統暫停判斷）。滑過可看時間。</p>
+    <div class="chips" id="tl-chips"></div>
+    <svg class="chart" id="tl-svg" viewBox="0 0 1000 96" role="img" aria-label="一天 24 小時的浴室狀態時間軸"></svg>
+    <div class="legend">
+      <span style="--c: var(--c-active)">活動</span><span style="--c: var(--c-still)">靜止</span><span style="--c: var(--c-lying)">躺地</span>
+      <span class="hatch">無法判定</span><span style="--c: var(--c-crit)">⚠ 疑似跌倒警報</span><span style="--c: var(--c-empty)">無人</span>
+    </div>
+    <details class="tbl"><summary>表格檢視：每一次進出</summary><table id="visits"></table></details>
+  </article>
+
+  <!-- ========== 近 7 天 ========== -->
+  <div class="section-title reveal" id="week"><h2>一週的節奏，<em>一眼看出變化。</em></h2>
+    <p>亮色長條是目前選的那天；點任何一天就切換過去。</p></div>
+  <article class="feature tone amber reveal">
+    <div class="f-top"><span class="f-eyebrow"><svg class="i"><use href="#i-chart"/></svg>近 7 天</span><span class="f-badge" id="wk-badge">—</span></div>
+    <div class="smalls">
+      <div class="chip"><h4>進出次數</h4><svg class="chart" id="c-visits" viewBox="0 0 320 160"></svg></div>
+      <div class="chip"><h4>最長一次停留（分鐘）</h4><svg class="chart" id="c-longest" viewBox="0 0 320 160"></svg></div>
+      <div class="chip"><h4>夜間進出（22:00–06:00）</h4><svg class="chart" id="c-night" viewBox="0 0 320 160"></svg></div>
+    </div>
+    <div class="f-foot"><span class="flow">異常規則<span>→</span><span class="mono" style="opacity:1;margin:0">config/daily_rules.yaml</span></span></div>
+  </article>
+
+  <!-- ========== 警報 ========== -->
+  <article class="feature tone berry reveal" id="alerts">
+    <div class="f-top"><span class="f-eyebrow"><svg class="i"><use href="#i-bell"/></svg>跌倒警報紀錄</span><span class="f-badge" id="al-badge">—</span></div>
+    <h3>每一次警報，<em>家人都能回報。</em></h3>
+    <p class="lead">按「確認」或「誤報」，紀錄會留在本機資料庫，之後用來檢討與改進模型。</p>
+    <div id="al-body"></div>
+    <div class="f-foot"><span class="flow">尖峰候選<span>→</span>倒下後 7.5 秒<span>→</span>跌倒模型<span>→</span>Telegram 通知</span></div>
+  </article>
+
+  <!-- ========== FAQ ========== -->
+  <div class="section-title reveal" id="faq"><h2>常見問題</h2></div>
+  <div class="faq reveal">
+    <details><summary>會不會拍到長輩？</summary><div class="ans">不會。系統沒有鏡頭、也沒有麥克風，只讀兩片 ESP32-S3 之間 WiFi 訊號的細微變化（CSI，通道狀態資訊）。人走動、坐下、倒下時，訊號的變化方式不同，模型從這些變化判斷狀態。</div></details>
+    <details><summary>什麼時候會發跌倒警報？</summary><div class="ans">浴室模式：動作指數出現尖峰（≥ 空浴室校正值的 3.5 倍）後，等 7.5 秒看「倒下後是否不動」，再由凍結的隨機森林模型判斷，機率 ≥ 0.40 才發警報。期末測試抓到 12 次跌倒中的 7 次、平常誤報每小時 5.7 次。展場模式改用現場校正＋規則，因為展場環境和浴室不同。</div></details>
+    <details><summary>畫面上的「無法判定」是什麼意思？</summary><div class="ans">封包太少、遺失太多、資料中斷或環境太吵時，系統承認「現在看不清楚」，暫停判斷、也不發跌倒警報，避免亂報；這個狀態持續 10 秒會推播「系統暫時無法監測」，請家人直接聯絡長輩。</div></details>
+    <details><summary>作息報告是 AI 寫的嗎？會不會亂講？</summary><div class="ans">數字由程式從事件紀錄算出，「和平常不同」由固定規則判斷（<code>config/daily_rules.yaml</code>）。LLM（Claude）只把結果改寫成白話；程式再檢查報告裡的每個數字都在統計裡、沒有疾病或情緒的推論、沒有醫療建議。任何一項不通過、或沒有網路，就自動改用規則版範本。</div></details>
+    <details><summary>「模擬資料」是真的嗎？</summary><div class="ans">不是。模擬資料是展示用的一週作息，由 <code>app/simulate_week.py</code> 產生，畫面上會一直標示。真實量測請切到「今日即時」。</div></details>
+    <details><summary>資料存在哪裡？</summary><div class="ans">事件紀錄只存在這台電腦的 SQLite 資料庫（<code>data/events.db</code>），儀表板也只在本機開啟（127.0.0.1）。只有跌倒警報與系統通知會透過 Telegram 傳給家屬。</div></details>
+  </div>
+
+  <footer>
+    浴室守護 · 無鏡頭長輩居家守護系統｜畫面與報告僅依浴室使用紀錄整理，不構成醫療判斷。
+    <span class="mono">ESP32-S3 × 2 · WiFi CSI · 本機執行 · 不錄影、不錄音</span>
+  </footer>
+</main>
+<button class="totop" id="totop" title="回到頂端"><svg class="i"><use href="#i-up"/></svg></button>
+<div id="tip"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const SRC_ZH = { simulated: "模擬資料", live: "今日即時", replay: "重播展示" };
+const ST = {   // 狀態 → 顏色、圖示（顏色永遠搭配文字，不單靠顏色）
+  active: ["#2f86e6", "i-user"], still: ["#00a888", "i-pause"], lying: ["#e76624", "i-bed"],
+  empty: ["#8f9a94", "i-door"], unavailable: ["#8a8a8a", "i-question"] };
+const FILL = { active: "var(--c-active)", still: "var(--c-still)", lying: "var(--c-lying)", unavailable: "url(#hatch)" };
+let src = "simulated", date = null;
+if (new URLSearchParams(location.search).has("noanim")) document.documentElement.classList.add("noanim");   // 截圖用
+
+const api = (p) => fetch(p, { cache: "no-store" }).then((r) => r.json());
+const qs = () => `source=${src}` + (date ? `&date=${date}` : "");
+const fmt = (s) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`; };
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const icon = (id) => `<svg class="i"><use href="#${id}"/></svg>`;
+
+// ---------- 主題 ----------
+const menu = $("menu"), tbtn = $("theme-btn");
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem("guardian-theme", t); } catch (e) {}
+  document.querySelectorAll(".swatch[data-theme]").forEach((b) => b.setAttribute("aria-checked", b.dataset.theme === t));
+}
+tbtn.onclick = (e) => { e.stopPropagation(); const o = menu.classList.toggle("open"); tbtn.setAttribute("aria-expanded", o); };
+document.addEventListener("click", (e) => { if (!menu.contains(e.target)) { menu.classList.remove("open"); tbtn.setAttribute("aria-expanded", false); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") menu.classList.remove("open"); });
+document.querySelectorAll(".swatch[data-theme]").forEach((b) => b.onclick = () => setTheme(b.dataset.theme));
+$("big-btn").onclick = () => { const on = document.documentElement.classList.toggle("big");
+  $("big-btn").setAttribute("aria-checked", on); try { localStorage.setItem("guardian-big", on ? "1" : "0"); } catch (e) {} };
+const qTheme = new URLSearchParams(location.search).get("theme");
+setTheme(qTheme || document.documentElement.dataset.theme || "cream");
+$("big-btn").setAttribute("aria-checked", document.documentElement.classList.contains("big"));
+
+// ---------- 捲動效果 ----------
+addEventListener("scroll", () => { $("nav").classList.toggle("scrolled", scrollY > 8); $("totop").classList.toggle("show", scrollY > 600); }, { passive: true });
+$("totop").onclick = () => scrollTo({ top: 0 });
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.08 });
+document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+
+// ---------- 提示框 ----------
+const tip = $("tip");
+function bindTip(el, text) {
+  el.addEventListener("mousemove", (e) => { tip.textContent = text; tip.style.display = "block";
+    tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = (e.clientY + 14) + "px"; });
+  el.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+}
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; }
+
+// ---------- 首屏：狀態 ----------
+async function refreshStatus() {
+  const s = await api("/api/status");
+  const orb = $("orb"), core = $("core");
+  if (!s.running) {
+    orb.className = "orb"; orb.style.setProperty("--st", "#9aa39e"); core.innerHTML = icon("i-plug");
+    $("dotlive").className = "dotlive"; $("hero-eyebrow").textContent = "現在狀態 · 即時系統";
+    $("state").textContent = "即時系統未連線";
+    $("state-sub").innerHTML = s.ts ? `最後一次更新是 ${Math.round(s.age_s)} 秒前。<br>請確認接收板與 ml/realtime.py 是否在執行。` : "啟動 ml/realtime.py 之後，<br>這裡會即時顯示浴室狀態。";
+    $("specs").innerHTML = `<span>ESP32-S3 × 2</span><span>WiFi CSI</span><span>不裝鏡頭</span>`;
+    return;
+  }
+  orb.className = "orb live" + (s.recent_alarm ? " alarm" : "");
+  $("dotlive").className = "dotlive on";
+  $("hero-eyebrow").textContent = `現在狀態 · ${SRC_ZH[s.source] || s.source}`;
+  if (s.recent_alarm) {
+    orb.style.setProperty("--st", "#dc3c3d"); core.innerHTML = icon("i-alert");
+    $("state").textContent = "疑似跌倒";
+    $("state-sub").innerHTML = "5 分鐘內有跌倒警報。<br>請立即確認長輩狀況。";
+  } else {
+    const [c, ic] = ST[s.type] || ["#9aa39e", "i-question"];
+    orb.style.setProperty("--st", c); core.innerHTML = icon(ic);
+    $("state").textContent = s.zh;
+    $("state-sub").innerHTML = s.type === "unavailable" ? "訊號品質不足，系統暫停判斷，<br>不會亂發警報。"
+      : s.type === "empty" ? "浴室裡沒有人。" : s.p != null ? `活動辨識模型的信心 ${(s.p * 100).toFixed(0)}%。<br>（活動狀態僅供參考）` : "";
+  }
+  const q = s.quality || {};
+  $("specs").innerHTML = (q.state ? `<span>封包 ${q.pkt_rate.toFixed(0)} 筆/秒</span><span>遺失 ${(q.loss * 100).toFixed(1)}%</span><span>觀察品質 ${esc(q.state)}</span>` : "")
+    + `<span>${Math.max(0, Math.round(s.age_s))} 秒前更新</span>`;
+}
+
+// ---------- 時間軸 ----------
+function drawTimeline(events) {
+  const svg = $("tl-svg"); svg.innerHTML = "";
+  const defs = el("defs", {}, svg);
+  const pat = el("pattern", { id: "hatch", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
+  el("rect", { width: 6, height: 6, fill: "#d6d6d6" }, pat);
+  el("line", { x1: 0, y1: 0, x2: 0, y2: 6, stroke: "#8a8a8a", "stroke-width": 2.4 }, pat);
+  const clip = el("clipPath", { id: "tl-clip" }, defs); el("rect", { x: 0, y: 24, width: 1000, height: 42, rx: 10 }, clip);
+  const X = (s) => (s / 86400) * 1000, top = 24, h = 42;
+  for (const [a, b] of [[0, 6], [22, 24]]) {
+    el("rect", { x: X(a * 3600), y: 2, width: X((b - a) * 3600), height: 70, fill: "var(--t-chip)", rx: 6 }, svg);
+    el("text", { x: X(a * 3600) + 6, y: 16 }, svg).textContent = "☾ 夜間";
+  }
+  const g = el("g", { "clip-path": "url(#tl-clip)" }, svg);
+  el("rect", { x: 0, y: top, width: 1000, height: h, fill: "var(--c-empty)" }, g);
+  for (const e of events) {
+    if (!FILL[e.type]) continue;
+    const w = Math.max(X(e.end) - X(e.start), 2);
+    const r = el("rect", { x: X(e.start), y: top, width: w, height: h, fill: FILL[e.type], stroke: "var(--t-surface)", "stroke-width": 1 }, g);
+    bindTip(r, `${e.zh}　${fmt(e.start)}–${fmt(e.end)}（${((e.end - e.start) / 60).toFixed(1)} 分鐘）`);
+  }
+  for (const e of events.filter((e) => e.type === "fall_alert")) {
+    const x = X(e.start);
+    el("line", { x1: x, x2: x, y1: top - 6, y2: top + h + 6, stroke: "var(--c-crit)", "stroke-width": 2.5 }, svg);
+    el("circle", { cx: x, cy: top - 9, r: 4, fill: "var(--c-crit)" }, svg);
+    const t = el("text", { x: x + 8, y: top - 5, style: "fill: var(--c-crit); font-weight: 700; font-size: 13px" }, svg);
+    t.textContent = `⚠ 疑似跌倒 ${fmt(e.start)}`; bindTip(t, `疑似跌倒警報 ${fmt(e.start)}`);
+  }
+  for (let hh = 0; hh <= 24; hh += 3) {
+    el("text", { x: X(hh * 3600), y: top + h + 22, "text-anchor": hh === 0 ? "start" : hh === 24 ? "end" : "middle" }, svg).textContent = `${hh}:00`;
+  }
+}
+
+// ---------- 7 天小圖（單一數列、單一 y 軸） ----------
+function barPath(x, y, w, h, r) { r = Math.min(r, w / 2, h); if (h <= 0) return "";
+  return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`; }
+function drawBars(id, days, key, unit) {
+  const svg = $(id); svg.innerHTML = "";
+  const W = 320, H = 160, L = 26, B = 22, T = 18;
+  const max = Math.max(1, ...days.map((d) => d[key]));
+  const whole = unit === "次";
+  const nice = whole ? (max <= 4 ? Math.ceil(max) : Math.ceil(max / 4) * 4) : (max <= 5 ? Math.ceil(max) : Math.ceil(max / 5) * 5);
+  const ticks = whole && nice <= 4 ? Array.from({ length: nice + 1 }, (_, i) => i) : [0, nice / 2, nice];
+  const Y = (v) => T + (H - B - T) * (1 - v / nice);
+  for (const v of ticks) {
+    el("line", { x1: L, x2: W, y1: Y(v), y2: Y(v), stroke: "var(--c-grid)" }, svg);
+    el("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end" }, svg).textContent = Number.isInteger(v) ? v : v.toFixed(1);
+  }
+  const bw = (W - L) / days.length;
+  days.forEach((d, i) => {
+    const x = L + i * bw + 6, w = bw - 12, sel = d.date === date;
+    if (d.has_data) {
+      el("path", { d: barPath(x, Y(d[key]), w, Y(0) - Y(d[key]), 4), fill: sel ? "var(--t-accent)" : "var(--c-bar)" }, svg);
+      if (sel) el("text", { x: x + w / 2, y: Y(d[key]) - 6, "text-anchor": "middle", style: "fill: var(--t-fg); font-weight: 700; font-size: 13px" }, svg).textContent = d[key];
+      if (d.alerts) el("text", { x: x + w / 2, y: Y(0) - 6, "text-anchor": "middle", style: "fill: var(--c-crit); font-size: 12px" }, svg).textContent = "⚠";
+    } else {
+      el("text", { x: x + w / 2, y: Y(0) - 6, "text-anchor": "middle" }, svg).textContent = "–";
+    }
+    el("text", { x: x + w / 2, y: H - 5, "text-anchor": "middle", style: sel ? "fill: var(--t-fg); font-weight: 700" : "" }, svg).textContent = d.label;
+    const hit = el("rect", { x: L + i * bw, y: T - 10, width: bw, height: H - T + 10, fill: "transparent", style: "cursor: pointer" }, svg);
+    bindTip(hit, d.has_data ? `${d.label}：${d[key]} ${unit}${d.alerts ? `｜警報 ${d.alerts} 次` : ""}（點一下看這天）` : `${d.label}：無資料`);
+    hit.addEventListener("click", () => { if (d.has_data) { date = d.date; $("date").value = date; loadDay(); } });
+  });
+}
+
+// ---------- 報告 ----------
+async function loadReport(refresh) {
+  $("regen").classList.add("spin"); $("rep-text").textContent = "產生中…";
+  const r = await api("/api/report?" + qs() + (refresh ? "&refresh=1" : ""));
+  $("regen").classList.remove("spin");
+  $("rep-text").textContent = r.text;
+  $("rep-badge").textContent = r.method === "llm" ? `LLM 改寫 · 數字已檢查` : "規則版範本";
+  $("rep-badge").title = r.problems && r.problems.length ? "LLM 沒有通過檢查或無法連線，已改用範本：" + r.problems.join("；") : (r.model || "");
+}
+
+// ---------- 警報 ----------
+async function loadAlerts() {
+  const a = (await api("/api/alerts?source=" + src)).alerts;
+  const REV = { pending: "待確認", confirmed: "已確認跌倒", false_alarm: "誤報" };
+  $("al-badge").textContent = a.length ? `${a.length} 筆` : "沒有警報";
+  $("al-body").innerHTML = a.length ? "<table><tr><th>時間</th><th>模型信心</th><th>已推播</th><th>家屬回報</th><th></th></tr>" +
+    a.map((x) => `<tr><td>⚠ ${esc(x.time)}</td><td>${(x.p * 100).toFixed(0)}%</td><td>${x.notified ? "是" : "否"}</td>` +
+      `<td><span class="tag ${x.review}">${REV[x.review]}</span></td><td><button class="mini" data-id="${x.id}" data-s="confirmed">確認</button><button class="mini" data-id="${x.id}" data-s="false_alarm">誤報</button></td></tr>`).join("") + "</table>"
+    : `<div class="empty-state">這段期間沒有跌倒警報。</div>`;
+  $("al-body").querySelectorAll("button").forEach((b) => b.onclick = async () => {
+    await fetch("/api/review", { method: "POST", body: JSON.stringify({ id: b.dataset.id, status: b.dataset.s }) });
+    loadAlerts(); loadDay();
+  });
+}
+
+// ---------- 一天 ----------
+const chip = (k, v, unit, d) => `<div class="chip"><div class="k">${k}</div><div class="v">${v}<small>${unit}</small></div>${d ? `<div class="d">${d}</div>` : ""}</div>`;
+async function loadDay() {
+  const [d, w] = await Promise.all([api("/api/day?" + qs()), api("/api/week?" + qs())]);
+  const s = d.stats, b = s.baseline; date = s.date;
+  $("tl-badge").textContent = s.date;
+  $("tl-head").innerHTML = s.has_data ? `進出 <em>${s.visits} 次</em>，最長一次 <em>${s.longest_minutes} 分鐘</em>` : "這一天沒有紀錄";
+  $("tl-chips").innerHTML = chip("進出次數", s.visits, "次", b ? `平常約 ${b.visits}` : "") + chip("合計停留", s.total_minutes, "分鐘", `平均每次 ${s.avg_minutes} 分鐘`)
+    + chip("最長一次", s.longest_minutes, "分鐘", s.longest_start ? `${s.longest_start} 開始${b ? `｜平常約 ${b.longest_minutes}` : ""}` : "")
+    + chip("夜間進出", s.night_visits, "次", b ? `平常約 ${b.night_visits}` : "") + (s.unavailable_minutes ? chip("無法判定", s.unavailable_minutes, "分鐘", "這段時間的紀錄不完整") : "");
+  drawTimeline(d.events);
+  $("visits").innerHTML = "<tr><th>開始</th><th>結束</th><th>分鐘</th><th>夜間</th></tr>" +
+    s.visit_list.map((v) => `<tr><td>${v.start}</td><td>${v.end}</td><td>${v.minutes}</td><td>${v.night ? "☾" : ""}</td></tr>`).join("");
+  const fl = s.flags;
+  $("rep-head").innerHTML = !s.has_data ? "這一天沒有紀錄" : fl.length ? `有 <em>${fl.length} 件事</em>和平常不同` : "今天和<em>平常差不多</em>";
+  $("rep-flags").innerHTML = fl.map((f) => `<div class="chip flag ${f.level}"><span class="ic">${f.level === "info" ? "i" : "!"}</span><div>${esc(f.text)}</div></div>`).join("");
+  ["c-visits", "c-longest", "c-night"].forEach((id, i) => drawBars(id, w.days, ["visits", "longest", "night"][i], ["次", "分鐘", "次"][i]));
+  $("wk-badge").textContent = `${w.days[0].label} – ${w.days[6].label}`;
+  loadReport();
+}
+
+async function loadSource() {
+  document.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.src === src));
+  const msg = {
+    simulated: ["🧪", "<b>這是模擬資料。</b> 展示用的一週作息，由 app/simulate_week.py 產生，不是真實量測。"],
+    replay: ["🎬", "<b>重播展示。</b> 把浴室錄製的 CSI 檔案重新播放，不是現在的真實狀況。"],
+    live: ["📡", "<b>今日即時。</b> 來自正在執行的即時系統（ml/realtime.py）；今天的資料還在累積。"] }[src];
+  $("banner").innerHTML = `<span class="emoji">${msg[0]}</span><div>${msg[1]}</div>`;
+  const ds = (await api("/api/days?source=" + src)).dates;
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Taipei" });
+  const opts = src === "simulated" ? ds : [...new Set([...ds, today])];
+  date = src === "simulated" ? (ds[ds.length - 1] || null) : today;
+  $("date").innerHTML = opts.slice().reverse().map((d) => `<option>${d}</option>`).join("");
+  if (date) $("date").value = date;
+  await loadDay(); loadAlerts();
+}
+
+document.querySelectorAll(".seg button").forEach((b) => b.onclick = () => { src = b.dataset.src; loadSource(); });
+$("regen").onclick = () => loadReport(true);
+$("date").onchange = () => { date = $("date").value; loadDay(); };
+loadSource(); refreshStatus();
+setInterval(refreshStatus, 2000);
+setInterval(() => { if (src !== "simulated") { loadDay(); loadAlerts(); } }, 30000);
+</script>
+</body>
+</html>
