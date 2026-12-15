@@ -755,3 +755,10 @@
   - 儀表板 `/api/review`（POST）只收 Origin 是本機頁面、`Content-Type: application/json` 的請求 → 別的網站不能偷改「確認／誤報」（CSRF）
   - 所有請求檢查 Host 必須是 `127.0.0.1:<port>` 或 `localhost:<port>` → 擋 DNS rebinding 讀資料
   - LLM 報告的數字檢查改成「預設拒絕」：要求一律寫阿拉伯數字；出現中文數字（「十二回」「七成」「半小時」）就退回範本，只放行「最長一次」「一下」「半夜」這類不是數量的固定用語。模擬週 14 天範本 0 天被誤擋
+
+## 2026/12/15 決賽 W5 架構文件（分支 `finals/architecture`，從 `finals/dashboard` 開）
+- `docs/architecture/`：C4 情境圖與容器圖（`build_c4.py` 產生 SVG，最小字 26 px／1400 寬，海報上寬 ≥ 46 cm 就 ≥ 24 pt）、Event Schema（md＋JSON Schema）、介面契約 2 張、ADR-001 本機 vs 雲端、ADR-002 RF vs 1D-CNN
+- 圖上用「待驗收」標出程式完成但還沒實機驗收的：品質閘門、每日統計與報告、儀表板、Claude API、Telegram（待實拍）；LINE 是規劃中（虛線）
+- Event Schema 照**程式實際寫的格式**寫（`app/event_store.py`），和 plan.md 草案不同的地方（type 名稱、Unix 秒、pending、加 source）列表說明原因
+- `tests/test_event_schema.py`：SQLite 欄位與順序、允許值和 CHECK 一致、`StateTracker` 實際寫入的每一列通過 schema（自己寫的小驗證器，不加 jsonschema 套件）→ `pytest tests/` 32 passed
+- 寫文件時發現的缺口（沒改程式，記在文件裡）：① 每日統計沒算「系統沒開」的分鐘數，只在整天沒資料時提醒 ② Telegram 失敗不會重送 ③ 解說稿／海報要說「整個系統只有推播和作息報告兩個地方會連網」

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1000" width="1400" height="1000" font-family="'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif">
+<title>C4 Level 1 系統情境圖：無鏡頭的浴室守護者</title>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#14213d"/></marker></defs>
+<rect width="1400" height="1000" fill="#ffffff"/>
+<text x="700" y="62" font-size="44" font-weight="bold" fill="#14213d" text-anchor="middle">系統情境圖（C4 Level 1）</text>
+<text x="700" y="108" font-size="28" font-weight="normal" fill="#5c6672" text-anchor="middle">誰會用、跟哪些外部系統連接</text>
+<rect x="80" y="170" width="360" height="170" rx="40" fill="#dcefec" stroke="#1d7874" stroke-width="3"/>
+<text x="260.0" y="230.1" font-size="30" font-weight="bold" fill="#14213d" text-anchor="middle">長者</text>
+<text x="260.0" y="264.1" font-size="26" font-weight="normal" fill="#14213d" text-anchor="middle">在浴室活動</text>
+<text x="260.0" y="298.1" font-size="26" font-weight="normal" fill="#14213d" text-anchor="middle">不用穿戴、不用按</text>
+<rect x="940" y="170" width="360" height="170" rx="40" fill="#dcefec" stroke="#1d7874" stroke-width="3"/>
+<text x="1120.0" y="230.1" font-size="30" font-weight="bold" fill="#14213d" text-anchor="middle">家屬</text>
+<text x="1120.0" y="264.1" font-size="26" font-weight="normal" fill="#14213d" text-anchor="middle">收警報、看作息</text>
+<text x="1120.0" y="298.1" font-size="26" font-weight="normal" fill="#14213d" text-anchor="middle">確認是不是誤報</text>
+<rect x="40" y="470" width="340" height="140" rx="40" fill="#dcefec" stroke="#1d7874" stroke-width="3"/>
+<text x="210.0" y="532.1" font-size="30" font-weight="bold" fill="#14213d" text-anchor="middle">展示操作者</text>
+<text x="210.0" y="566.1" font-size="26" font-weight="normal" fill="#14213d" text-anchor="middle">開機檢查、重播</text>
+<rect x="480" y="430" width="440" height="200" rx="12" fill="#dcefec" stroke="#1d7874" stroke-width="3"/>
+<text x="700.0" y="505.1" font-size="30" font-weight="bold" fill="#14213d" text-anchor="middle">無鏡頭浴室守護系統</text>
+<text x="700.0" y="539.1" font-size="26" font-weight="normal" fill="#14213d" text-anchor="middle">兩片 ESP32 ＋ 一台筆電</text>
+<text x="700.0" y="573.1" font-size="26" font-weight="normal" fill="#14213d" text-anchor="middle">WiFi CSI 偵測跌倒與作息</text>
+<rect x="60" y="770" width="380" height="150" rx="12" fill="#dcefec" stroke="#1d7874" stroke-width="3"/>
+<text x="250.0" y="837.1" font-size="30" font-weight="bold" fill="#14213d" text-anchor="middle">Claude API</text>
+<text x="250.0" y="871.1" font-size="26" font-weight="normal" fill="#14213d" text-anchor="middle">作息報告文字改寫</text>
+<rect x="342" y="752" width="90" height="36" rx="18" fill="#b7791f"/>
+<text x="387.0" y="778" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">待驗收</text>
+<rect x="510" y="770" width="380" height="150" rx="12" fill="#ffffff" stroke="#5c6672" stroke-width="3" stroke-dasharray="12 8"/>
+<text x="700.0" y="837.1" font-size="30" font-weight="bold" fill="#5c6672" text-anchor="middle">LINE</text>
+<text x="700.0" y="871.1" font-size="26" font-weight="normal" fill="#5c6672" text-anchor="middle">Messaging API</text>
+<rect x="960" y="770" width="380" height="150" rx="12" fill="#dcefec" stroke="#1d7874" stroke-width="3"/>
+<text x="1150.0" y="837.1" font-size="30" font-weight="bold" fill="#14213d" text-anchor="middle">Telegram</text>
+<text x="1150.0" y="871.1" font-size="26" font-weight="normal" fill="#14213d" text-anchor="middle">跌倒與系統推播</text>
+<rect x="1242" y="752" width="90" height="36" rx="18" fill="#b7791f"/>
+<text x="1287.0" y="778" font-size="22" font-weight="bold" fill="#ffffff" text-anchor="middle">待實拍</text>
+<path d="M330,340 L560,430" fill="none" stroke="#14213d" stroke-width="3" marker-end="url(#ah)"/>
+<text x="300" y="385" font-size="26" fill="#14213d" text-anchor="middle" paint-order="stroke" stroke="#fff" stroke-width="8">WiFi 訊號被人體反射</text>
+<text x="300" y="417" font-size="26" fill="#14213d" text-anchor="middle" paint-order="stroke" stroke="#fff" stroke-width="8">（沒有鏡頭、沒有影像）</text>
+<path d="M850,430 L1060,340" fill="none" stroke="#14213d" stroke-width="3" marker-start="url(#ah)" marker-end="url(#ah)"/>
+<text x="1000" y="405" font-size="26" fill="#14213d" text-anchor="start" paint-order="stroke" stroke="#fff" stroke-width="8">儀表板：看作息、</text>
+<text x="1000" y="437" font-size="26" fill="#14213d" text-anchor="start" paint-order="stroke" stroke="#fff" stroke-width="8">標記誤報</text>
+<path d="M380,540 L480,540" fill="none" stroke="#14213d" stroke-width="3" marker-end="url(#ah)"/>
+<path d="M560,630 L300,770" fill="none" stroke="#14213d" stroke-width="3" marker-start="url(#ah)" marker-end="url(#ah)"/>
+<text x="330" y="700" font-size="26" fill="#14213d" text-anchor="middle" paint-order="stroke" stroke="#fff" stroke-width="8">只送統計數字</text>
+<path d="M700,630 L700,770" fill="none" stroke="#5c6672" stroke-width="3" stroke-dasharray="12 8" marker-end="url(#ah)"/>
+<text x="715" y="712" font-size="26" fill="#5c6672" text-anchor="start" paint-order="stroke" stroke="#fff" stroke-width="8">推播（規劃中）</text>
+<path d="M840,630 L1100,770" fill="none" stroke="#14213d" stroke-width="3" marker-end="url(#ah)"/>
+<text x="1010" y="690" font-size="26" fill="#14213d" text-anchor="start" paint-order="stroke" stroke="#fff" stroke-width="8">警報文字</text>
+<path d="M1340,845 L1375,845 L1375,255 L1300,255" fill="none" stroke="#14213d" stroke-width="3" marker-end="url(#ah)"/>
+<rect x="110" y="950" width="60" height="36" rx="8" fill="#dcefec" stroke="#1d7874" stroke-width="3"/>
+<text x="182" y="978" font-size="26" font-weight="normal" fill="#14213d" text-anchor="start">已實作（實線）</text>
+<rect x="430" y="950" width="60" height="36" rx="8" fill="#fff" stroke="#5c6672" stroke-width="3" stroke-dasharray="12 8"/>
+<text x="502" y="978" font-size="26" font-weight="normal" fill="#5c6672" text-anchor="start">規劃中（虛線、白底）</text>
+<rect x="810" y="950" width="112" height="36" rx="18" fill="#b7791f"/>
+<text x="866" y="977" font-size="22" font-weight="bold" fill="#fff" text-anchor="middle">待驗收</text>
+<text x="934" y="978" font-size="26" font-weight="normal" fill="#14213d" text-anchor="start">程式完成、待實機驗收</text>
+</svg>

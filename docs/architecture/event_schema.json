@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "wifi-csi-guardian/event/v1",
+  "title": "浴室守護事件（Event v1）",
+  "description": "data/events.db 的 events 表每一列。程式：app/event_store.py；一致性測試：tests/test_event_schema.py。時間一律 Unix 秒（UTC），對外匯出時換成 ISO 8601（+08:00）。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["event_id", "device_id", "type", "start_ts", "end_ts", "confidence", "quality",
+               "model_version", "notified", "review_status", "source"],
+  "properties": {
+    "event_id": {"type": "string", "description": "uuid4", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"},
+    "device_id": {"type": "string", "minLength": 1, "description": "哪一間浴室，例如 bath-01"},
+    "type": {"enum": ["empty", "active", "still", "lying", "fall_alert", "unavailable"],
+             "description": "empty 無人／active 活動／still 靜止／lying 躺地／fall_alert 疑似跌倒（瞬間事件）／unavailable 無法判定"},
+    "start_ts": {"type": "number", "minimum": 0},
+    "end_ts": {"type": ["number", "null"], "minimum": 0, "description": "進行中 = null；fall_alert 的 end_ts = start_ts"},
+    "confidence": {"type": ["number", "null"], "minimum": 0, "maximum": 1,
+                   "description": "狀態事件 = 活動模型機率平均；fall_alert = P(跌倒)；unavailable = null"},
+    "quality": {
+      "type": ["object", "null"],
+      "description": "事件開始那一秒的觀察品質（ml/quality_gate.py 的 Quality.as_dict()）",
+      "additionalProperties": false,
+      "required": ["pkt_rate", "loss", "gap_s", "noise_ratio", "state"],
+      "properties": {
+        "pkt_rate": {"type": "number", "minimum": 0, "description": "每秒封包數（最近 2 秒）"},
+        "loss": {"type": "number", "minimum": 0, "maximum": 1, "description": "遺失率（最近 5 秒）"},
+        "gap_s": {"type": ["number", "null"], "minimum": 0, "description": "距離上一筆封包幾秒"},
+        "noise_ratio": {"type": ["number", "null"], "minimum": 0, "description": "環境底噪 ÷ 校正值；還沒校正 = null"},
+        "state": {"enum": ["OK", "DEGRADED", "UNAVAILABLE"]}
+      }
+    },
+    "model_version": {"type": ["string", "null"], "description": "例如 rf_S01+S02_to_S03+S03b、booth-rule、sim-1"},
+    "notified": {"enum": [0, 1], "description": "有沒有推播給家屬"},
+    "review_status": {"enum": ["pending", "confirmed", "false_alarm"], "description": "家屬在儀表板確認；只對 fall_alert 有意義"},
+    "source": {"enum": ["live", "replay", "simulated"], "description": "即時／重播展示／模擬資料；儀表板與報告一律標示"}
+  }
+}
