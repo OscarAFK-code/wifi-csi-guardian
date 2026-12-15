@@ -1,0 +1,159 @@
+{
+ "session": "S04a_20261215",
+ "folder": "data/raw/nb/S04a_20261215",
+ "subjects": [
+  "P1",
+  "P3"
+ ],
+ "daily_use_rounds": 2,
+ "segments": 1,
+ "monitored_min": 44.1,
+ "in_use_min": 30.1,
+ "bad_min": 0.0,
+ "cal_mi": 1.6763,
+ "candidates": 441,
+ "alarms": 0,
+ "alarms_per_hour": 0.0,
+ "alarms_no_gate": 0,
+ "alarms_per_hour_no_gate": 0.0,
+ "suppressed_by_gate": [],
+ "gate_share": {
+  "正常": 0.7561,
+  "品質下降": 0.096,
+  "無法判定": 0.1478
+ },
+ "gate_unavailable_in_use_s": 388,
+ "gate_unavailable_reasons": {
+  "遺失": 375,
+  "底噪": 214,
+  "封包太少": 198,
+  "校正中": 3
+ },
+ "by_activity": {
+  "進出／準備（區塊之間）": {
+   "s": 566,
+   "unavailable": 0.005,
+   "degraded": 0.021,
+   "cands": 25,
+   "p_max": 0.213
+  },
+  "上廁所（坐馬桶）": {
+   "s": 540,
+   "unavailable": 0.685,
+   "degraded": 0.194,
+   "cands": 240,
+   "p_max": 0.232
+  },
+  "刷牙": {
+   "s": 360,
+   "unavailable": 0.0,
+   "degraded": 0.0,
+   "cands": 8,
+   "p_max": 0.333
+  },
+  "淋浴區（假裝洗澡）": {
+   "s": 360,
+   "unavailable": 0.022,
+   "degraded": 0.136,
+   "cands": 79,
+   "p_max": 0.397
+  },
+  "沒人": {
+   "s": 270,
+   "unavailable": 0.0,
+   "degraded": 0.041,
+   "cands": 2,
+   "p_max": 0.019
+  },
+  "洗手": {
+   "s": 180,
+   "unavailable": 0.0,
+   "degraded": 0.156,
+   "cands": 28,
+   "p_max": 0.349
+  },
+  "洗臉、整理頭髮": {
+   "s": 180,
+   "unavailable": 0.056,
+   "degraded": 0.133,
+   "cands": 18,
+   "p_max": 0.188
+  },
+  "整理東西": {
+   "s": 135,
+   "unavailable": 0.0,
+   "degraded": 0.096,
+   "cands": 25,
+   "p_max": 0.316
+  },
+  "進浴室、關門": {
+   "s": 30,
+   "unavailable": 0.0,
+   "degraded": 0.3,
+   "cands": 9,
+   "p_max": 0.104
+  },
+  "離開浴室、關門": {
+   "s": 24,
+   "unavailable": 0.0,
+   "degraded": 0.125,
+   "cands": 7,
+   "p_max": 0.173
+  }
+ },
+ "p_hist": {
+  ">=0.2": 16,
+  ">=0.3": 6,
+  ">=0.35": 1,
+  ">=0.4": 0
+ },
+ "events": [],
+ "top_non_alarm_candidates": [
+  {
+   "t": 1797334385.170879,
+   "p": 0.397,
+   "alarm": false,
+   "peak_x": 8.88,
+   "min": 24.98,
+   "subject": "P1",
+   "doing": "淋浴區（假裝洗澡）"
+  },
+  {
+   "t": 1797334700.5732193,
+   "p": 0.349,
+   "alarm": false,
+   "peak_x": 8.27,
+   "min": 30.24,
+   "subject": "P3",
+   "doing": "洗手"
+  },
+  {
+   "t": 1797334797.573939,
+   "p": 0.333,
+   "alarm": false,
+   "peak_x": 5.94,
+   "min": 31.85,
+   "subject": "P3",
+   "doing": "刷牙"
+  },
+  {
+   "t": 1797334733.2734618,
+   "p": 0.332,
+   "alarm": false,
+   "peak_x": 4.53,
+   "min": 30.78,
+   "subject": "P3",
+   "doing": "刷牙"
+  },
+  {
+   "t": 1797333552.9647038,
+   "p": 0.33,
+   "alarm": false,
+   "peak_x": 3.96,
+   "min": 11.11,
+   "subject": "P1",
+   "doing": "淋浴區（假裝洗澡）"
+  }
+ ],
+ "note": "決賽補充實驗，非期末測試；凍結模型、門檻 0.40，未重新訓練"
+}

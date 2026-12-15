@@ -93,6 +93,46 @@ def replay(d, model, gate, t_from, chunk=9):
             "mi_t": mi_t, "mi_x": np.array(mi_x) / cal_mi, "cal_mi": cal_mi, "n_seg": eng.seg + 1}
 
 
+def activity_of(r):
+    """標籤列 → 活動名稱（區塊之間、準備時間算「進出／準備」）"""
+    if r is None:
+        return "進出／準備（區塊之間）"
+    if r["label"] == "empty":
+        return "沒人"
+    return CN_DETAIL.get(r["detail"], r["detail"])
+
+
+def by_activity(rows, hist, cands, t_mon0):
+    """每種活動：秒數、閘門三種狀態的比例、候選數、最高 P"""
+    out = {}
+    for t, state, _ in hist:
+        a = activity_of(row_at(rows, t))
+        o = out.setdefault(a, {"s": 0, OK: 0, DEGRADED: 0, UNAVAILABLE: 0, "cands": 0, "p_max": 0.0})
+        o["s"] += 1
+        o[state] += 1
+    for c in cands:
+        if c["t"] < t_mon0:
+            continue
+        a = activity_of(row_at(rows, c["t"]))
+        o = out.setdefault(a, {"s": 0, OK: 0, DEGRADED: 0, UNAVAILABLE: 0, "cands": 0, "p_max": 0.0})
+        o["cands"] += 1
+        o["p_max"] = max(o["p_max"], c["p"])
+    return {a: {"s": o["s"], "unavailable": round(o[UNAVAILABLE] / max(o["s"], 1), 3),
+                "degraded": round(o[DEGRADED] / max(o["s"], 1), 3), "cands": o["cands"], "p_max": o["p_max"]}
+            for a, o in sorted(out.items(), key=lambda kv: -kv[1]["s"])}
+
+
+def reason_groups(why):
+    """「無法判定」的原因歸成幾類（一秒可以同時有好幾個原因）"""
+    g = Counter()
+    for text, n in why.items():
+        keys = [k for k, w in (("遺失", "遺失"), ("封包太少", "封包太少"), ("底噪", "環境太吵"), ("校正中", "校正中"),
+                               ("中斷", "資料中斷"), ("恢復中", "恢復中")) if k in text] or [text or "（其他）"]
+        for k in keys:
+            g[k] += n
+    return dict(g.most_common())
+
+
 def merge(times):
     out, last = [], -np.inf
     for t in sorted(times):
@@ -140,6 +180,11 @@ def analyze(folder, model):
                        "detail": r["detail"] if r else "", "doing": CN_DETAIL.get(r["detail"], r["detail"]) if r else "",
                        "bad_block": bool(r["bad"]) if r else False})
     non_alarm = sorted((c for c in g["cands"] if not c["alarm"]), key=lambda c: -c["p"])[:5]
+    for c in non_alarm:
+        r = row_at(rows, c["t"])
+        c.update({"min": round((c["t"] - t0) / 60, 2), "subject": r["subject"] if r else "",
+                  "doing": CN_DETAIL.get(r["detail"], r["detail"]) if r else "（區塊之間）"})
+    act = by_activity(rows, hist, g["cands"], t_mon0)
     res = {"session": name, "folder": os.path.relpath(folder, ROOT), "subjects": meta.get("subjects"),
            "daily_use_rounds": meta.get("daily_use"), "segments": g["n_seg"],
            "monitored_min": round((t_end - t_mon0) / 60, 1), "in_use_min": round(use_s / 60, 1),
@@ -148,7 +193,8 @@ def analyze(folder, model):
            "alarms_no_gate": len(alarms_ng), "alarms_per_hour_no_gate": round(len(alarms_ng) / hours, 2),
            "suppressed_by_gate": g["suppressed"],
            "gate_share": {CN_STATE[k]: round(st[k] / n_h, 4) for k in (OK, DEGRADED, UNAVAILABLE)},
-           "gate_unavailable_in_use_s": len(unav_use), "gate_unavailable_reasons": dict(why.most_common()),
+           "gate_unavailable_in_use_s": len(unav_use), "gate_unavailable_reasons": reason_groups(why),
+           "by_activity": act, "p_hist": {f">={x}": sum(c["p"] >= x for c in g["cands"]) for x in (0.2, 0.3, 0.35, 0.4)},
            "events": events, "top_non_alarm_candidates": non_alarm,
            "note": "決賽補充實驗，非期末測試；凍結模型、門檻 0.40，未重新訓練"}
     plot(name, g, rows, alarms, t0, t_mon0, t_end, float(model["k_cand"]))
@@ -245,6 +291,15 @@ def main():
                   f"{e['peak_x']} | （待填） |")
         for s in r["suppressed_by_gate"]:
             print(f"|  | {r['session']} | 閘門擋下 | | | {s['p']} | | {s['why']} |")
+    for r in allr:
+        print(f"\n{r['session']}：各活動的閘門狀態、候選與最高 P（候選 P 分布 {r['p_hist']}）")
+        print("| 活動 | 秒數 | 無法判定 | 品質下降 | 候選數 | 最高 P |")
+        print("|---|---|---|---|---|---|")
+        for a, o in r["by_activity"].items():
+            print(f"| {a} | {o['s']} | {o['unavailable']:.0%} | {o['degraded']:.0%} | {o['cands']} | {o['p_max']:.3f} |")
+        print("無法判定的原因（秒，可重複）：", r["gate_unavailable_reasons"])
+        print("沒觸發的最高候選：", [(c["min"], c["subject"], c["doing"], c["p"], c["peak_x"])
+                                for c in r["top_non_alarm_candidates"]])
     print(f"\n圖與 JSON：{os.path.relpath(OUT, ROOT)}/")
 
 
