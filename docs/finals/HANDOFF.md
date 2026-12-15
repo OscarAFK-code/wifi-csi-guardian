@@ -2,7 +2,7 @@
 
 > 完整計畫：[`docs/finals/plan.md`](plan.md)（W1～W9、取捨順序、當天清單）。
 > 這份檔案只記「現在做到哪、下一步做什麼、要注意什麼」。**每次停下來前都要更新這份並 push。**
-> 最後更新：2026/12/15 晚（W3 日常使用 S04a 完成：0 次誤報、坐馬桶 68% 無法判定；W2 實機拔線測試完成並修 2 個 bug）
+> 最後更新：2026/12/16 凌晨（W7 測試／CI／REPRODUCE、W8 詢答手冊、當天清單、解說稿與海報更新 W3；全部分支合進 `finals/integration`，**合回 main 等使用者點頭**）
 
 ## 怎麼接手（給下一個 Claude Code / 組員）
 1. `git clone https://github.com/OscarAFK-code/wifi-csi-guardian.git`（12/15 起決賽工作都推在這裡；MickXie 已是協作者。之前暫用的 fork `MickXie/wifi-csi-guardian` 不再更新）
@@ -42,13 +42,13 @@
 | 交接機制（本檔、plan.md） | — | ✅ | `finals/handoff` | |
 | W2 觀察品質閘門 | P0 | 🧪 | `finals/realtime-w1w2` | ✅ 真實資料驗證（`gate_check.py`）＋✅ **實機拔線**（1.3 秒「資料中斷」、12 秒 Discord 通知、插回自動重連＋重新校正＋「已恢復」通知）。途中修 3 個 bug（重播斷線切批、USB 插回不恢復、重新校正期間不計時），都有回歸測試（17 passed）。⚠ S02 坐馬桶 8.8% 秒數遺失 > 25% → W3 要看。待：修好後再拔一次確認通知時機、遮住 B 觀察 |
 | W1 展場模式、preflight、launcher、換頻道 SOP | P0 | 🧪 | `finals/realtime-w1w2` | 程式完成（合成資料測過）；✅ 三種頻道韌體已編好（`firmware/prebuilt/`，A、B 各 3 份，未燒錄）；✅ 推播加 Discord（`--test-notify` 實測手機收到）。待：preflight 實機、預演、燒錄測試（**W3 錄完再換頻道**） |
-| W6 海報 | P1 | 🔄 | `finals/poster` | 初稿完成（1 頁 A1 向量 PDF）；待：全員審稿、QR（影片／說明書連結）、W3 一句話、圖 3 字太小 → 12/17 晚定稿、12/18 送印 |
-| W6 短片、解說稿 | P1 | 🔄 | `finals/pitch` | ✅ 解說稿 `docs/finals/pitch.md`（動線 7 站、30 秒／3 分鐘／加長版、出狀況話術、數字對照表）；短片分鏡 `docs/finals/video_shotlist.md`。待：設定 Telegram → **拍手機收到推播**（必要）、錄拔 USB「無法判定」→ Claude 剪輯 → 上傳 YouTube（不公開）；12/18 彩排前把 pitch.md 的 ⏳ 換成實際數字 |
+| W6 海報 | P1 | 🔄 | `finals/poster` | 初稿完成（1 頁 A1 向量 PDF）；✅ 12/16：推播改 Discord、成果加「日常使用 44 分鐘 0 次誤報」、限制加坐馬桶 68% 無法判定、隱私句改成「只有推播與作息報告會連網（不含 CSI）」，版面檢查通過。待：全員審稿、QR（影片／說明書連結）、圖 3 字太小 → 12/17 晚定稿、12/18 送印 |
+| W6 短片、解說稿 | P1 | 🔄 | `finals/pitch` | ✅ 解說稿 `docs/finals/pitch.md`、短片分鏡 `docs/finals/video_shotlist.md`；✅ 12/16 推播改 Discord、填入 W2 實機／真實資料與 W3 數字、加「坐馬桶盲區」話術。待：**拍手機收到 Discord 推播**（必要）、錄拔 USB「無法判定」→ Claude 剪輯 → 上傳 YouTube（不公開）；剩下的 ⏳ 只有展場預演、LLM 抽查、零件價格 |
 | W3 日常使用誤報 | P1 | 🧪 | `finals/daily-use` | ✅ **S04a 錄完、分析完**（12/15 晚）：監測 44 分（有人 30 分、洗手台開水），**誤報 0 次**（不開閘門也 0）；最高 P 0.397（門檻 0.40），0 次的 95% 上界約 4 次/時。⚠ **坐馬桶時 68% 無法判定**（掉包，擺位盲區，同 S02）。結果 `results/finals/daily_use.md`。可選：補 P3 第 2 輪（`--session S04b`）湊滿 60 分 |
 | W4 事件紀錄、每日統計、LLM 報告、儀表板 | P1 | 🧪 | `finals/dashboard` | 程式＋測試完成（28 passed）；儀表板已改成新設計（浴室磁磚牆、門鎖首屏、三種外觀：瓷白／夜燈／清晰），開發機截圖驗收完成、手機版修好、兩張圖重拍。待：有金鑰的機器做 LLM 抽查 5 份、即時系統接上看事件。步驟見分支內 `docs/finals/w4_dashboard.md` |
 | W5 架構文件 | P1 | ✅ | `finals/architecture`（從 `finals/dashboard` 開） | `docs/architecture/`：C4 情境圖＋容器圖（`build_c4.py` 產生 SVG，海報寬 ≥ 46 cm 字 ≥ 24 pt）、Event Schema（md＋json）＋一致性測試（32 passed）、介面契約 2 張、ADR-001 本機 vs 雲端、ADR-002 RF vs CNN。實機驗收後把圖上的「待驗收」拿掉（改 `build_c4.py` 重產）。合併順序：`finals/realtime-w1w2` → `finals/dashboard` → `finals/architecture` |
-| W8 詢答手冊 | P1 | ⏳ | `finals/qa` | |
-| W7 測試、CI、REPRODUCE.md | P1 | ⏳ | `finals/tests` | |
+| W8 詢答手冊、當天清單 | P1 | ✅ | `finals/qa` | `docs/finals/qa.md` 28 題（每題 30 秒答案＋出處，含淋浴開水沒測、兩人／寵物沒測、筆電當機發不出通知等誠實限制）；`docs/finals/checklist.md` 當天可勾選清單。待組員：Q24 分工、Q25 零件實際價格 |
+| W7 測試、CI、REPRODUCE.md | P1 | ✅ | `finals/tests`（從 `finals/integration` 開） | 新增 7 個測試（前處理、**離線＝即時一致**、已知跌倒會產生候選）→ 共 45 passed；GitHub Actions 每次 push 跑 pytest（不裝 PyTorch），第一次就綠燈；`REPRODUCE.md`：最終模型 SHA-256、commit、門檻、每張表的指令。**12/16 照文件重跑：規則版、RF、重播驗證的結果檔與圖全部逐位元相同，重新訓練的最終模型 SHA-256 和凍結的一樣**；CNN 成績也相同、前處理 npz 全部相同；README 改寫 |
 | （想法）換進階模型提高抓到率 | — | 💡 | — | 使用者 12/15 提出，**還沒決定**。筆記 `docs/finals/model_upgrade_notes.md`：初賽數字不改、S03 已看過不能當新考卷 → 要錄新跌倒 session S05；候選由低到高風險：梯度提升樹、RF＋CNN 集成、處理尺度漂移、資料增強 CNN、自監督預訓練 |
 
 ## 開發機下一步（W1、W2 驗收）——照順序
@@ -92,13 +92,14 @@ python docs/finals/poster/build_poster.py       # → docs/finals/poster/out/pos
 - 送印前：輸出店確認「A1 實際尺寸、不縮放、出血 0」
 
 ## 需要使用者決定或提供
+- **合回 main**：`finals/integration`（edada08）＝ main ＋ 全部 `finals/*`（含 W7 tests、W8 qa、海報、解說稿），45 passed、CI 綠燈、密鑰掃描乾淨。使用者同意後：`git switch main && git merge --ff-only finals/integration && git push`（main 之後只有 HANDOFF 的 commit 時改用一般 merge）
 - ⚠ **B 第三次被燒成 Arduino 程式**（12/15 晚開機檢查發現，編譯路徑是組員那台 Mac）。已備份到 `data/raw/20261215/` 並燒回。請組員**不要再拿 A、B 燒別的程式**；需要練習請用另外的板子。每次開工先跑 `tools/preflight.py`，紅燈「沒有收到 CSI_DATA」就先 `verify_flash`
 - 要不要做「進階模型」補充實驗？做的話 W3 那趟加錄新跌倒 session S05（約 40 分鐘）當新考卷（見 `docs/finals/model_upgrade_notes.md`）
 - W3 錄製時間與受試者（3 人 × 2 輪 ≈ 70 分鐘；錄之前開發機先做漂移檢查）
 - ✅ W3 出來了：日常 44 分鐘 0 次誤報（上界約 4 次/時），對外以這個為主；但一定要同時講「坐馬桶時 68% 無法判定」，不要只講 0 次
 - ⚠ 對外講 5.7 次/時要小心：初賽評估不算區塊之間（進出浴室、準備）的時間，S03 這段 6.4 分鐘有 2 次警報。W3 會把進出算進去，日常數字可能比 5.7 高 → 解說稿、海報講「期末測試的平常時段」，W3 出來後以 W3 為主
 - ~~Telegram~~ → 改用 **Discord webhook**（12/15 使用者提供，存在開發機 `config/notify.local.json`，不進 git）。⚠ 網址出現在對話紀錄裡，決賽後到 Discord 頻道設定刪掉重建
-- 海報底部「資料不上傳雲端」要改：作息報告開 AI 改寫時，會把當天統計數字（不含 CSI、影像）送到 Claude API → 建議改成「跌倒偵測在本機運算；只有作息報告會送出統計數字」
+- ✅ ~~海報底部「資料不上傳雲端」~~ 12/16 已改成「偵測在本機運算；只有推播與作息報告會連網（不含 CSI）」
 - 零件實際購買價格（W8 Q11）
 - LLM API key（W4；沒有也行，會退回規則版）
 - 決賽短片的 YouTube 連結（W6 QR code）
@@ -106,6 +107,7 @@ python docs/finals/poster/build_poster.py       # → docs/finals/poster/out/pos
 - 向 GitHub Support 申請清除舊 commit `a9e1e3a`（repo 擁有者送出）
 
 ## 工作紀錄（新的寫在最上面）
+- 12/16 凌晨（開發機）：使用者說「除了要手動的，其他都可以開始做」。① `finals/pitch`：解說稿、短片分鏡改 Discord，填 W2／W3 數字 ② `finals/qa`：詢答手冊 28 題、當天清單 ③ `finals/poster`：W3 一句、坐馬桶限制、隱私句（版面檢查通過）④ **`finals/integration`**：從 main 依序合併 realtime-w1w2 → dashboard → architecture → daily-use → pitch → poster → qa（只有 `.gitignore`、`progress.md` 文字衝突，兩邊都保留），38 passed ⑤ `finals/tests`（W7）：新測試、CI、README、REPRODUCE；在另一個 worktree 用資料複本重跑全部實驗，和 `results/` 比對 → 前處理、規則版、RF、重播、CNN 成績全部相同，重訓 RF 模型 SHA-256 與凍結版一致。**還沒合回 main**（要使用者同意）
 - 12/15 晚（開發機）：W3 S04a。錄前檢查 0.882 → 使用者調整板子 → 0.978、雜訊 1.19 倍 ✅；錄 P1 ×2、P3 ×1 → 0 次誤報、最高 P 0.397；坐馬桶 68% 無法判定（P1 28%／94%、P3 83%）。`daily_use.py` 加各活動分析
 - 12/15 晚（開發機）：實機拔線測試兩輪。第一輪：拔線 1.3 秒顯示「無法判定：資料中斷」、12 秒 Discord 通知 ✅，但**插回去不會恢復** → 修 `SerialReader` 每秒重新開埠。第二輪：插回 1 秒重連、B 重開增益變了 → 自動重新校正 → 「已恢復監測」✅，但通知要等重新校正完（30 秒）才送 → 修 `GateWatcher`。兩個修正各加測試，已合進 dashboard／daily-use／architecture
 - 12/15 晚（開發機）：W2 `gate_check.py` 跑完並填 `results/finals/quality_gate.md` B 表；第一次跑抓到重播 bug（一批封包跨過斷線時閘門來不及評估，S03 切 5 秒多 1 次誤報）→ 修 `realtime.chunks` ＋回歸測試、重跑後 0 次。開機檢查：第一次紅燈（B 被燒成 Arduino）→ 備份 16 MB、燒回 `csi_recv_custom`、verify OK → 86 筆/秒、遺失 5.4%、0 亂碼、增益 49/−30 綠燈；沒人雜訊 5.7% 黃燈。增益是燒錄後重開時鎖的，**錄 W3 前要浴室沒人時跑 `b_reset.py`**。修正已合進 dashboard、architecture、daily-use
