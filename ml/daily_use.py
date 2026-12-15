@@ -54,8 +54,7 @@ def replay(d, model, gate, t_from, chunk=9):
     eng = rt.Engine(model, log=lambda s: None, gate=gate)
     pairs, mi_t, mi_x, mi_seg, hist = [], [], [], [], []
     next_eval = d["th"][0] + 1.0
-    for a in range(0, len(d["lts"]), chunk):
-        b = a + chunk
+    for a, b in rt.chunks(d["th"], chunk, split_gaps=gate is not None):
         th = d["th"][a:b]
         if gate is not None:
             while next_eval <= th[0]:
