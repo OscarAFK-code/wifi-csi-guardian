@@ -762,3 +762,9 @@
 - Event Schema 照**程式實際寫的格式**寫（`app/event_store.py`），和 plan.md 草案不同的地方（type 名稱、Unix 秒、pending、加 source）列表說明原因
 - `tests/test_event_schema.py`：SQLite 欄位與順序、允許值和 CHECK 一致、`StateTracker` 實際寫入的每一列通過 schema（自己寫的小驗證器，不加 jsonschema 套件）→ `pytest tests/` 32 passed
 - 寫文件時發現的缺口（沒改程式，記在文件裡）：① 每日統計沒算「系統沒開」的分鐘數，只在整天沒資料時提醒 ② Telegram 失敗不會重送 ③ 解說稿／海報要說「整個系統只有推播和作息報告兩個地方會連網」
+## 2026/12/15 晚 W2 真實資料驗證、開機檢查、B 又被燒成 Arduino（分支 `finals/realtime-w1w2`）
+- `ml/gate_check.py`（S01～S03b）：乾淨資料開／不開閘門警報完全一樣；隨機刪 30% → 開閘門 0 次警報（不開閘門 S03 有 3 次誤報）；跌倒前後切 5 秒 → UNAVAILABLE 期間 0 次警報。細節與門檻依據在 `results/finals/quality_gate.md` B 表
+- 抓到並修好重播 bug：一批封包跨過斷線時閘門沒先評估斷線那幾秒（S03 切 5 秒那段多 1 次 P 0.50 的誤報）→ 開閘門的重播在斷線處切批，加回歸測試；實機不受影響、初賽重播驗證不變
+- ⚠ S02 有 8.8% 的秒數遺失 > 25%（坐馬桶時）→ 日常使用可能出現「無法判定」，W3 要看
+- 開機檢查第一次 🔴「沒有收到 CSI_DATA」：B 開機（ROM 訊息正常）但沒有任何輸出 → `read_mac` 確認是 B（d8:85:ac:d3:cb:c8）→ `verify_flash` 三個檔都不符 → **B 第三次被燒成 Arduino 程式**（字串裡有 Arduino 核心 4.0.0、組員電腦的編譯路徑）。整片 16 MB 備份到 `data/raw/20261215/B_flash_before_reflash_1829.bin`（220 秒）→ 燒回 `csi_recv_custom`、verify OK
+- 燒回後開機檢查：86.0 筆/秒、遺失 5.4%、0 亂碼、增益 49/−30 都綠燈；沒人雜訊 5.7% 黃燈（≤ 4% 綠）。增益是燒錄完重開時鎖的，當時浴室有沒有人不確定 → **錄 W3 前要在浴室沒人時跑 `b_reset.py` 重新鎖**
