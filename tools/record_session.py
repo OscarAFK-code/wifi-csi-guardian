@@ -3,6 +3,7 @@ record_session.py — 正式收訓練資料：Mac 用語音帶受試者做動作
 用法（在浴室門外的 Mac 上，你自己的終端機跑，因為要按 Enter）：
   python tools/record_session.py --bath school --session S01 --subjects P1,P2,P3
   python tools/record_session.py ... --blocks fall_dry,fall_shower --subjects P2   # 補錄某幾個區塊
+  python tools/record_session.py --bath nb --session S04a --subjects P1,P3 --daily-use 2 --prep 20   # 決賽 W3 日常使用（每人 2 輪，約 45 分鐘）
   python tools/record_session.py ... --speed 0.2          # 試跑：所有時間縮成 20%（存到 _test 資料夾，不能拿來訓練）
   python tools/record_session.py --no-serial --speed 0.1  # 不接板子，只試語音和流程
 流程：
@@ -91,6 +92,25 @@ def fall_steps(zone_cn, zone_en):
     return steps
 
 
+# 決賽 W3：日常使用（補充實驗，不是訓練資料）。照平常的速度做，不刻意做困難動作、不跌倒。
+# 每輪約 11 分鐘，最後離開浴室、沒人 90 秒（真實使用也有進出、關門）
+DAILY_USE = [
+    (10, "進浴室，把門關上", "transition", "enter"),
+    (60, "洗手", "daily_use", "wash_hands"),
+    (120, "刷牙", "daily_use", "brush_teeth"),
+    (180, "上廁所：坐在馬桶上，照平常的樣子", "daily_use", "toilet"),
+    (60, "洗臉、整理頭髮", "daily_use", "face"),
+    (120, "到淋浴區，假裝洗澡，不要開水", "daily_use", "shower"),
+    (45, "整理東西：擦洗手台、放毛巾", "daily_use", "tidy"),
+    (8, "離開浴室，把門關上", "transition", "leave"),
+    (90, None, "empty", "empty_between"),
+]
+
+
+def daily_use_steps():
+    return [Step(sec, cue, label, detail) for sec, cue, label, detail in DAILY_USE]
+
+
 BLOCK_INFO = {
     "empty_start": "開頭沒人：所有人離開浴室、門關好。按 Enter 會先重開 B 校正增益（約 3 秒），再錄 60 秒",
     "daily": "日常：乾區走 60 秒、淋浴區走 60 秒、洗手台 30 秒、坐馬桶 60 秒、站著不動 30 秒（約 5 分鐘）",
@@ -98,13 +118,20 @@ BLOCK_INFO = {
     "fall_dry": "跌倒（乾區）：軟墊鋪在乾區。往前、側邊、往後各倒 1 次，倒下後躺著不動，聽到「起來」再起來（約 1.5 分鐘）\n"
                 "   ⚠ 慢慢倒在軟墊上；往後倒要先蹲低、手先撐地，頭不要碰地",
     "fall_shower": "跌倒（淋浴區）：把軟墊移到淋浴區，其他同上（約 1.5 分鐘）",
+    "daily_use": "日常使用（決賽 W3）：照語音做洗手、刷牙、上廁所、洗臉、假裝洗澡（不開水）、整理，照平常的速度，"
+                 "做完可以自然地等下一個提示；最後離開浴室、關門，沒人 90 秒（約 11 分鐘）\n"
+                 "   不要刻意快速坐下、蹲下，也不要跌倒；手機可以帶，但不要放音樂",
     "empty_end": "結尾沒人：所有人離開浴室、門關好，錄 60 秒（用來檢查整場環境有沒有變）",
 }
 SUBJECT_BLOCKS = ["daily", "hard", "fall_dry", "fall_shower"]
 
 
-def build_plan(subjects, only):
+def build_plan(subjects, only, daily_use=0):
     plan = [("empty_start", None, empty_steps())]
+    if daily_use:                       # 每位受試者錄 daily_use 輪；每輪一個區塊（中途中斷只作廢那一輪）
+        plan += [("daily_use", s, daily_use_steps()) for s in subjects for _ in range(daily_use)]
+        plan.append(("empty_end", None, empty_steps()))
+        return plan
     for s in subjects:
         plan += [("daily", s, daily_steps()), ("hard", s, hard_steps()),
                  ("fall_dry", s, fall_steps("乾區", "dry")), ("fall_shower", s, fall_steps("淋浴區", "shower"))]
@@ -315,6 +342,8 @@ def main():
     ap.add_argument("--prep", type=float, default=15, help="有人的區塊按 Enter 後的準備秒數（走進浴室就定位；不受 --speed 影響、不標標籤）")
     ap.add_argument("--no-serial", action="store_true", help="不接板子，只試流程")
     ap.add_argument("--no-reset", action="store_true", help="開頭沒人時不要重開 B（已經另外跑過 b_reset.py）")
+    ap.add_argument("--daily-use", type=int, default=0, metavar="輪數",
+                    help="決賽 W3 日常使用：每位受試者錄幾輪（每輪約 11 分鐘），不錄困難動作與跌倒；session 用 S04a、S04b…")
     ap.add_argument("--quiet", action="store_true", help="不出聲（只顯示在螢幕上）")
     ap.add_argument("--expect-gain", default="", help="預期的增益 agc/fft，例如 46/-31；開頭校正偏離太多就自動重開（最多 3 次）")
     ap.add_argument("--gain-tol", default="5/10", help="容許差 agc/fft（預設 5/10）")
@@ -324,7 +353,7 @@ def main():
 
     subjects = [s.strip() for s in args.subjects.split(",") if s.strip()]
     only = [b.strip() for b in args.blocks.split(",") if b.strip()]
-    plan = build_plan(subjects, only)
+    plan = build_plan(subjects, only, args.daily_use)
     test = args.speed != 1.0 or args.no_serial
     voice = Voice(args.quiet)
 
@@ -336,7 +365,7 @@ def main():
     meta = {"bath": args.bath, "session": args.session, "subjects": subjects, "note": args.note,
             "start": datetime.now().isoformat(timespec="seconds"), "speed": args.speed, "prep": args.prep, "test": test,
             "firmware": "csi_recv_custom", "git": git_rev(), "port": args.port, "baud": args.baud,
-            "gain_locks": [], "expect_gain": args.expect_gain or None, "unexpected_reboots": [], "blocks": []}
+            "daily_use": args.daily_use, "gain_locks": [], "expect_gain": args.expect_gain or None, "unexpected_reboots": [], "blocks": []}
     labels = []
 
     def save():
@@ -478,7 +507,10 @@ def main():
     print("各類別秒數：" + "、".join(f"{k} {v:.0f}" for k, v in sorted(secs.items())))
     if n_bad:
         print("作廢的區塊：" + "、".join(f"{b['block']}({b['subject']})" for b in meta["blocks"] if b["bad"]))
-    print(f"檢查：python tools/check_session.py {out}")
+    if args.daily_use:
+        print(f"分析（凍結模型，不訓練）：python ml/daily_use.py {out}")
+    else:
+        print(f"檢查：python tools/check_session.py {out}")
 
 
 if __name__ == "__main__":
