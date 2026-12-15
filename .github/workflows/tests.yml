@@ -1,0 +1,28 @@
+# 每次 push／PR 自動跑 pytest（決賽 W7）
+# 測試只用合成 CSI 與模擬資料（tests/synth.py、app/simulate_week.py）：不需要板子、受試者資料、模型或 API 金鑰
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+      - name: 安裝套件（不裝 PyTorch，測試用不到）
+        run: pip install -r requirements-ci.txt
+      - name: pytest
+        env:
+          TZ: Asia/Taipei
+        run: python -m pytest -q tests
