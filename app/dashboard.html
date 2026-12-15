@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="porcelain">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>浴室守護｜家人看的儀表板</title>
+<script>/* 先套主題再畫面出現，避免閃一下 */
+try { const t = localStorage.getItem("guardian-theme"); if (t) document.documentElement.dataset.theme = t;
+      if (localStorage.getItem("guardian-big") === "1") document.documentElement.classList.add("big"); } catch (e) {}
+</script>
+<style>
+/* =====================================================================
+   設計概念：浴室的磁磚牆
+   - 一週 = 一面磁磚牆：7 列（天）× 24 格（小時），釉色越深 = 那小時在浴室越久；磁磚縫是真的間隙
+   - 首屏 = 門鎖上的「有人／無人」小窗 + 一句白話
+   - 其他地方安靜：沒有卡片陣列、沒有裝飾性漸層
+   全部離線：只用系統字型（PingFang TC；英數用 Avenir Next）
+   狀態色（活動／靜止／躺地）用 dataviz 驗證器檢查過：三個主題都 ALL PASS
+   ===================================================================== */
+:root {
+  --sans: "Avenir Next", "PingFang TC", "Heiti TC", "Noto Sans TC", system-ui, sans-serif;
+  --step--1: .8rem; --step-0: 1rem; --step-1: 1.25rem; --step-2: 1.5625rem; --step-3: 1.95rem; --step-4: 3.05rem;
+  --gap: 3px;                 /* 磁磚縫 */
+  --tile-r: 3px;
+}
+html { font-size: 17px; } html.big { font-size: 20px; }
+
+/* ---------- 主題：瓷白（預設） ---------- */
+[data-theme="porcelain"] {
+  --bg: #eef2f1; --surface: #f8faf9; --ink: #16302f; --muted: #4e6462; --grout: #cbd5d3; --rule: #d9e1df;
+  --accent: #1f6b64; --accent-ink: #ffffff; --focus: #1f6b64;
+  --flag: #8a5a10; --flag-mark: #c8912a; --alert: #b5382a; --alert-soft: #f6e1dd;
+  --tile-0: #e1e9e7; --tile-1: #c9e2dc; --tile-2: #8fc6ba; --tile-3: #4ea294; --tile-4: #23786e; --tile-5: #0e4f4a;
+  --s-active: #2b5fa8; --s-still: #3e9e6b; --s-lying: #d2691e; --s-unavail: #8d9a98;
+  --edge: #cbd5d3;          /* 按鈕、選單、標籤的邊框 */
+  --sign-slot: #dfe6e4; --glaze: inset 0 1px 0 #ffffff80, inset 0 -1px 0 #0e4f4a14;
+  color-scheme: light;
+}
+/* ---------- 主題：夜燈（晚上看用的深色） ---------- */
+[data-theme="nightlight"] {
+  --bg: #10201f; --surface: #17292a; --ink: #e3eeec; --muted: #9db5b2; --grout: #0a1514; --rule: #24393a;
+  --accent: #7fd1c4; --accent-ink: #082220; --focus: #7fd1c4;
+  --flag: #e8b45a; --flag-mark: #e8b45a; --alert: #ff8a75; --alert-soft: #3a1f1b;
+  --tile-0: #1d3332; --tile-1: #1f4a45; --tile-2: #2e6e65; --tile-3: #3f9a8c; --tile-4: #6cc6b6; --tile-5: #b4ebe0;
+  --s-active: #5b93e0; --s-still: #4fb07c; --s-lying: #de7a33; --s-unavail: #6f817f;
+  --edge: #0a1514;
+  --sign-slot: #0b1817; --glaze: inset 0 1px 0 #ffffff14, inset 0 -1px 0 #00000040;
+  color-scheme: dark;
+}
+/* ---------- 主題：清晰（高對比、白底，給長輩或列印） ---------- */
+[data-theme="clear"] {
+  --bg: #ffffff; --surface: #f3f5f5; --ink: #0b1f1e; --muted: #2f3e3d; --grout: #ffffff; --rule: #9aa9a7;
+  --accent: #0d4f49; --accent-ink: #ffffff; --focus: #0d4f49;
+  --flag: #6b4407; --flag-mark: #b07810; --alert: #a3241a; --alert-soft: #fbe4e0;
+  --tile-0: #e6ebea; --tile-1: #b7d8d1; --tile-2: #6fb3a5; --tile-3: #2c8577; --tile-4: #0f5c54; --tile-5: #032e2a;
+  --s-active: #1f4f99; --s-still: #2e8558; --s-lying: #c45a12; --s-unavail: #7a8786;
+  --edge: #5c6b69;          /* 磁磚縫是白的，邊框要另外給深色（白底對比 5.5:1） */
+  --sign-slot: #e6ebea; --glaze: none;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 var(--step-0)/1.75 var(--sans);
+       font-feature-settings: "tnum"; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 28px; }
+h1, h2, h3 { font-weight: 600; line-height: 1.3; margin: 0; letter-spacing: 0; }
+h2 { font-size: var(--step-3); }
+h3 { font-size: var(--step-1); }
+p { margin: 0; }
+.muted { color: var(--muted); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+button { font: inherit; color: inherit; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.noanim *, .noanim *::before, .noanim *::after { animation: none !important; transition: none !important; }
+
+/* ---------- 頂部 ---------- */
+header.top { border-bottom: 1px solid var(--rule); }
+header.top .wrap { display: flex; align-items: center; gap: 20px; min-height: 72px; flex-wrap: wrap; padding-block: 10px; }
+.brand { display: flex; align-items: center; gap: 12px; font-size: var(--step-1); font-weight: 600; margin-right: auto; }
+.brand svg { width: 30px; height: 30px; }
+.seg { display: inline-grid; grid-auto-flow: column; gap: var(--gap); background: var(--grout); padding: var(--gap); border-radius: 6px; }
+.seg button { border: 0; background: var(--surface); padding: 7px 14px; cursor: pointer; border-radius: var(--tile-r); font-size: .94rem; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 600; }
+select.date { font: inherit; font-size: .94rem; color: var(--ink); background: var(--surface); border: 1px solid var(--edge);
+              border-radius: 6px; padding: 7px 10px; }
+.theme { position: relative; }
+.iconbtn { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 6px; border: 1px solid var(--edge);
+           background: var(--surface); cursor: pointer; }
+.iconbtn svg { width: 22px; height: 22px; }
+.menu { position: absolute; right: 0; top: 48px; z-index: 30; width: 250px; padding: 8px; border-radius: 8px; background: var(--surface);
+        border: 1px solid var(--edge); box-shadow: 0 14px 34px -14px #0006; display: none; }
+.menu.open { display: block; }
+.menu p { font-size: var(--step--1); color: var(--muted); margin: 4px 8px 6px; }
+.opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border: 0; background: none; border-radius: 6px; cursor: pointer; text-align: left; }
+.opt:hover { background: var(--bg); }
+.opt .mini { display: grid; grid-template-columns: repeat(2, 11px); gap: 2px; padding: 2px; border-radius: 3px; }
+.opt .mini i { width: 11px; height: 11px; border-radius: 2px; }
+.opt[aria-checked="true"] { font-weight: 600; }
+.opt[aria-checked="true"]::after { content: "目前"; margin-left: auto; font-size: var(--step--1); color: var(--muted); font-weight: 400; }
+.menu hr { border: 0; border-top: 1px solid var(--rule); margin: 6px 4px; }
+
+/* ---------- 首屏：門鎖小窗 ---------- */
+.now { display: grid; grid-template-columns: auto 1fr; gap: 36px; align-items: center; padding: 64px 0 52px; }
+.sign { width: 196px; height: 96px; border-radius: 48px; background: var(--sign-slot); padding: 10px;
+        box-shadow: inset 0 3px 8px #00000026, inset 0 -1px 0 #ffffff60; position: relative; }
+.sign .face { height: 100%; border-radius: 38px; display: grid; place-items: center; overflow: hidden;
+              background: var(--sc, #8d9a98); color: #fff; font-size: 2.1rem; font-weight: 600; letter-spacing: .08em;
+              box-shadow: inset 0 2px 0 #ffffff40, 0 2px 4px #0000002a; }
+.sign .face span { display: block; }
+.sign.flip .face span { animation: flip .38s cubic-bezier(.2, .8, .2, 1); }
+@keyframes flip { from { transform: translateY(70%); opacity: 0; } }
+.sign.off .face { background: repeating-linear-gradient(135deg, var(--s-unavail) 0 8px, color-mix(in srgb, var(--s-unavail) 80%, #fff) 8px 16px); }
+.sign.alarm::after { content: ""; position: absolute; inset: -6px; border-radius: 56px; border: 3px solid var(--alert); animation: ring 1.4s ease-out infinite; }
+@keyframes ring { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(1.12); } }
+.now h1 { font-size: var(--step-4); line-height: 1.2; max-width: 16em; }
+.now .say { font-size: var(--step-1); color: var(--muted); margin-top: 12px; max-width: 34em; }
+.now .meta { font-size: var(--step--1); color: var(--muted); margin-top: 14px; }
+
+/* 資料來源說明：模擬＝斜紋 */
+.source-note { display: flex; gap: 14px; align-items: center; padding: 14px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.source-note .sw { width: 30px; height: 30px; border-radius: var(--tile-r); flex: none; }
+.source-note .sw.simulated { background: repeating-linear-gradient(135deg, var(--tile-3) 0 4px, var(--tile-1) 4px 8px); }
+.source-note .sw.replay { background: repeating-linear-gradient(90deg, var(--tile-3) 0 4px, var(--tile-1) 4px 8px); }
+.source-note .sw.live { background: var(--tile-3); }
+
+section { padding: 64px 0 0; }
+.lede { color: var(--muted); margin-top: 8px; max-width: 40em; }
+
+/* ---------- 這一天 ---------- */
+.day-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 48px; margin-top: 28px; align-items: start; }
+.note { font-size: var(--step-1); line-height: 1.9; max-width: 32em; }
+.method { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 20px; font-size: var(--step--1); color: var(--muted); }
+.btn { border: 0; border-radius: 6px; background: var(--accent); color: var(--accent-ink); padding: 9px 16px; font-weight: 600; cursor: pointer; font-size: .94rem; }
+.btn[disabled] { opacity: .6; cursor: progress; }
+.btn.quiet { background: transparent; color: var(--ink); border: 1px solid var(--edge); font-weight: 500; padding: 5px 12px; }
+.flags { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 10px; }
+.flags li { display: grid; grid-template-columns: 18px 1fr; gap: 10px; align-items: baseline; }
+.flags li::before { content: ""; width: 11px; height: 11px; transform: rotate(45deg) translateY(-1px); background: var(--flag-mark); justify-self: center; }
+.flags li.high::before { background: var(--alert); }
+.flags li.info::before { background: var(--s-unavail); }
+.flags li.high { color: var(--alert); font-weight: 600; }
+
+dl.nums { margin: 0; display: grid; gap: 0; border-top: 1px solid var(--rule); }
+dl.nums > div { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+dl.nums dt { color: var(--muted); }
+dl.nums dd { margin: 0; font-size: var(--step-2); font-weight: 600; line-height: 1.2; text-align: right; }
+dl.nums dd small { font-size: var(--step--1); font-weight: 400; color: var(--muted); margin-left: 3px; }
+dl.nums .cmp { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; font-size: var(--step--1); color: var(--muted); }
+.bar { position: relative; height: 8px; background: var(--tile-0); border-radius: 4px; }
+.bar i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--tile-3); }
+.bar i.over { background: var(--flag-mark); }
+.bar b { position: absolute; top: -4px; width: 2px; height: 16px; background: var(--ink); border-radius: 1px; }
+dl.nums .alertrow dd, dl.nums .alertrow dt { color: var(--alert); }
+
+.strip { margin-top: 44px; }
+.strip svg { display: block; width: 100%; height: auto; margin-top: 14px; overflow: visible; }
+.strip svg text { fill: var(--muted); font: 12px var(--sans); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: var(--step--1); color: var(--muted); margin-top: 10px; }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+details.table summary { cursor: pointer; color: var(--muted); font-size: var(--step--1); margin-top: 14px; }
+table { width: 100%; border-collapse: collapse; font-size: .94rem; }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--rule); }
+th { color: var(--muted); font-weight: 500; font-size: var(--step--1); }
+
+/* ---------- 一週的磁磚牆 ---------- */
+.wall-scroll { overflow-x: auto; margin-top: 28px; padding: 4px 4px 8px; }
+.scroll-hint { display: none; margin-top: 8px; font-size: var(--step--1); color: var(--muted); }
+.wall { display: grid; grid-template-columns: 74px minmax(0, 1fr) repeat(3, 60px); gap: 8px 10px; min-width: 760px; align-items: center; }
+.wall .hd { font-size: var(--step--1); color: var(--muted); line-height: 1.2; }
+.wall .hd.num { text-align: right; }
+.wall .hours { display: grid; grid-template-columns: repeat(24, 1fr); gap: var(--gap); padding: 0 var(--gap); }
+.wall .hours span { font-size: var(--step--1); color: var(--muted); line-height: 1.2; }
+.wall .nightbar { height: 6px; border-radius: 3px; background: var(--muted); opacity: .45; }
+.wall .date { padding: 4px 0 4px 10px; border: 0; border-left: 4px solid transparent; font-size: .94rem; cursor: pointer;
+              white-space: nowrap; background: none; text-align: left; }
+.wall .date[disabled] { cursor: default; color: var(--muted); }
+.wall .date .mk { display: inline-block; width: 8px; height: 8px; transform: rotate(45deg); background: var(--flag-mark); margin-left: 8px; vertical-align: 2px; }
+.wall .date.sel { border-left-color: var(--accent); font-weight: 600; }
+.wall .tiles { display: grid; grid-template-columns: repeat(24, 1fr); gap: var(--gap); background: var(--grout);
+               padding: var(--gap); border-radius: 5px; cursor: pointer; }
+.wall .tiles.sel { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tile { aspect-ratio: 1; border-radius: var(--tile-r); background: var(--tile-0); box-shadow: var(--glaze); position: relative; display: block; }
+.tile.l1 { background: var(--tile-1); } .tile.l2 { background: var(--tile-2); } .tile.l3 { background: var(--tile-3); }
+.tile.l4 { background: var(--tile-4); } .tile.l5 { background: var(--tile-5); }
+.tile.unav { background: repeating-linear-gradient(135deg, var(--tile-0) 0 3px, var(--s-unavail) 3px 5px); }
+.tile.alert::after { content: ""; position: absolute; inset: 24%; border-radius: 50%; background: var(--alert); box-shadow: 0 0 0 2px var(--surface); }
+.tiles.nodata { cursor: default; } .tiles.nodata .tile { background: var(--bg); box-shadow: none; }
+.wall .n { text-align: right; font-weight: 500; }
+.wall .n.hi { color: var(--flag); font-weight: 700; }
+.wall-legend { display: flex; flex-wrap: wrap; gap: 8px 26px; align-items: center; margin-top: 16px; font-size: var(--step--1); color: var(--muted); }
+.wall-legend > span { display: inline-flex; align-items: center; gap: 8px; }
+.ramp { display: inline-flex; gap: 2px; padding: 2px; background: var(--grout); border-radius: 4px; }
+.ramp .tile, .wall-legend .tile { width: 16px; height: 16px; aspect-ratio: auto; }
+
+/* ---------- 警報 ---------- */
+.tag { font-size: var(--step--1); padding: 2px 10px; border-radius: 4px; background: var(--surface); border: 1px solid var(--edge); white-space: nowrap; }
+.tag.confirmed { background: var(--alert-soft); border-color: var(--alert); color: var(--alert); }
+.empty-state { margin-top: 20px; padding: 20px; border: 1px dashed var(--edge); border-radius: 6px; color: var(--muted); }
+td.when { font-weight: 600; } td.when .ic { color: var(--alert); margin-right: 6px; }
+#al-body table { margin-top: 20px; }
+
+/* ---------- 怎麼判斷 ---------- */
+.how { margin-top: 24px; border-top: 1px solid var(--rule); max-width: 46em; }
+.how details { border-bottom: 1px solid var(--rule); }
+.how summary { cursor: pointer; padding: 16px 0; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+.how summary::-webkit-details-marker { display: none; }
+.how summary::after { content: "+"; color: var(--muted); font-weight: 400; font-size: var(--step-1); line-height: 1; }
+.how details[open] summary::after { content: "−"; }
+.how .ans { padding: 0 0 18px; color: var(--muted); }
+code { font-family: ui-monospace, Menlo, monospace; font-size: .88em; background: var(--surface); border: 1px solid var(--rule); padding: 0 5px; border-radius: 4px; }
+
+footer { margin-top: 88px; padding: 28px 0 56px; border-top: 1px solid var(--rule); color: var(--muted); font-size: var(--step--1); }
+#tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--bg); padding: 6px 10px; border-radius: 6px; font-size: .82rem; display: none; z-index: 50; white-space: nowrap; }
+
+@media (max-width: 760px) {
+  .wrap { padding: 0 18px; }
+  .now { grid-template-columns: 1fr; gap: 24px; padding-top: 40px; }
+  .sign { width: 160px; height: 80px; } .sign .face { font-size: 1.7rem; }
+  .now h1 { font-size: var(--step-3); }
+  .day-grid { grid-template-columns: 1fr; gap: 32px; }
+  .scroll-hint { display: block; }
+}
+@media (max-width: 560px) {
+  #al-body table, #al-body tbody, #al-body tr, #al-body td { display: block; width: 100%; }
+  #al-body tr.hdr { display: none; }
+  #al-body tr { padding: 10px 0 14px; border-bottom: 1px solid var(--rule); }
+  #al-body td { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border: 0; padding: 4px 0; }
+  #al-body td::before { content: attr(data-label); color: var(--muted); font-size: var(--step--1); font-weight: 400; }
+  #al-body td.act { justify-content: flex-start; gap: 10px; padding-top: 10px; }
+  #al-body td.act::before { content: none; }
+}
+@media print { header.top .seg, .theme, .btn { display: none !important; } section { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="1" width="13" height="13" rx="2" fill="var(--tile-1)"/><rect x="16" y="1" width="13" height="13" rx="2" fill="var(--tile-3)"/><rect x="1" y="16" width="13" height="13" rx="2" fill="var(--tile-4)"/><rect x="16" y="16" width="13" height="13" rx="2" fill="var(--tile-2)"/></svg>
+      浴室守護
+    </div>
+    <div class="seg" role="group" aria-label="看哪一種資料">
+      <button data-src="simulated" aria-pressed="true">模擬一週</button>
+      <button data-src="live" aria-pressed="false">今天（即時）</button>
+      <button data-src="replay" aria-pressed="false">重播展示</button>
+    </div>
+    <select class="date" id="date" aria-label="選日期"></select>
+    <div class="theme">
+      <button class="iconbtn" id="theme-btn" aria-haspopup="true" aria-expanded="false" aria-label="換外觀">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5" fill="currentColor"/><rect x="3" y="13" width="8" height="8" rx="1.5" fill="currentColor"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
+      </button>
+      <div class="menu" id="menu" role="menu">
+        <p>外觀</p>
+        <button class="opt" data-pick="porcelain" role="menuitemradio"><span class="mini" style="background:#cbd5d3"><i style="background:#eef2f1"></i><i style="background:#8fc6ba"></i><i style="background:#23786e"></i><i style="background:#16302f"></i></span>瓷白</button>
+        <button class="opt" data-pick="nightlight" role="menuitemradio"><span class="mini" style="background:#0a1514"><i style="background:#1d3332"></i><i style="background:#3f9a8c"></i><i style="background:#b4ebe0"></i><i style="background:#e3eeec"></i></span>夜燈（深色）</button>
+        <button class="opt" data-pick="clear" role="menuitemradio"><span class="mini" style="background:#9aa9a7"><i style="background:#ffffff"></i><i style="background:#6fb3a5"></i><i style="background:#0f5c54"></i><i style="background:#0b1f1e"></i></span>清晰（高對比）</button>
+        <hr>
+        <button class="opt" id="big-btn" role="menuitemcheckbox">字放大</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- 首屏：現在 -->
+  <div class="now" aria-live="polite">
+    <div class="sign off" id="sign"><div class="face"><span id="sign-text">未連線</span></div></div>
+    <div>
+      <h1 id="now-title">正在讀取現在的狀態</h1>
+      <p class="say" id="now-say"></p>
+      <p class="meta" id="now-meta"></p>
+    </div>
+  </div>
+  <div class="source-note" id="source-note"></div>
+
+  <!-- 這一天 -->
+  <section id="day">
+    <h2 id="day-title">這一天</h2>
+    <div class="day-grid">
+      <div>
+        <p class="note" id="note">正在整理這一天的紀錄</p>
+        <ul class="flags" id="flags"></ul>
+        <div class="method"><span id="method"></span><button class="btn" id="regen">請 Claude 重寫這段</button></div>
+      </div>
+      <dl class="nums" id="nums"></dl>
+    </div>
+    <div class="strip">
+      <h3>這一天的 24 小時</h3>
+      <svg id="strip" viewBox="0 0 1000 92" role="img" aria-label="這一天每個時段的浴室狀態"></svg>
+      <div class="legend">
+        <span><i style="background:var(--s-active)"></i>有人在走動</span>
+        <span><i style="background:var(--s-still)"></i>有人、沒什麼動作</span>
+        <span><i style="background:var(--s-lying)"></i>躺著</span>
+        <span><i style="background:repeating-linear-gradient(135deg,var(--tile-0) 0 3px,var(--s-unavail) 3px 5px)"></i>看不清楚（暫停判斷）</span>
+        <span><i style="background:var(--tile-0)"></i>沒有人</span>
+        <span><i style="background:var(--alert);border-radius:50%"></i>可能跌倒的警報</span>
+      </div>
+      <details class="table"><summary>用表格看每一次進出</summary><table id="visits"></table></details>
+    </div>
+  </section>
+
+  <!-- 一週 -->
+  <section id="week">
+    <h2>這一週什麼時候用了浴室</h2>
+    <p class="lede">每一格是一小時，顏色越深，那一小時待在浴室越久。點一列就看那一天。</p>
+    <div class="wall-scroll"><div class="wall" id="wall"></div></div>
+    <p class="scroll-hint">← 左右滑動，看整天和右邊的次數 →</p>
+    <div class="wall-legend" id="wall-legend"></div>
+  </section>
+
+  <!-- 警報 -->
+  <section id="alerts">
+    <h2>跌倒警報</h2>
+    <p class="lede">每次警報都可以回報是不是真的跌倒。回報會存在這台電腦，之後用來檢討誤報。</p>
+    <div id="al-body"></div>
+  </section>
+
+  <!-- 怎麼判斷 -->
+  <section id="how">
+    <h2>這是怎麼判斷的</h2>
+    <div class="how">
+      <details><summary>會拍到或錄到長輩嗎？</summary><div class="ans">不會。系統沒有鏡頭也沒有麥克風，只讀浴室裡兩片 ESP32-S3 之間 WiFi 訊號的細微變化（CSI）。人走動、坐著、倒下時，訊號變化的樣子不同，模型從這些變化判斷狀態。</div></details>
+      <details><summary>什麼時候會發跌倒警報？</summary><div class="ans">訊號突然大幅變化（至少是空浴室校正值的 3.5 倍）之後，系統再看 7.5 秒「倒下後是不是不動」，交給訓練好的隨機森林模型判斷，把握度到 0.40 才發警報。期末測試抓到 12 次跌倒中的 7 次，平常每小時誤報 5.7 次。展場用的是現場校正的規則版，因為展場和浴室環境不同。</div></details>
+      <details><summary>「看不清楚」是什麼意思？</summary><div class="ans">收到的訊號太少、遺失太多、中斷或太吵的時候，系統會承認看不清楚，先暫停判斷，也不發跌倒警報。持續 10 秒就通知家人「系統暫時無法監測」，請直接聯絡長輩。</div></details>
+      <details><summary>上面那段文字是 AI 寫的嗎？會不會亂講？</summary><div class="ans">數字都是程式從紀錄算出來的，「和平常不同」也是固定規則判斷（<code>config/daily_rules.yaml</code>）。Claude 只負責把結果寫成白話，寫完程式會逐一核對：每個數字都要在紀錄裡、不能推論疾病或情緒、不能給醫療建議。有一項不符合，或沒有網路，就改用規則版範本。</div></details>
+      <details><summary>「模擬一週」是真的資料嗎？</summary><div class="ans">不是。那是展示用的一週作息，由 <code>app/simulate_week.py</code> 產生，所以頁面上一直標示「模擬」。真實的紀錄在「今天（即時）」。</div></details>
+      <details><summary>資料存在哪裡？</summary><div class="ans">只存在這台電腦的資料庫（<code>data/events.db</code>），這個頁面也只能在這台電腦上打開。只有跌倒警報和系統通知會透過 Telegram 傳給家人。</div></details>
+    </div>
+  </section>
+
+  <footer>這個頁面只依浴室的使用紀錄整理，不是醫療判斷；有疑慮請直接聯絡長輩。<br>2026 全國 AI 專題創意競賽決賽展示版。</footer>
+</main>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const P = new URLSearchParams(location.search);
+if (P.has("noanim")) document.documentElement.classList.add("noanim");   // 截圖用
+const SRC_NOTE = {
+  simulated: ["simulated", "目前看的是模擬資料：展示用的一週作息，不是真實量測。"],
+  replay: ["replay", "目前看的是重播：把錄好的訊號重新播放一次，不是現在的狀況。"],
+  live: ["live", "目前看的是今天的即時紀錄，資料還在累積。"] };
+const FILL = { active: "var(--s-active)", still: "var(--s-still)", lying: "var(--s-lying)", unavailable: "url(#hatch)" };
+const OCC = new Set(["active", "still", "lying"]);
+let src = "simulated", date = null, lastSign = "";
+
+const api = (p) => fetch(p, { cache: "no-store" }).then((r) => r.json());
+const qs = (d) => `source=${src}` + ((d || date) ? `&date=${d || date}` : "");
+const hm = (s) => `${String(Math.floor(s / 3600)).padStart(2, "0")}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}`;
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const md = (iso) => { const [, m, d] = iso.split("-").map(Number); return `${m} 月 ${d} 日`; };
+const fmt = (v) => Number.isInteger(v) ? v : v.toFixed(1);
+
+// ---------- 外觀 ----------
+const THEMES = ["porcelain", "nightlight", "clear"];
+const menu = $("menu"), tbtn = $("theme-btn");
+function setTheme(t) {
+  if (!THEMES.includes(t)) t = THEMES[0];          // 舊版存的主題名稱會回到預設
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem("guardian-theme", t); } catch (e) {}
+  document.querySelectorAll(".opt[data-pick]").forEach((b) => b.setAttribute("aria-checked", b.dataset.pick === t));
+}
+function placeMenu() {                              // 手機上按鈕在左邊：選單往右挪，不要超出畫面
+  menu.style.right = ""; const r = menu.getBoundingClientRect();
+  if (r.left < 12) menu.style.right = `${Math.round(r.left - 12)}px`;
+}
+tbtn.onclick = (e) => { e.stopPropagation(); const o = menu.classList.toggle("open"); tbtn.setAttribute("aria-expanded", o); if (o) placeMenu(); };
+document.addEventListener("click", (e) => { if (!menu.contains(e.target)) { menu.classList.remove("open"); tbtn.setAttribute("aria-expanded", false); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && menu.classList.contains("open")) { menu.classList.remove("open"); tbtn.focus(); } });
+document.querySelectorAll(".opt[data-pick]").forEach((b) => b.onclick = () => setTheme(b.dataset.pick));
+$("big-btn").onclick = () => { const on = document.documentElement.classList.toggle("big");
+  $("big-btn").setAttribute("aria-checked", on); try { localStorage.setItem("guardian-big", on ? "1" : "0"); } catch (e) {} };
+setTheme(P.get("theme") || document.documentElement.dataset.theme);
+$("big-btn").setAttribute("aria-checked", document.documentElement.classList.contains("big"));
+
+// ---------- 提示框（時間軸、磁磚共用） ----------
+const tip = $("tip");
+document.addEventListener("mousemove", (e) => {
+  const t = e.target.closest && e.target.closest("[data-tip]");
+  if (!t) { tip.style.display = "none"; return; }
+  tip.textContent = t.dataset.tip; tip.style.display = "block";
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = (e.clientY + 16) + "px";
+});
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; }
+
+// ---------- 首屏：門鎖小窗 ----------
+function setSign(text, color, cls) {
+  const s = $("sign");
+  s.className = "sign " + (cls || "") + (text !== lastSign && lastSign ? " flip" : "");
+  s.style.setProperty("--sc", color || "");
+  $("sign-text").textContent = text; lastSign = text;
+}
+async function refreshStatus() {
+  let s; try { s = await api("/api/status"); } catch (e) { s = { running: false }; }
+  if (!s.running) {
+    setSign("未連線", "", "off");
+    $("now-title").textContent = "即時系統現在沒有在執行。";
+    $("now-say").textContent = s.ts ? `最後一次收到資料是 ${Math.max(1, Math.round(s.age_s / 60))} 分鐘前。請確認接收板有接上，ml/realtime.py 有在執行。`
+      : "啟動 ml/realtime.py 之後，這裡每 2 秒會更新一次浴室現在的狀況。";
+    $("now-meta").textContent = "";
+    return;
+  }
+  const q = s.quality || {};
+  if (s.recent_alarm) {
+    setSign("跌倒？", "var(--alert)", "alarm");
+    $("now-title").textContent = "5 分鐘內偵測到可能跌倒。";
+    $("now-say").textContent = "請馬上打電話給長輩，或直接過去確認。";
+  } else {
+    const M = {
+      empty: ["無人", "var(--s-still)", "浴室現在沒有人。", ""],
+      active: ["有人", "var(--s-active)", "有人在浴室，正在走動。", "走動、坐著這類狀態是模型推測的，只供參考。"],
+      still: ["有人", "var(--s-active)", "有人在浴室，目前沒什麼動作。", "可能是坐著或在洗澡。這類狀態是模型推測的，只供參考。"],
+      lying: ["躺著", "var(--s-lying)", "浴室裡的人好像躺著不動。", "如果不是預期中的情況，請打電話確認。"],
+      unavailable: ["看不清", "var(--s-unavail)", "訊號不夠清楚，系統先暫停判斷。", "這段時間不會發跌倒警報；持續 10 秒會通知家人。"] }[s.type]
+      || ["？", "var(--s-unavail)", "系統回報了不認得的狀態。", ""];
+    setSign(M[0], M[1], s.type === "unavailable" ? "off" : "");
+    $("now-title").textContent = M[2]; $("now-say").textContent = M[3];
+  }
+  const age = Math.max(0, Math.round(s.age_s));
+  $("now-meta").textContent = `${age} 秒前更新。` + (q.state ? `訊號每秒 ${q.pkt_rate.toFixed(0)} 筆，遺失 ${(q.loss * 100).toFixed(1)}%。` : "")
+    + (s.source === "replay" ? "這是重播，不是現在的狀況。" : "");
+}
+
+// ---------- 這一天：報告與數字 ----------
+async function loadReport(refresh) {
+  const b = $("regen"); b.disabled = true; b.textContent = refresh ? "Claude 正在重寫" : "請 Claude 重寫這段";
+  const r = await api("/api/report?" + qs() + (refresh ? "&refresh=1" : ""));
+  b.disabled = false; b.textContent = "請 Claude 重寫這段";
+  $("note").textContent = r.text;
+  const why = r.problems && r.problems.length ? r.problems.join("；") : "";
+  $("method").textContent = r.method === "llm" ? "Claude 改寫，數字已逐一核對。"
+    : refresh && why ? "沒有用 Claude 的版本（" + (why.length > 40 ? why.slice(0, 40) + "…" : why) + "），仍是規則版範本。" : "規則版範本。";
+  $("method").title = why;
+}
+function numRow(label, val, unit, base, flagged, extra) {
+  const cmp = base == null ? "" : (() => {
+    const max = Math.max(val, base) * 1.25 || 1;
+    return `<div class="cmp"><div class="bar"><i class="${flagged ? "over" : ""}" style="width:${(val / max) * 100}%"></i><b style="left:calc(${(base / max) * 100}% - 1px)"></b></div><span>平常 ${fmt(base)}</span></div>`;
+  })();
+  return `<div class="${extra || ""}"><dt>${label}</dt><dd>${fmt(val)}<small>${unit}</small></dd>${cmp}</div>`;
+}
+let lastStrip = null, stripTimer = 0;
+addEventListener("resize", () => { clearTimeout(stripTimer); stripTimer = setTimeout(() => lastStrip && drawStrip(lastStrip), 150); });
+function drawStrip(events) {
+  const svg = $("strip"); svg.innerHTML = "";
+  const defs = el("defs", {}, svg);
+  const pat = el("pattern", { id: "hatch", width: 5, height: 5, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
+  el("rect", { width: 5, height: 5, fill: "var(--tile-0)" }, pat);
+  el("rect", { width: 2, height: 5, fill: "var(--s-unavail)" }, pat);
+  lastStrip = events;
+  const W = Math.max(Math.round(svg.getBoundingClientRect().width) || 1000, 280);
+  svg.setAttribute("viewBox", `0 0 ${W} 92`);
+  const X = (s) => (s / 86400) * W, top = 22, h = 40;
+  for (const [a, b] of [[0, 6], [22, 24]]) {
+    el("rect", { x: X(a * 3600), y: 8, width: X((b - a) * 3600), height: 5, rx: 2.5, fill: "var(--muted)", opacity: .45 }, svg);
+  }
+  el("text", { x: X(6 * 3600) + 6, y: 14 }, svg).textContent = "夜間";
+  el("text", { x: X(22 * 3600) - 6, y: 14, "text-anchor": "end" }, svg).textContent = "夜間";
+  el("rect", { x: 0, y: top, width: W, height: h, rx: 4, fill: "var(--tile-0)" }, svg);
+  for (const e of events) {
+    if (!FILL[e.type]) continue;
+    const r = el("rect", { x: X(e.start), y: top, width: Math.max(X(e.end) - X(e.start), 2), height: h, fill: FILL[e.type] }, svg);
+    r.dataset.tip = `${e.zh}　${hm(e.start)}–${hm(e.end)}，${((e.end - e.start) / 60).toFixed(1)} 分鐘`;
+  }
+  for (const e of events.filter((e) => e.type === "fall_alert")) {
+    const x = X(e.start);
+    el("line", { x1: x, x2: x, y1: top - 4, y2: top + h + 4, stroke: "var(--alert)", "stroke-width": 2.5 }, svg);
+    const c = el("circle", { cx: x, cy: top + h / 2, r: 7, fill: "var(--alert)", stroke: "var(--bg)", "stroke-width": 2.5 }, svg);
+    c.dataset.tip = `可能跌倒的警報 ${hm(e.start)}`;
+    el("text", { x: x + 10, y: top + h + 20, style: "fill:var(--alert);font-weight:600" }, svg).textContent = `警報 ${hm(e.start)}`;
+  }
+  for (let hh = 0; hh <= 24; hh += W < 600 ? 6 : 3) {
+    el("text", { x: X(hh * 3600), y: top + h + 20, "text-anchor": hh === 0 ? "start" : hh === 24 ? "end" : "middle" }, svg).textContent = `${hh}:00`;
+  }
+}
+async function loadDay() {
+  const d = await api("/api/day?" + qs()); const s = d.stats, b = s.baseline; date = s.date;
+  $("date").value = date;
+  const fl = s.flags, rules = new Set(fl.map((f) => f.rule));
+  $("day-title").textContent = !s.has_data ? `${md(s.date)}沒有紀錄` : !b ? `${md(s.date)}的紀錄`
+    : fl.length ? `${md(s.date)}，有 ${fl.length} 件事和平常不同` : `${md(s.date)}，和平常差不多`;
+  $("flags").innerHTML = fl.map((f) => `<li class="${f.level}">${esc(f.text)}</li>`).join("")
+    + (s.has_data && !b ? `<li class="info">累積 3 天以上的紀錄，才會和平常比較。</li>` : "");
+  $("nums").innerHTML = !s.has_data ? "" :
+    numRow("進出浴室", s.visits, "次", b && b.visits, rules.has("visits_change"))
+    + numRow("最長的一次", s.longest_minutes, "分鐘", b && b.longest_minutes, rules.has("long_stay"))
+    + numRow("夜間進出", s.night_visits, "次", b && b.night_visits, rules.has("night_more"))
+    + numRow("合計待在浴室", s.total_minutes, "分鐘", null)
+    + (s.fall_alerts ? numRow("可能跌倒的警報", s.fall_alerts, "次", null, false, "alertrow") : "")
+    + (s.unavailable_minutes ? numRow("看不清楚的時間", s.unavailable_minutes, "分鐘", null) : "");
+  drawStrip(d.events);
+  $("visits").innerHTML = "<tr><th>進去</th><th>出來</th><th>分鐘</th><th>夜間</th></tr>" +
+    s.visit_list.map((v) => `<tr><td>${v.start}</td><td>${v.end}</td><td>${v.minutes}</td><td>${v.night ? "是" : ""}</td></tr>`).join("");
+  markWall();
+  loadReport();
+}
+
+// ---------- 一週的磁磚牆 ----------
+const level = (m) => m <= 0 ? 0 : m <= 5 ? 1 : m <= 15 ? 2 : m <= 30 ? 3 : m <= 45 ? 4 : 5;
+function hourly(events) {
+  const occ = new Array(24).fill(0), unav = new Array(24).fill(0), alerts = new Set();
+  for (const e of events) {
+    if (e.type === "fall_alert") { alerts.add(Math.min(23, Math.floor(e.start / 3600))); continue; }
+    const arr = OCC.has(e.type) ? occ : e.type === "unavailable" ? unav : null;
+    if (!arr) continue;
+    for (let h = Math.floor(e.start / 3600); h < 24 && h * 3600 < e.end; h++)
+      arr[h] += (Math.min(e.end, (h + 1) * 3600) - Math.max(e.start, h * 3600)) / 60;
+  }
+  return { occ, unav, alerts };
+}
+async function loadWeek() {
+  const w = (await api("/api/week?" + qs())).days;
+  const days = await Promise.all(w.map((x) => x.has_data ? api("/api/day?" + qs(x.date)) : null));
+  let html = `<span class="hd">日期</span><div class="hours">`;
+  for (let h = 0; h < 24; h++) html += `<span>${h % 3 === 0 ? h : ""}</span>`;
+  html += `</div><span class="hd num">進出</span><span class="hd num">最長</span><span class="hd num">夜間</span>`;
+  // 夜間（0–6、22–24）的標示列
+  html += `<span class="hd">夜間</span><div class="hours"><span class="nightbar" style="grid-column:1/span 6"></span><span class="nightbar" style="grid-column:23/span 2"></span></div><span></span><span></span><span></span>`;
+  const have = w.filter((x) => x.has_data);
+  const avg = (k) => have.reduce((a, x) => a + x[k], 0) / Math.max(1, have.length);
+  const mean = { visits: avg("visits"), longest: avg("longest"), night: avg("night") };
+  w.forEach((x, i) => {
+    const sel = x.date === date ? " sel" : "";
+    html += `<button class="date${sel}" data-date="${x.date}" ${x.has_data ? "" : "disabled"}>${x.label}${x.flags ? `<span class="mk" title="有 ${x.flags} 件事和平常不同"></span>` : ""}</button>`;
+    html += `<div class="tiles${sel}${x.has_data ? "" : " nodata"}" data-date="${x.date}">`;
+    const hr = days[i] ? hourly(days[i].events) : null;
+    for (let h = 0; h < 24; h++) {
+      if (!hr) { html += `<span class="tile" data-tip="${x.label} 沒有紀錄"></span>`; continue; }
+      const m = hr.occ[h], lv = level(m), un = hr.unav[h] >= 30 && m === 0, al = hr.alerts.has(h);
+      const t = `${x.label} ${h}:00–${h + 1}:00　` + (m > 0 ? `在浴室 ${m < 1 ? "不到 1" : m.toFixed(0)} 分鐘` : un ? "看不清楚" : "沒有人") + (al ? "，有警報" : "");
+      html += `<span class="tile${lv ? " l" + lv : ""}${un ? " unav" : ""}${al ? " alert" : ""}" data-tip="${t}"></span>`;
+    }
+    html += `</div>`;
+    const hi = (k) => have.length >= 3 && x[k] >= mean[k] * 1.5 && x[k] - mean[k] >= 1 ? " hi" : "";
+    html += x.has_data ? `<span class="n${hi("visits")}">${x.visits}</span><span class="n${hi("longest")}">${fmt(x.longest)}</span><span class="n${hi("night")}">${x.night}</span>`
+      : `<span class="n muted">–</span><span class="n muted">–</span><span class="n muted">–</span>`;
+  });
+  const wall = $("wall"); wall.innerHTML = html;
+  wall.querySelectorAll("[data-date]").forEach((e) => e.addEventListener("click", () => {
+    if (e.disabled || e.classList.contains("nodata")) return; date = e.dataset.date; loadDay();
+  }));
+  $("wall-legend").innerHTML = `<span>在浴室的時間 0 分鐘<span class="ramp">${[0, 1, 2, 3, 4, 5].map((i) => `<i class="tile${i ? " l" + i : ""}"></i>`).join("")}</span>超過 45 分鐘</span>`
+    + `<span><i class="tile alert"></i>可能跌倒的警報</span>`
+    + `<span><i class="tile unav"></i>看不清楚</span>`
+    + `<span><b style="color:var(--flag)">粗體數字</b>比這週平均多一半以上</span>`;
+}
+function markWall() {
+  document.querySelectorAll("#wall [data-date]").forEach((e) => e.classList.toggle("sel", e.dataset.date === date));
+}
+
+// ---------- 警報 ----------
+async function loadAlerts() {
+  const a = (await api("/api/alerts?source=" + src)).alerts;
+  const REV = { pending: "還沒回報", confirmed: "真的跌倒", false_alarm: "誤報" };
+  $("al-body").innerHTML = a.length ? "<table><tr class=\"hdr\"><th>時間</th><th>模型的把握</th><th>有沒有通知家人</th><th>家人回報</th><th></th></tr>" +
+    a.map((x) => `<tr><td class="when" data-label="時間"><span><span class="ic">●</span>${esc(x.time)}</span></td><td data-label="模型的把握">${(x.p * 100).toFixed(0)}%</td><td data-label="有沒有通知家人">${x.notified ? "有" : "沒有"}</td>` +
+      `<td data-label="家人回報"><span class="tag ${x.review}">${REV[x.review]}</span></td><td class="act" style="white-space:nowrap;text-align:right"><button class="btn quiet" data-id="${x.id}" data-s="confirmed">是跌倒</button> <button class="btn quiet" data-id="${x.id}" data-s="false_alarm">是誤報</button></td></tr>`).join("") + "</table>"
+    : `<p class="empty-state">這段期間沒有跌倒警報。</p>`;
+  $("al-body").querySelectorAll("button").forEach((b) => b.onclick = async () => {
+    await fetch("/api/review", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: b.dataset.id, status: b.dataset.s }) });
+    loadAlerts(); loadDay(); loadWeek();
+  });
+}
+
+// ---------- 資料來源 ----------
+async function loadSource() {
+  document.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.src === src));
+  const [k, t] = SRC_NOTE[src];
+  $("source-note").innerHTML = `<span class="sw ${k}" aria-hidden="true"></span><p>${t}</p>`;
+  const ds = (await api("/api/days?source=" + src)).dates;
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Taipei" });
+  const opts = src === "simulated" ? ds : [...new Set([...ds, today])];
+  date = src === "simulated" ? (ds[ds.length - 1] || null) : today;
+  $("date").innerHTML = opts.slice().reverse().map((d) => `<option value="${d}">${md(d)}</option>`).join("");
+  await loadDay(); loadWeek(); loadAlerts();
+}
+
+document.querySelectorAll(".seg button").forEach((b) => b.onclick = () => { src = b.dataset.src; loadSource(); });
+$("regen").onclick = () => loadReport(true);
+$("date").onchange = () => { date = $("date").value; loadDay(); loadWeek(); };
+loadSource(); refreshStatus();
+setInterval(refreshStatus, 2000);
+setInterval(() => { if (src !== "simulated") { loadDay(); loadWeek(); loadAlerts(); } }, 30000);
+</script>
+</body>
+</html>
