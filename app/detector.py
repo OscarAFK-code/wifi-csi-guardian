@@ -42,7 +42,8 @@ def _alive(pid):
     except OSError:
         return False
     try:
-        cmd = subprocess.run(["ps", "-p", str(pid), "-o", "command="], capture_output=True, text=True, timeout=2).stdout
+        # -ww：不截斷（Linux 的 ps 不在終端機時只印 80 欄，長路徑會看不到 realtime.py；CI 抓到的）
+        cmd = subprocess.run(["ps", "-ww", "-p", str(pid), "-o", "command="], capture_output=True, text=True, timeout=2).stdout
     except Exception:  # noqa: BLE001
         return True
     return "realtime.py" in cmd               # pid 被別的程式重複使用：不算
