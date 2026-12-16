@@ -106,6 +106,18 @@ export function App() {
     return () => clearInterval(t);
   }, [src]);
 
+  // 新的跌倒警報：資料來源切到偵測程式正在用的那個（即時／重播），並馬上重讀警報清單，不用等 30 秒
+  const lastAlarm = useRef<number | null | undefined>(undefined);
+  useEffect(() => {
+    const t = status.last_alarm_ts ?? null;
+    if (lastAlarm.current === undefined) { lastAlarm.current = t; return; }
+    if (t && t !== lastAlarm.current) {
+      if (status.source === "live" || status.source === "replay") setSrc(status.source);
+      setTick((n) => n + 1);
+    }
+    lastAlarm.current = t;
+  }, [status.last_alarm_ts, status.source]);
+
   const reloadAi = useCallback(() => api<AiCfg>("/api/settings").then((c) => { setAi(c); return c; }), []);
   useEffect(() => { reloadAi(); }, [reloadAi]);
 

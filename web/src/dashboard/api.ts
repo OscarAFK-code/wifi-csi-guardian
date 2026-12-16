@@ -19,7 +19,7 @@ export type WeekDay = { date: string; label: string; has_data: boolean; visits: 
 export type Alert = { id: string; time: string; p: number; notified: boolean; review: "pending" | "confirmed" | "false_alarm" };
 export type Report = { method: "llm" | "template"; body?: string; by?: string; model?: string; problems?: string[]; llm_ready?: boolean };
 export type Status = {
-  running: boolean; recent_alarm?: boolean; ts?: number; age_s?: number; type?: string; source?: string;
+  running: boolean; recent_alarm?: boolean; last_alarm_ts?: number | null; ts?: number; age_s?: number; type?: string; source?: string;
   quality?: { state?: string; pkt_rate: number; loss: number };
 };
 export type Provider = { id: string; label: string; default_model?: string; needs_key?: boolean };
