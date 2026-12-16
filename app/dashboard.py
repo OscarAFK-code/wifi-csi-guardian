@@ -4,7 +4,8 @@ dashboard.py — 家屬儀表板（W4-4）：本機網頁，不需要網路、�
 用法：
   python app/simulate_week.py          # 第一次：產生模擬的 14 天資料（會標「模擬資料」）
   python app/dashboard.py              # 開 http://127.0.0.1:8765 （--port、--no-browser、--llm none）
-畫面：狀態燈（即時，含「無法判定」）、當天時間軸、近 7 天趨勢、作息報告（LLM 或規則版）、警報紀錄（家屬可標「誤報／確認」）
+頁面：/ 首頁（產品介紹，landing.html）；/app 儀表板（dashboard.html，分頁：總覽／作息報告／一週紀錄／跌倒警報／設定）
+      作息摘要由系統自動交給 LLM 寫（設定頁貼自己的金鑰）；沒設定時顯示規則版重點
 資料：data/events.db（即時系統 ml/realtime.py 寫入）、data/live_status.json（狀態燈）
 只聽 127.0.0.1：同一台電腦才看得到，不會把長輩的資料開放到網路上。
 """
@@ -27,6 +28,7 @@ from daily_stats import TZ, available_dates, day_range, daily_stats  # noqa: E40
 from event_store import DB_PATH, SOURCES, STATUS_PATH, ZH, connect, fetch  # noqa: E402
 
 HTML = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dashboard.html")
+LANDING = os.path.join(os.path.dirname(os.path.abspath(__file__)), "landing.html")
 LOCK = threading.Lock()
 
 
@@ -205,8 +207,9 @@ def make_handler(api):
             q = {k: v[0] for k, v in parse_qs(u.query).items()}
             if q.get("source") and q["source"] not in SOURCES:
                 return self._send(400, {"error": "source"})
-            if u.path in ("/", "/index.html"):
-                with open(HTML, "rb") as f:
+            page = {"/": LANDING, "/index.html": LANDING, "/app": HTML, "/app/": HTML}.get(u.path)
+            if page:
+                with open(page, "rb") as f:
                     return self._send(200, f.read(), "text/html; charset=utf-8")
             fn = {"/api/days": api.days, "/api/day": api.day, "/api/week": api.week, "/api/report": api.report,
                   "/api/alerts": api.alerts, "/api/status": api.status, "/api/settings": api.settings}.get(u.path)
@@ -257,7 +260,7 @@ def main():
     api = API(db, a.llm, a.status)
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(api))
     url = f"http://127.0.0.1:{a.port}/"
-    print(f"家屬儀表板：{url}（Ctrl+C 結束）｜報告：{a.llm}")
+    print(f"首頁：{url}　儀表板：{url}app（Ctrl+C 結束）｜報告：{a.llm}")
     if not a.no_browser:
         threading.Timer(0.5, lambda: webbrowser.open(url)).start()
     try:
