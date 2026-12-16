@@ -203,6 +203,40 @@ def test_dashboard_http_rejects_foreign_host_and_origin(tmp_path):
         srv.shutdown()
 
 
+
+def test_dashboard_serves_react_build_and_blocks_paths(tmp_path):
+    """網頁是 React，打包好的檔案（app/web/）有 commit；/assets/ 只送那個資料夾裡的檔案"""
+    import os
+    import threading
+    import urllib.error
+    import urllib.request
+    from http.server import ThreadingHTTPServer
+    import dashboard
+    from dashboard import API, make_handler
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(API(str(tmp_path / "e.db"), "none", str(tmp_path / "s.json"))))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}"
+
+    def get(path):
+        try:
+            r = urllib.request.urlopen(base + path, timeout=5)
+            return r.status, r.headers.get("Content-Type", ""), r.read()
+        except urllib.error.HTTPError as e:
+            return e.code, "", b""
+    try:
+        for page in ("/", "/app"):
+            st, ct, body = get(page)
+            assert st == 200 and ct.startswith("text/html") and b'id="root"' in body
+        assets = os.listdir(os.path.join(dashboard.WEB, "assets"))
+        js = next(a for a in assets if a.endswith(".js"))
+        st, ct, _ = get("/assets/" + js)
+        assert st == 200 and ct.startswith("text/javascript")
+        for bad in ("/assets/../dashboard.py", "/assets/..%2Fapp.html", "/assets/%2e%2e/app.html", "/assets/nope.js", "/assets/x.py"):
+            assert get(bad)[0] == 404, bad
+    finally:
+        srv.shutdown()
+
+
 # ---------------- 儀表板 LLM 設定（決賽 v2） ----------------
 def test_llm_settings_save_mask_and_ban(tmp_path):
     import llm_settings as ls

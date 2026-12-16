@@ -1,0 +1,61 @@
+/* =========================================================
+   浴室守護：芬蘭主題（Suomi）
+   雪地白、樺樹皮米、湖水藍；首屏是極夜（kaamos）與極光（revontuli）
+   狀態色取自芬蘭的自然：湖藍＝走動、松綠＝靜止、雲莓金＝躺著、越橘紅＝跌倒警報
+   全部系統字型，沒有外部網址：展場沒網路也一樣
+   ========================================================= */
+:root {
+  /* 底色 */
+  --lumi: #f6f7f4;          /* 雪地 */
+  --paper: #ffffff;
+  --koivu: #ece7dd;         /* 樺樹皮 */
+  --koivu-2: #f3efe7;
+  --line: #e1dbcf;          /* 樺木細線 */
+  --line-soft: #ebe6dc;
+  /* 文字 */
+  --ink: #13213a;           /* 深湖墨 */
+  --ink-2: #44506a;
+  --muted: #7b8597;
+  /* 品牌 */
+  --jarvi: #1e4d8c;         /* 湖水藍 */
+  --jarvi-deep: #123563;
+  --jarvi-ice: #dfe9f5;     /* 冰 */
+  --jarvi-mist: #eef3f9;
+  --manty: #2f6b57;         /* 松林 */
+  --manty-soft: #e2efe9;
+  --lakka: #d9932b;         /* 雲莓 */
+  --lakka-soft: #fbf0dd;
+  --puolukka: #b8243c;      /* 越橘：只用在跌倒警報 */
+  --puolukka-soft: #f8e4e7;
+  /* 極夜與極光（首頁首屏、深色區塊） */
+  --kaamos: #0c1525;
+  --kaamos-2: #132036;
+  --revontuli: #7ce0c3;     /* 極光綠 */
+  --revontuli-2: #a9b8ff;   /* 極光紫藍 */
+  /* 字型 */
+  --sans: "Avenir Next", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --num: "Avenir Next", "Helvetica Neue", "PingFang TC", sans-serif;
+  /* 動態 */
+  --ease: cubic-bezier(.2, .7, .1, 1);
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0; font-family: var(--sans); color: var(--ink); background: var(--lumi);
+  font-size: 16px; line-height: 1.7; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "palt" 0;
+}
+img, svg, canvas { display: block; }
+button, input, select { font: inherit; color: inherit; }
+a { color: inherit; }
+:focus-visible { outline: 2.5px solid var(--jarvi); outline-offset: 3px; border-radius: 6px; }
+.num { font-family: var(--num); font-variant-numeric: tabular-nums; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}

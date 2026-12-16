@@ -4,7 +4,8 @@ dashboard.py — 家屬儀表板（W4-4）：本機網頁，不需要網路、�
 用法：
   python app/simulate_week.py          # 第一次：產生模擬的 14 天資料（會標「模擬資料」）
   python app/dashboard.py              # 開 http://127.0.0.1:8765 （--port、--no-browser、--llm none）
-頁面：/ 首頁（產品介紹，landing.html）；/app 儀表板（dashboard.html，分頁：總覽／作息報告／一週紀錄／跌倒警報／設定）
+頁面：/ 首頁（產品介紹）；/app 儀表板（分頁：總覽／作息報告／一週紀錄／跌倒警報／設定）
+      網頁是 React（原始碼 web/），打包好的檔案在 app/web/ 並 commit：展場只要 Python，不需要 Node
       作息摘要由系統自動交給 LLM 寫（設定頁貼自己的金鑰）；沒設定時顯示規則版重點
 資料：data/events.db（即時系統 ml/realtime.py 寫入）、data/live_status.json（狀態燈）
 只聽 127.0.0.1：同一台電腦才看得到，不會把長輩的資料開放到網路上。
@@ -12,6 +13,7 @@ dashboard.py — 家屬儀表板（W4-4）：本機網頁，不需要網路、�
 import argparse
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -27,8 +29,11 @@ from daily_report import FAIL, facts, generate, get_llm, get_report, llm_failed 
 from daily_stats import TZ, available_dates, day_range, daily_stats  # noqa: E402
 from event_store import DB_PATH, SOURCES, STATUS_PATH, ZH, connect, fetch  # noqa: E402
 
-HTML = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dashboard.html")
-LANDING = os.path.join(os.path.dirname(os.path.abspath(__file__)), "landing.html")
+WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")      # web/ 打包的結果（npm run build）
+HTML = os.path.join(WEB, "app.html")
+LANDING = os.path.join(WEB, "index.html")
+ASSET_TYPES = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml",
+               ".png": "image/png", ".woff2": "font/woff2", ".ico": "image/x-icon"}
 LOCK = threading.Lock()
 RETRY_SEC = 120          # LLM 連不上之後，隔多久再試；今天的報告統計有變時，最多也是這麼久重寫一次
 
@@ -224,8 +229,19 @@ def make_handler(api):
                 return self._send(400, {"error": "source"})
             page = {"/": LANDING, "/index.html": LANDING, "/app": HTML, "/app/": HTML}.get(u.path)
             if page:
+                if not os.path.exists(page):
+                    return self._send(503, "網頁還沒打包：cd web && npm install && npm run build".encode(), "text/plain; charset=utf-8")
                 with open(page, "rb") as f:
                     return self._send(200, f.read(), "text/html; charset=utf-8")
+            if u.path.startswith("/assets/"):
+                # 只送 app/web/assets/ 底下的檔案：檔名只能是英數、底線、連字號、點（擋 ../ 之類的路徑）
+                name = u.path[len("/assets/"):]
+                ext = os.path.splitext(name)[1]
+                path = os.path.join(WEB, "assets", name)
+                if not re.fullmatch(r"[A-Za-z0-9_.-]+", name) or ".." in name or ext not in ASSET_TYPES or not os.path.isfile(path):
+                    return self._send(404, {"error": "not found"})
+                with open(path, "rb") as f:
+                    return self._send(200, f.read(), ASSET_TYPES[ext])
             fn = {"/api/days": api.days, "/api/day": api.day, "/api/week": api.week, "/api/report": api.report,
                   "/api/alerts": api.alerts, "/api/status": api.status, "/api/settings": api.settings}.get(u.path)
             if fn is None:
