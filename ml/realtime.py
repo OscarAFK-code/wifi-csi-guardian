@@ -25,6 +25,9 @@ realtime.py — 即時跌倒偵測（和訓練共用同一套前處理、特徵�
                 --no-gate 關掉（重現初賽重播驗證時用）
   事件紀錄（app/event_store.py，W4）：每秒把「活動狀態 + 觀察品質」交給 StateTracker，狀態改變才寫進 data/events.db；
                 跌倒警報另存一筆 fall_alert；儀表板的狀態燈讀 data/live_status.json。--no-events 關掉
+  即時畫面（12/16）：每 0.5 秒把「狀態、CSI 熱圖、動作指數、候選」寫進 data/live_frame.json，
+                儀表板「即時偵測」頁照這份畫；儀表板也能用按鈕啟動／停止本程式（以 --no-gui 執行）。
+                偵測仍在這個程式裡跑：網頁當掉不影響警報。原本的 matplotlib 視窗保留當備援。--live-json "" 關掉
 """
 import argparse
 import json
@@ -543,9 +546,86 @@ class GateWatcher:
 # ---------------- 畫面（demo 用） ----------------
 MODE_ZH = {"bathroom": "浴室模式：凍結模型（隨機森林）", "booth": "展場模式：現場校正＋規則",
            "replay": "重播浴室真實資料：凍結模型"}
+LIVE_PATH = os.path.join(ROOT, "data", "live_frame.json")   # 儀表板「即時偵測」頁讀這份
+LIVE_SPAN = 30.0                    # 畫最近幾秒
+HEAT_ROWS, HEAT_COLS = 57, 150      # 熱圖縮小：114 個子載波兩兩平均、30 秒每 0.2 秒一格（檔案約 30 KB）
 
 
-def run_gui(eng, q, alerts, reader, snapshot=None, seconds=0.0, mode="bathroom", watcher=None):
+def live_frame(eng, alerts, reader, qa, mode, t0_wall):
+    """儀表板要畫的一格畫面。判斷和 run_gui 的畫面一樣：等資料 → 校正中 → 警報／無法判定／品質下降／監測中"""
+    fr = {"ts": time.time(), "mode": mode, "mode_zh": MODE_ZH.get(mode, mode), "span": LIVE_SPAN,
+          "quality": ({**qa.as_dict(), "text": qa.text(), "reasons": list(qa.reasons)} if qa is not None else None),
+          "pkt_per_s": round(reader.n_ok / max(time.time() - t0_wall, 1.0), 1),
+          "n_cands": len(eng.cands), "n_alarms": int(sum(a for _, _, a in eng.cands)),
+          "state": CN.get(eng.state) if (mode != "booth" and eng.state) else None,
+          "cal_mi": round(float(eng.cal.mi), 4) if eng.cal is not None else None,
+          "k": float(eng.k), "heat": None, "mi": [], "cands": [], "alarm_text": None}
+    if not eng.sm.n:
+        fr.update(phase="waiting", headline="等待板子 B 的資料…")
+        return fr
+    now = float(eng.sm.T[-1])
+    t0 = now - LIVE_SPAN
+    if eng.cal is None:
+        left = max(0.0, eng.cal_sec - (now - (eng.t_start or now)))
+        where = "現場" if mode == "booth" else "浴室"
+        fr.update(phase="calibrating", cal_left=round(left, 1), cal_total=eng.cal_sec,
+                  headline=f"校正中：請保持{where}沒人（{left:.0f} 秒）")
+        ref = eng.sm.X.mean(axis=0)
+        base = float(np.median(eng.mi.X)) if eng.mi.n else 1.0
+    else:
+        ref, base = eng.cal.profile, float(eng.cal.mi)
+        if alerts is not None and alerts.last_wall is not None and time.time() - alerts.last_wall < 20:
+            fr.update(phase="alarm", headline="跌倒警報", alarm_text=alerts.last_text)
+        elif qa is not None and qa.state == UNAVAILABLE:
+            fr.update(phase="unavailable", headline="無法判定：" + "、".join(qa.reasons))
+        elif qa is not None and qa.state == DEGRADED:
+            fr.update(phase="degraded", headline="監測中（品質下降）")
+        else:
+            fr.update(phase="ok", headline="監測中")
+    # 熱圖：和基準的差異（%），最近 30 秒，前面不足的補 0（和視窗版一樣）
+    n_col = int(LIVE_SPAN * FS)
+    m = eng.sm.T >= t0
+    z = (eng.sm.X[m] - ref).T[:, -n_col:]
+    if z.shape[1] < n_col:
+        z = np.hstack([np.zeros((z.shape[0], n_col - z.shape[1]), np.float32), z])
+    z = z.reshape(HEAT_ROWS, 114 // HEAT_ROWS, HEAT_COLS, n_col // HEAT_COLS).mean(axis=(1, 3))
+    fr["heat"] = np.clip(np.round(z), -25, 25).astype(int).tolist()
+    # 動作指數 ÷ 基準（每 0.1 秒一點）、候選點
+    mm = eng.mi.T >= t0
+    base = base if base > 0 else 1.0
+    fr["mi"] = [[round(float(t - now), 2), round(float(v / base), 3)] for t, v in zip(eng.mi.T[mm], eng.mi.X[mm])]
+    for c, p, a in eng.cands:
+        if c >= t0 and eng.mi.n:
+            i = int(np.clip(np.searchsorted(eng.mi.T, c), 0, eng.mi.n - 1))
+            fr["cands"].append([round(float(c - now), 2), round(float(eng.mi.X[i] / base), 3), round(float(p), 3), bool(a)])
+    return fr
+
+
+class LiveWriter:
+    """每 every 秒寫一次 live_frame（先寫暫存檔再換名字：儀表板不會讀到寫一半的檔案）。
+    寫檔出錯只印一次、不中斷偵測——網頁是附加的，警報才是主要功能"""
+
+    def __init__(self, path, every=0.5):
+        self.path, self.every, self.next, self.warned = path, every, 0.0, False
+        os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+
+    def __call__(self, eng, alerts, reader, qa, mode, t0_wall):
+        if time.time() < self.next:
+            return
+        self.next = time.time() + self.every
+        try:
+            fr = live_frame(eng, alerts, reader, qa, mode, t0_wall)
+            tmp = self.path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(fr, f, ensure_ascii=False, separators=(",", ":"))
+            os.replace(tmp, self.path)
+        except Exception as e:  # noqa: BLE001
+            if not self.warned:
+                print(f"[即時畫面] 寫 {self.path} 失敗（不影響偵測）：{type(e).__name__}: {e}", flush=True)
+                self.warned = True
+
+
+def run_gui(eng, q, alerts, reader, snapshot=None, seconds=0.0, mode="bathroom", watcher=None, live=None):
     import matplotlib
     if snapshot:
         matplotlib.use("Agg")
@@ -582,6 +662,8 @@ def run_gui(eng, q, alerts, reader, snapshot=None, seconds=0.0, mode="bathroom",
     def update(_):
         drain(q, eng)
         qa = watcher.tick() if watcher else None
+        if live is not None:
+            live(eng, alerts, reader, qa, mode, T0)
         cal_txt = f"{eng.cal.mi:.3f}" if eng.cal is not None else "校正中"
         if qa is not None:
             head.set_text(f"{MODE_ZH.get(mode, mode)}｜封包 {qa.pkt_rate:4.0f} 筆/秒｜遺失 {qa.loss:5.1%}｜"
@@ -716,6 +798,8 @@ def main():
     ap.add_argument("--no-gate", action="store_true", help="關掉觀察品質閘門（重現初賽重播驗證時用）")
     ap.add_argument("--no-events", action="store_true", help="不寫事件紀錄 data/events.db（W4）")
     ap.add_argument("--test-notify", action="store_true", help="送一則測試推播（Discord／Telegram）就結束")
+    ap.add_argument("--live-json", default=LIVE_PATH,
+                    help="儀表板「即時偵測」頁的畫面資料（預設 data/live_frame.json；給空字串就不寫）")
     args = ap.parse_args()
     if args.test_notify:
         a = Alerts(voice=False)
@@ -775,20 +859,26 @@ def main():
         print(f"原始資料存到 {os.path.relpath(save, ROOT)}")
     reader.start()
     watcher = GateWatcher(eng, reader, alerts, tracker) if (gate is not None or tracker is not None) else None
+    live = LiveWriter(args.live_json) if args.live_json else None
+    if live is not None:
+        print(f"即時畫面：{os.path.relpath(os.path.abspath(args.live_json), ROOT)}（儀表板「即時偵測」頁）")
     try:
         if args.snapshot:
-            run_gui(eng, q, alerts, reader, snapshot=args.snapshot, seconds=args.seconds, mode=mode, watcher=watcher)
+            run_gui(eng, q, alerts, reader, snapshot=args.snapshot, seconds=args.seconds, mode=mode, watcher=watcher,
+                    live=live)
         elif args.no_gui:
-            last = None
+            last, t0_wall = None, time.time()
             while True:
                 drain(q, eng)
                 qa = watcher.tick() if watcher else None
+                if live is not None:
+                    live(eng, alerts, reader, qa, mode, t0_wall)
                 if qa is not None and qa.state != last:
                     print(f"[觀察品質] {qa.text()}", flush=True)
                     last = qa.state
                 time.sleep(0.1)
         else:
-            run_gui(eng, q, alerts, reader, mode=mode, watcher=watcher)
+            run_gui(eng, q, alerts, reader, mode=mode, watcher=watcher, live=live)
     except KeyboardInterrupt:
         pass
     finally:

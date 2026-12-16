@@ -7,11 +7,13 @@ import {
   type AiCfg, type Alert, type Day, type Report, type Source, type Status, type WeekDay, type Ev,
 } from "./api";
 import { DatePicker, Tooltip } from "./parts";
+import { LivePage } from "./live";
 import { AlertsPage, Overview, ReportPage, SettingsPage, WeekPage, liveView, type WeekData } from "./pages";
 
-type Page = "overview" | "report" | "week" | "alerts" | "settings";
+type Page = "overview" | "live" | "report" | "week" | "alerts" | "settings";
 const PAGES: Record<Page, [string, string, IconName, string]> = {
   overview: ["總覽", "浴室現在的狀況，和這一天的重點", "home", "總覽"],
+  live: ["即時偵測", "WiFi 訊號、動作指數和模型判斷，每 0.5 秒更新；可以在這裡開始／停止偵測", "wave", "偵測"],
   report: ["作息報告", "", "doc", "報告"],
   week: ["一週紀錄", "每一格是一小時，顏色越深，那一小時待在浴室越久", "grid", "一週"],
   alerts: ["跌倒警報", "每次警報都可以回報是不是真的跌倒；回報只存在這台電腦，用來檢討誤報", "bell", "警報"],
@@ -164,6 +166,7 @@ export function App() {
         <main className="content">
           <section key={page + enter} className="page enter" data-page={page}>
             {page === "overview" && <Overview status={status} day={day} alerts={alerts} src={src} ai={ai} />}
+            {page === "live" && <LivePage />}
             {page === "report" && <ReportPage day={day} rep={rep} repLoading={repLoading} />}
             {page === "week" && <WeekPage week={week} date={date} onPick={pickDay} />}
             {page === "alerts" && <AlertsPage alerts={alerts} onReview={review} />}

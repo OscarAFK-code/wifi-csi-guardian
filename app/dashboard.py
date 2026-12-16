@@ -4,7 +4,9 @@ dashboard.py — 家屬儀表板（W4-4）：本機網頁，不需要網路、�
 用法：
   python app/simulate_week.py          # 第一次：產生模擬的 14 天資料（會標「模擬資料」）
   python app/dashboard.py              # 開 http://127.0.0.1:8765 （--port、--no-browser、--llm none）
-頁面：/ 首頁（產品介紹）；/app 儀表板（分頁：總覽／作息報告／一週紀錄／跌倒警報／設定）
+頁面：/ 首頁（產品介紹）；/app 儀表板（分頁：總覽／即時偵測／作息報告／一週紀錄／跌倒警報／設定）
+      「即時偵測」頁：按鈕啟動／停止 ml/realtime.py（app/detector.py），畫 CSI 熱圖、動作指數、候選；
+      偵測仍是另一個程式，儀表板當掉不影響跌倒警報
       網頁是 React（原始碼 web/），打包好的檔案在 app/web/ 並 commit：展場只要 Python，不需要 Node
       作息摘要由系統自動交給 LLM 寫（設定頁貼自己的金鑰）；沒設定時顯示規則版重點
 資料：data/events.db（即時系統 ml/realtime.py 寫入）、data/live_status.json（狀態燈）
@@ -25,6 +27,7 @@ from urllib.parse import parse_qs, urlparse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import llm_settings  # noqa: E402
+from detector import Detector  # noqa: E402
 from daily_report import FAIL, facts, generate, get_llm, get_report, llm_failed  # noqa: E402
 from daily_stats import TZ, available_dates, day_range, daily_stats  # noqa: E402
 from event_store import DB_PATH, SOURCES, STATUS_PATH, ZH, connect, fetch  # noqa: E402
@@ -41,8 +44,9 @@ RETRY_SEC = 120          # LLM 連不上之後，隔多久再試；今天的報�
 class API:
     """所有資料查詢都在這裡（和 HTTP 分開，方便測試）"""
 
-    def __init__(self, db_path, llm_mode="auto", status_path=STATUS_PATH, settings_path=llm_settings.PATH):
+    def __init__(self, db_path, llm_mode="auto", status_path=STATUS_PATH, settings_path=llm_settings.PATH, detector=None):
         self.db_path, self.llm_mode, self.status_path, self.settings_path = db_path, llm_mode, status_path, settings_path
+        self.det = detector or Detector()
         self.con = connect(db_path)
         self._live = {}                      # 今天（即時）的報告：(日期, 來源) → (事實的雜湊, 報告, 產生時間)
         self._gen = threading.Lock()         # 同時只叫一次 LLM：重複的請求等前一個寫好，直接拿快取
@@ -243,11 +247,12 @@ def make_handler(api):
                 with open(path, "rb") as f:
                     return self._send(200, f.read(), ASSET_TYPES[ext])
             fn = {"/api/days": api.days, "/api/day": api.day, "/api/week": api.week, "/api/report": api.report,
-                  "/api/alerts": api.alerts, "/api/status": api.status, "/api/settings": api.settings}.get(u.path)
+                  "/api/alerts": api.alerts, "/api/status": api.status, "/api/settings": api.settings,
+                  "/api/live": api.det.live, "/api/detect": api.det.status}.get(u.path)
             if fn is None:
                 return self._send(404, {"error": "not found"})
             try:
-                if u.path == "/api/report":
+                if u.path in ("/api/report", "/api/live", "/api/detect"):    # 不碰資料庫：不用排隊等鎖
                     return self._send(200, fn(q))
                 with LOCK:
                     return self._send(200, fn(q))
@@ -261,7 +266,8 @@ def make_handler(api):
             if not self.headers.get("Content-Type", "").startswith("application/json"):
                 return self._send(415, {"error": "content-type"})
             fn = {"/api/review": api.review, "/api/settings": api.save_settings,
-                  "/api/settings/test": api.test_settings}.get(urlparse(self.path).path)
+                  "/api/settings/test": api.test_settings,
+                  "/api/detect/start": api.det.start, "/api/detect/stop": api.det.stop}.get(urlparse(self.path).path)
             if fn is None:
                 return self._send(404, {"error": "not found"})
             try:
@@ -282,13 +288,17 @@ def main():
                     help="作息報告：auto 有裝 anthropic 就試 LLM（失敗自動用範本）；none 只用規則版")
     ap.add_argument("--no-browser", action="store_true")
     ap.add_argument("--status", default=STATUS_PATH, help="狀態燈讀的檔案（測試用）")
+    ap.add_argument("--detect-python", default=sys.executable,
+                    help="「即時偵測」頁啟動 ml/realtime.py 用的 Python（要裝 numpy、scikit-learn；預設和儀表板同一個）")
+    ap.add_argument("--live-json", default=None, help="即時畫面檔（預設 data/live_frame.json；測試用）")
     a = ap.parse_args()
     db = a.db or DB_PATH
     con = connect(db)
     if not available_dates(con, "simulated"):
         print("⚠ 資料庫裡沒有模擬資料：先跑 python app/simulate_week.py（展示用的一週，會標「模擬資料」）")
     con.close()
-    api = API(db, a.llm, a.status)
+    det = Detector(python=a.detect_python, **({"live_path": a.live_json} if a.live_json else {}))
+    api = API(db, a.llm, a.status, detector=det)
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(api))
     url = f"http://127.0.0.1:{a.port}/"
     print(f"首頁：{url}　儀表板：{url}app（Ctrl+C 結束）｜報告：{a.llm}")
@@ -298,6 +308,10 @@ def main():
         srv.serve_forever()
     except KeyboardInterrupt:
         pass
+    finally:
+        if det.running():                  # 儀表板正常關掉：把它啟動的偵測也好好停掉（不留在背景佔住 USB 埠）
+            print("停止即時偵測…")
+            det.stop()
 
 
 if __name__ == "__main__":

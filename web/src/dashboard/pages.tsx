@@ -1,4 +1,4 @@
-// 五個分頁：總覽／作息報告／一週紀錄／跌倒警報／設定（版面和 86dc26f 一樣）
+// 分頁：總覽／作息報告／一週紀錄／跌倒警報／設定（版面和 86dc26f 一樣）；「即時偵測」在 live.tsx
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "../shared/Icon";
 import { prefersReduced } from "../shared/motion";
@@ -53,7 +53,7 @@ export function SysList({ status, ai, src }: { status: Status; ai: AiCfg | null;
   const on = ai && ai.provider && (ai.has_key || ai.provider === "ollama");
   return (
     <ul className="sys">
-      <li><span>即時偵測</span>{status.running ? <Pill kind="ok">{status.source === "replay" ? "重播中" : "執行中"}</Pill> : <Pill>沒有在執行</Pill>}</li>
+      <li><span>即時偵測</span>{status.running ? <Pill kind="ok">{status.source === "replay" ? "重播中" : "執行中"}</Pill> : <a className="btn small" href="#/live">開始偵測</a>}</li>
       <li><span>跌倒通知</span><b>Discord</b></li>
       <li><span>AI 作息摘要</span>{!ai ? <span>讀取中</span> : on
         ? <Pill kind="ok">{(ai.providers.find((p) => p.id === ai.provider) || { label: ai.provider }).label}・{ai.model}</Pill>

@@ -64,3 +64,19 @@ export function hourly(events: Ev[]) {
   }
   return { occ, unav, alerts };
 }
+
+// ---------- 即時偵測（ml/realtime.py 每 0.5 秒寫的畫面；app/detector.py 啟動／停止） ----------
+export type Phase = "waiting" | "calibrating" | "ok" | "degraded" | "unavailable" | "alarm";
+export type LiveFrame = {
+  fresh: boolean; age_s?: number; ts?: number; mode?: string; mode_zh?: string; span?: number;
+  phase?: Phase; headline?: string; cal_left?: number; cal_total?: number; alarm_text?: string | null;
+  quality?: { pkt_rate: number; loss: number; noise_ratio: number | null; gap_s: number; state: string; text: string; reasons: string[] } | null;
+  pkt_per_s?: number; n_cands?: number; n_alarms?: number; state?: string | null; cal_mi?: number | null; k?: number;
+  heat?: number[][] | null; mi?: [number, number][]; cands?: [number, number, number, boolean][];
+};
+export type DetectMode = "bathroom" | "booth" | "replay";
+export type DetectStatus = {
+  running: boolean; external: boolean; started: number | null; exit: number | null; log: string[];
+  opts: { mode: DetectMode | "adopted"; label: string; file?: string } | null;
+  modes: Record<DetectMode, string>; has_model: boolean; files: string[];
+};
