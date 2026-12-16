@@ -214,6 +214,14 @@ def get_llm(mode, settings_path=None):
     return claude_llm
 
 
+FAIL = "LLM 失敗"          # problems 以這個開頭＝這次沒連上（暫時的）；網頁也看這個字串
+
+
+def llm_failed(rep):
+    """這份報告是不是因為 LLM 連不上／出錯才退回範本（暫時的失敗，不能快取，下次要重試）"""
+    return any(str(p).startswith(FAIL) for p in rep.get("problems") or [])
+
+
 def generate(stats, llm=None):
     """回傳 dict(text, body, method, model, problems)。llm(system, user) -> (text, model)"""
     label = "【模擬資料】" if stats.get("source") == "simulated" else \
@@ -229,7 +237,7 @@ def generate(stats, llm=None):
             if not problems:
                 body = out
         except Exception as e:  # noqa: BLE001 — 沒網路、沒金鑰、逾時、拒答都一樣：改用範本
-            problems = [f"LLM 失敗：{type(e).__name__}: {str(e)[:120]}"]
+            problems = [f"{FAIL}：{type(e).__name__}: {str(e)[:120]}"]
     method = "llm" if body is not None else "template"
     if body is None:
         body = template(stats)
@@ -237,12 +245,16 @@ def generate(stats, llm=None):
             "method": method, "model": model, "problems": problems}
 
 
-def get_report(con, stats, llm_mode="auto", refresh=False, llm=None):
-    """有快取就用快取（同一天只叫一次 LLM）；今天的即時資料一直在變，不快取。llm 給了就直接用（儀表板）"""
+def get_report(con, stats, llm_mode="auto", refresh=False, llm=None, store=True):
+    """有快取就用快取（同一天只叫一次 LLM）；今天的即時資料一直在變，不快取。llm 給了就直接用（儀表板）。
+    LLM 連不上（llm_failed）的結果不存：存了之後就再也不會重試。store=False：這次刻意沒叫 LLM（例如剛失敗、
+    還在等待），也不存。舊版存進去的失敗結果當作沒有快取。"""
     today = datetime.now(TZ).date().isoformat()
     cacheable = stats["date"] != today
     if cacheable and not refresh:
         r = con.execute("SELECT * FROM reports WHERE date=? AND source=?", (stats["date"], stats["source"])).fetchone()
+        if r is not None and llm_failed({"problems": json.loads(r["problems"] or "[]")}):
+            r = None
         if r is not None:
             label = "【模擬資料】" if stats["source"] == "simulated" else ("【重播展示】" if stats["source"] == "replay" else "")
             body = r["text"][len(label):] if r["text"].startswith(label) else r["text"]
@@ -250,7 +262,7 @@ def get_report(con, stats, llm_mode="auto", refresh=False, llm=None):
             return {"text": r["text"], "body": body, "label": label, "ending": ENDING, "method": r["method"],
                     "model": r["model"], "problems": json.loads(r["problems"] or "[]"), "cached": True}
     rep = generate(stats, llm if llm is not None else get_llm(llm_mode))
-    if cacheable:
+    if cacheable and store and not llm_failed(rep):
         con.execute("INSERT OR REPLACE INTO reports VALUES (?,?,?,?,?,?,?)",
                     (stats["date"], stats["source"], rep["text"], rep["method"], rep["model"],
                      json.dumps(rep["problems"], ensure_ascii=False), time.time()))

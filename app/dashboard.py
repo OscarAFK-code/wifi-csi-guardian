@@ -23,13 +23,14 @@ from urllib.parse import parse_qs, urlparse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import llm_settings  # noqa: E402
-from daily_report import facts, generate, get_llm, get_report  # noqa: E402
+from daily_report import FAIL, facts, generate, get_llm, get_report, llm_failed  # noqa: E402
 from daily_stats import TZ, available_dates, day_range, daily_stats  # noqa: E402
 from event_store import DB_PATH, SOURCES, STATUS_PATH, ZH, connect, fetch  # noqa: E402
 
 HTML = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dashboard.html")
 LANDING = os.path.join(os.path.dirname(os.path.abspath(__file__)), "landing.html")
 LOCK = threading.Lock()
+RETRY_SEC = 120          # LLM 連不上之後，隔多久再試；今天的報告統計有變時，最多也是這麼久重寫一次
 
 
 class API:
@@ -40,6 +41,7 @@ class API:
         self.con = connect(db_path)
         self._live = {}                      # 今天（即時）的報告：(日期, 來源) → (事實的雜湊, 報告, 產生時間)
         self._gen = threading.Lock()         # 同時只叫一次 LLM：重複的請求等前一個寫好，直接拿快取
+        self._fail_at = 0.0                  # 上次 LLM 連不上的時間：之後 RETRY_SEC 秒內先不打（展場斷網時不要每頁卡 45 秒）
 
     def _date(self, q, source):
         if q.get("date"):
@@ -97,19 +99,31 @@ class API:
         with self._gen:
             con = connect(self.db_path)      # 呼叫 LLM 可能要幾秒：用自己的連線，不擋住狀態燈的查詢
             try:
+                # 剛連不上：先給規則版、不存，標成「LLM 失敗」讓網頁顯示「暫時連不上」；時間到了下一次請求就重試
+                wait = llm is not None and time.time() - self._fail_at < RETRY_SEC
+                use = None if wait else llm
                 if st["date"] != datetime.now(TZ).date().isoformat():
-                    rep = get_report(con, st, "none" if llm is None else self.llm_mode,
-                                     refresh=q.get("refresh") == "1", llm=llm)
+                    rep = get_report(con, st, "none" if use is None else self.llm_mode,
+                                     refresh=q.get("refresh") == "1", llm=use, store=not wait)
                 else:
                     key, h = (st["date"], source), json.dumps(facts(st), sort_keys=True, ensure_ascii=False)
-                    c = self._live.get(key)
+                    c = self._live.get(key)           # 只存成功（或沒通過數字核對）的版本，失敗的不存
                     if c and c[0] == h:
                         rep = c[1]
-                    elif llm is None or (c and time.time() - c[2] < 120):
+                    elif use is None or (c and time.time() - c[2] < RETRY_SEC):
                         rep = generate(st, None)
+                        if c and use is not None:     # 數字剛變、還沒到重寫時間（不是失敗）
+                            rep["problems"] = ["LLM 稍後更新：今天的數字剛變動"]
                     else:
-                        rep = generate(st, llm)
-                        self._live[key] = (h, rep, time.time())
+                        rep = generate(st, use)
+                        if not llm_failed(rep):
+                            self._live[key] = (h, rep, time.time())
+                if wait and rep.get("method") != "llm":
+                    rep = {**rep, "problems": [f"{FAIL}：剛剛連不上，稍後自動再試"]}
+                if use is not None and llm_failed(rep):
+                    self._fail_at = time.time()
+                elif use is not None and rep.get("method") == "llm":
+                    self._fail_at = 0.0
             finally:
                 con.close()
         return {**rep, "by": by if rep["method"] == "llm" else None, "llm_ready": llm is not None}
@@ -124,6 +138,7 @@ class API:
             self.con.execute("DELETE FROM reports")          # 換了 LLM：已存的報告重寫
             self.con.commit()
         self._live.clear()
+        self._fail_at = 0.0                  # 換了設定：馬上重試
         return llm_settings.public(cfg)
 
     def test_settings(self, body):

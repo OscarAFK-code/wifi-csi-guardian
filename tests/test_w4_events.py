@@ -237,3 +237,72 @@ def test_dashboard_report_uses_configured_llm(tmp_path, monkeypatch):
     rep = api.report({"source": "simulated"})
     assert rep["method"] == "llm" and rep["body"] == body and rep["by"] == "Anthropic Claude" and rep["llm_ready"]
     assert api.report({"source": "simulated"})["cached"] is True and len(calls) == 1
+
+
+def _flaky_api(tmp_path, monkeypatch, end):
+    """設定好 LLM，但前幾次呼叫會失敗（模擬展場斷網）；回傳 (api, state)"""
+    import llm_settings as ls
+    from dashboard import API
+    db = str(tmp_path / "e.db")
+    simulate(connect(db), end, days=10, seed=1)
+    sp = str(tmp_path / "llm.local.json")
+    ls.save({"provider": "anthropic", "model": "claude-opus-5-5", "api_key": "sk-test-0123456789abcd"}, sp)
+    body = dr.template(daily_stats(connect(db), end, "simulated"))
+    state = {"down": True, "calls": 0}
+
+    def llm(sy, us):
+        state["calls"] += 1
+        if state["down"]:
+            raise OSError("network unreachable")
+        return body, "fake-model"
+    monkeypatch.setattr(ls, "make_llm", lambda cfg: llm)
+    return API(db, "auto", status_path=str(tmp_path / "s.json"), settings_path=sp), state
+
+
+def test_report_llm_failure_not_cached_past_day(tmp_path, monkeypatch):
+    """過去的日期：LLM 連不上的結果不能存進資料庫，否則那天永遠只有範本（12/16 審查發現）"""
+    import dashboard
+    api, state = _flaky_api(tmp_path, monkeypatch, D)
+    q = {"source": "simulated", "date": D.isoformat()}
+    r = api.report(q)
+    assert r["method"] == "template" and dr.llm_failed(r) and state["calls"] == 1
+    assert api.con.execute("SELECT COUNT(*) FROM reports").fetchone()[0] == 0
+    # 等待期間：不再打 LLM（斷網時不要每頁卡住），網頁仍顯示「暫時連不上」，也不存
+    r = api.report(q)
+    assert state["calls"] == 1 and dr.llm_failed(r)
+    assert api.con.execute("SELECT COUNT(*) FROM reports").fetchone()[0] == 0
+    # 等待時間過了、網路恢復 → 自動重試成功並快取
+    state["down"] = False
+    api._fail_at -= dashboard.RETRY_SEC + 1
+    r = api.report(q)
+    assert r["method"] == "llm" and state["calls"] == 2
+    assert api.report(q)["cached"] is True and state["calls"] == 2
+
+
+def test_report_old_cached_failure_is_retried(tmp_path, monkeypatch):
+    """舊版存進資料庫的失敗結果：當作沒有快取，重新產生"""
+    api, state = _flaky_api(tmp_path, monkeypatch, D)
+    st = daily_stats(api.con, D, "simulated")
+    rep = dr.generate(st, None)
+    api.con.execute("INSERT INTO reports VALUES (?,?,?,?,?,?,?)",
+                    (D.isoformat(), "simulated", rep["text"], "template", None,
+                     json.dumps(["LLM 失敗：OSError: x"], ensure_ascii=False), 0.0))
+    api.con.commit()
+    state["down"] = False
+    r = api.report({"source": "simulated", "date": D.isoformat()})
+    assert r["method"] == "llm" and state["calls"] == 1
+
+
+def test_report_llm_failure_not_remembered_today(tmp_path, monkeypatch):
+    """今天：連不上的結果不能記住（統計沒變就會一直顯示範本）；等待時間過了要重試"""
+    import dashboard
+    today = datetime.now(TZ).date()
+    api, state = _flaky_api(tmp_path, monkeypatch, today)
+    q = {"source": "simulated", "date": today.isoformat()}
+    assert dr.llm_failed(api.report(q)) and state["calls"] == 1
+    assert dr.llm_failed(api.report(q)) and state["calls"] == 1      # 等待中
+    state["down"] = False
+    api._fail_at -= dashboard.RETRY_SEC + 1
+    r = api.report(q)
+    assert r["method"] == "llm" and state["calls"] == 2
+    assert api.report(q)["method"] == "llm" and state["calls"] == 2  # 統計沒變：用記住的成功版本

@@ -749,7 +749,9 @@ async function loadReport() {
   } else {
     $("sum-pill").innerHTML = `<span class="pill"><i></i>系統整理</span>`;
     const fail = (r.problems || []).some((p) => p.startsWith("LLM 失敗"));
-    const why = !r.llm_ready ? "還沒設定 AI，先顯示系統整理的重點。" : fail ? "AI 暫時連不上，先顯示系統整理的重點。" : "AI 這次的版本沒有通過數字核對，先顯示系統整理的重點。";
+    const later = (r.problems || []).some((p) => p.startsWith("LLM 稍後更新"));
+    const why = !r.llm_ready ? "還沒設定 AI，先顯示系統整理的重點。" : fail ? "AI 暫時連不上，先顯示系統整理的重點；稍後會自動再試。"
+      : later ? "今天的數字剛更新，AI 摘要稍後會重寫，先顯示系統整理的重點。" : "AI 這次的版本沒有通過數字核對，先顯示系統整理的重點。";
     $("summary").innerHTML = `<p class="text">${esc(plainSummary(s))}</p><div class="foot"><span title="${esc((r.problems || []).join("；"))}">${why}</span>`
       + (r.llm_ready && !fail ? "" : `<a class="btn small" href="#/settings">${ico("i-spark")}${r.llm_ready ? "檢查 AI 設定" : "設定 AI 摘要"}</a>`) + `</div>`;
   }
