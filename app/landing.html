@@ -3,307 +3,745 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>浴室守護｜不裝鏡頭，也能守護浴室裡的家人</title>
+<meta name="color-scheme" content="light">
+<title>浴室守護｜不裝鏡頭，也守得住浴室裡的家人</title>
+<!-- 決賽版首頁。全部離線可用：系統字型、沒有外部圖片或網址。動畫在「減少動態效果」時關閉。 -->
 <style>
-/* 首頁（產品介紹）。應用程式在 /app；兩頁共用同一組配色 */
 :root {
-  --font: "PingFang TC", "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --num: "SF Pro Display", "Avenir Next", "PingFang TC", system-ui, sans-serif;
-  --bg: #f3f6f5; --surface: #ffffff; --sunken: #eef2f1;
-  --ink: #102a28; --ink-2: #33504d; --muted: #5f7471; --line: #e1e8e6; --line-2: #cfd9d7;
-  --brand: #0f6b63; --brand-2: #0b524c; --brand-soft: #e2f0ed; --deep: #0b2e2b;
-  --ok: #1f7a4d; --warn: #a2620a; --alert: #b8352a;
-  --s-active: #2b5fa8; --s-still: #3e9e6b; --s-lying: #d2691e; --s-unavail: #8d9a98;
-  --r-lg: 20px; --r-md: 14px;
-  --shadow: 0 1px 2px rgba(16, 42, 40, .05), 0 8px 24px -10px rgba(16, 42, 40, .14);
-  --shadow-lg: 0 30px 70px -28px rgba(11, 46, 43, .45);
+  --night: #0a2a2b; --night-2: #0e3536; --night-line: rgba(143, 211, 193, .16);
+  --porcelain: #f3f6f5; --paper: #ffffff; --ink: #0f2321; --ink-2: #34504c; --muted: #5d716e;
+  --line: #dce5e2; --celadon: #8fd3c1; --celadon-2: #c4e8de; --glaze: #0e6a60; --glaze-2: #0a524a;
+  --vermilion: #e2553f; --vermilion-ink: #b8352a;
+  --display: "Songti TC", "Noto Serif TC", "Noto Serif CJK TC", "Source Han Serif TC", serif;
+  --sans: "Avenir Next", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --num: "Avenir Next", "Helvetica Neue", "PingFang TC", sans-serif;
+  --ease: cubic-bezier(.2, .7, .1, 1);
+  --wrap: 1200px;
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 80px; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.7 var(--font); -webkit-font-smoothing: antialiased; }
-h1, h2, h3 { margin: 0; font-weight: 700; line-height: 1.25; letter-spacing: .01em; }
-p { margin: 0; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--porcelain); color: var(--ink); font: 400 17px/1.75 var(--sans); -webkit-font-smoothing: antialiased; }
 a { color: inherit; }
-:focus-visible { outline: 3px solid color-mix(in srgb, var(--brand) 55%, transparent); outline-offset: 2px; border-radius: 6px; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
-.wrap { max-width: 1160px; margin: 0 auto; padding: 0 32px; }
-svg.i { width: 20px; height: 20px; flex: none; }
+img, svg, canvas { display: block; }
+.wrap { width: min(var(--wrap), 100% - 48px); margin-inline: auto; }
+:focus-visible { outline: 3px solid var(--celadon); outline-offset: 3px; border-radius: 6px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip { position: absolute; left: 16px; top: -60px; z-index: 100; background: var(--paper); padding: 10px 16px; border-radius: 10px; }
+.skip:focus { top: 16px; }
 
-/* 導覽 */
-.nav { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 85%, transparent);
-       backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid var(--line); }
-.nav .wrap { display: flex; align-items: center; gap: 28px; height: 68px; }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.08rem; text-decoration: none; }
-.brand svg { width: 30px; height: 30px; }
-.nav-links { display: flex; gap: 6px; margin-right: auto; }
-.nav-links a { text-decoration: none; color: var(--ink-2); font-size: .94rem; padding: 6px 12px; border-radius: 999px; }
-.nav-links a:hover { background: var(--sunken); color: var(--ink); }
-.btn { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; background: var(--brand); color: #fff;
-       padding: 11px 22px; font-weight: 650; text-decoration: none; font-size: .96rem; white-space: nowrap; cursor: pointer; }
-.btn:hover { background: var(--brand-2); }
-.btn.ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--line-2); }
-.btn.ghost:hover { background: var(--sunken); }
-.btn.small { padding: 8px 16px; font-size: .9rem; }
-.btn.light { background: #fff; color: var(--deep); } .btn.light:hover { background: var(--brand-soft); }
+/* ---------- 按鈕 ---------- */
+.btn { display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 26px; border-radius: 999px; font: 600 1rem/1 var(--sans);
+  text-decoration: none; border: 1px solid transparent; cursor: pointer; transition: background .25s var(--ease), color .25s var(--ease), transform .25s var(--ease), border-color .25s; }
+.btn:active { transform: scale(.97); }
+.btn.solid { background: var(--celadon); color: var(--night); }
+.btn.solid:hover { background: #a9dfd0; }
+.btn.line { border-color: rgba(255, 255, 255, .32); color: #fff; }
+.btn.line:hover { border-color: #fff; background: rgba(255, 255, 255, .06); }
 
-/* 首屏 */
-.hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 56px; align-items: center; padding-top: 80px; padding-bottom: 72px; }
-.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: .84rem; font-weight: 650; color: var(--brand); background: var(--brand-soft);
-           padding: 6px 14px; border-radius: 999px; letter-spacing: .04em; }
-.hero h1 { font-size: clamp(2.2rem, 1.2rem + 2.6vw, 3.2rem); line-height: 1.16; margin-top: 20px; }
-.hero h1 em { font-style: normal; color: var(--brand); }
-.hero .lede { font-size: 1.14rem; color: var(--ink-2); margin-top: 20px; max-width: 32em; }
-.cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 32px; }
-.trust { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 32px; color: var(--muted); font-size: .9rem; }
-.trust span { display: inline-flex; align-items: center; gap: 7px; }
-.trust svg { color: var(--ok); width: 18px; height: 18px; }
+/* ---------- 導覽列：在深色首屏上是透明的，往下捲變成淺色；往下捲時收起、往上捲時出現 ---------- */
+.nav { position: fixed; inset: 16px 0 auto; z-index: 50; pointer-events: none; transition: transform .45s var(--ease); }
+.nav.hide { transform: translateY(-120%); }
+.nav .bar { pointer-events: auto; display: flex; align-items: center; gap: 8px; height: 60px; padding: 0 10px 0 20px; border-radius: 999px;
+  color: #fff; border: 1px solid transparent; transition: background .35s, color .35s, border-color .35s, box-shadow .35s; }
+.nav.solid .bar { color: var(--ink); background: rgba(255, 255, 255, .84); border-color: rgba(15, 35, 33, .08);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); box-shadow: 0 10px 30px -18px rgba(15, 35, 33, .35); }
+.brand { display: flex; align-items: center; gap: 10px; font: 600 1.06rem/1 var(--sans); letter-spacing: .04em; text-decoration: none; margin-right: auto; }
+.brand svg { width: 26px; height: 26px; }
+.nav .links { display: flex; gap: 2px; }
+.nav .links a { padding: 9px 14px; border-radius: 999px; text-decoration: none; font-size: .94rem; opacity: .82; transition: opacity .2s, background .2s; }
+.nav .links a:hover { opacity: 1; background: rgba(127, 127, 127, .14); }
+.nav .btn { height: 42px; padding: 0 20px; font-size: .94rem; }
+.nav:not(.solid) .btn { background: #fff; color: var(--night); }
+.nav.solid .btn { background: var(--ink); color: #fff; }
 
-/* 產品畫面示意 */
-.shot { position: relative; }
-.device { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow-lg); overflow: hidden; }
-.device-bar { display: flex; gap: 6px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--sunken); }
-.device-bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--line-2); }
-.device-body { padding: 22px; display: grid; gap: 14px; }
-.m-status { display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: 14px; background: var(--brand-soft); }
-.m-sign { width: 96px; height: 48px; border-radius: 24px; background: var(--sunken); padding: 5px; box-shadow: inset 0 2px 5px rgba(0,0,0,.12); flex: none; }
-.m-sign b { display: grid; place-items: center; height: 100%; border-radius: 20px; background: var(--s-still); color: #fff; font-size: 1.05rem; letter-spacing: .08em; }
-.m-status strong { display: block; font-size: 1rem; } .m-status small { color: var(--muted); font-size: .82rem; }
-.m-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.m-kpi { border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
-.m-kpi small { color: var(--muted); font-size: .76rem; display: block; }
-.m-kpi b { font-family: var(--num); font-size: 1.5rem; } .m-kpi b span { font-size: .8rem; color: var(--muted); font-weight: 500; margin-left: 2px; }
-.m-kpi.w { background: #fcf2e1; border-color: #f0d4a6; } .m-kpi.w b { color: var(--warn); }
-.m-sum { border: 1px solid var(--line); border-radius: 12px; padding: 14px; font-size: .88rem; color: var(--ink-2); line-height: 1.75; }
-.m-sum b { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: .84rem; margin-bottom: 4px; }
-.toast { position: absolute; left: -28px; bottom: 36px; width: 270px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
-         box-shadow: var(--shadow-lg); padding: 14px 16px; display: flex; gap: 12px; }
-.toast .ic { width: 36px; height: 36px; border-radius: 10px; background: #fbe8e5; color: var(--alert); display: grid; place-items: center; flex: none; }
-.toast b { display: block; font-size: .9rem; } .toast small { color: var(--muted); font-size: .78rem; line-height: 1.5; display: block; }
+/* ---------- 首屏：WiFi 訊號 ---------- */
+.hero { position: relative; min-height: max(720px, 100svh); background: var(--night); color: #fff; overflow: hidden; isolation: isolate; }
+.hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
+.hero::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(90deg, var(--night) 0%, rgba(10, 42, 43, .86) 34%, rgba(10, 42, 43, 0) 70%),
+              linear-gradient(0deg, var(--night) 0%, rgba(10, 42, 43, 0) 26%); }
+.hero > .wrap { min-height: inherit; display: grid; grid-template-rows: 1fr auto; padding: 150px 0 40px; }
+.hero h1 { margin: 0; font: 300 clamp(2.9rem, 1.2rem + 5.6vw, 6.4rem)/1.08 var(--display); letter-spacing: -.015em; max-width: 11em; }
+.hero h1 .ln { display: block; overflow: hidden; padding-bottom: .08em; }
+.hero h1 .ln > span { display: block; }
+.hero .lede { max-width: 31em; margin: 30px 0 0; color: rgba(255, 255, 255, .78); font-size: 1.08rem; }
+.hero .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
+.hero .foot { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-top: 64px; }
+/* 首屏右下：和訊號動畫同步的狀態說明 */
+.readout { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; align-items: center; width: min(380px, 100%);
+  padding: 16px 20px; border-radius: 18px; background: rgba(5, 25, 26, .6); border: 1px solid var(--night-line);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.readout .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--celadon); grid-row: span 2; }
+.readout.alarm .dot { background: var(--vermilion); animation: ping 1.1s var(--ease) infinite; }
+.readout b { font-weight: 600; font-size: 1rem; }
+.readout small { color: rgba(255, 255, 255, .62); font-size: .84rem; line-height: 1.5; }
+.readout.alarm b { color: #ffb4a6; }
+.hero .facts { display: flex; gap: 28px; color: rgba(255, 255, 255, .66); font-size: .9rem; flex-wrap: wrap; }
+.hero .facts span { display: flex; align-items: center; gap: 8px; }
+.hero .facts svg { width: 16px; height: 16px; color: var(--celadon); }
+@keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(226, 85, 63, .6); } 100% { box-shadow: 0 0 0 12px rgba(226, 85, 63, 0); } }
 
-/* 區塊 */
-section { padding: 88px 0 0; }
-.sec-hd { text-align: center; max-width: 720px; margin: 0 auto 44px; }
-.kicker { font-size: .82rem; font-weight: 700; letter-spacing: .14em; color: var(--brand); }
-.sec-hd h2 { font-size: clamp(1.7rem, 1.2rem + 1.4vw, 2.4rem); margin-top: 10px; }
-.sec-hd p { color: var(--ink-2); margin-top: 14px; font-size: 1.04rem; }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: 28px; }
-.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-.feat .ic, .step .ic { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); }
-.feat .ic svg, .step .ic svg { width: 24px; height: 24px; }
-.feat h3, .step h3 { font-size: 1.14rem; margin-top: 18px; }
-.feat p, .step p { color: var(--ink-2); margin-top: 8px; font-size: .96rem; }
-.step .no { font-family: var(--num); font-size: .8rem; font-weight: 700; letter-spacing: .12em; color: var(--brand); margin-bottom: 14px; }
-.tags { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
-.tags span { font-size: .8rem; padding: 3px 11px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+/* 開場：標題一行一行升起（整頁只有這一個編排過的動畫） */
+.js .hero h1 .ln > span { transform: translateY(105%); }
+.js .hero .lede, .js .hero .cta, .js .hero .foot { opacity: 0; transform: translateY(14px); }
+.js.ready .hero h1 .ln > span { transform: none; transition: transform 1.1s var(--ease); }
+.js.ready .hero h1 .ln:nth-child(2) > span { transition-delay: .09s; }
+.js.ready .hero h1 .ln:nth-child(3) > span { transition-delay: .18s; }
+.js.ready .hero .lede, .js.ready .hero .cta, .js.ready .hero .foot { opacity: 1; transform: none; transition: opacity .9s var(--ease) .45s, transform .9s var(--ease) .45s; }
+.js.ready .hero .cta { transition-delay: .55s; }
+.js.ready .hero .foot { transition-delay: .75s; }
 
-/* 數字帶 */
-.band { background: var(--deep); color: #e6f2f0; border-radius: 28px; padding: 48px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
-.band .stat b { display: block; font-family: var(--num); font-size: clamp(2rem, 1.4rem + 1.6vw, 2.8rem); font-weight: 700; color: #fff; letter-spacing: -.01em; }
-.band .stat b span { font-size: 1rem; font-weight: 500; color: #9fc9c2; margin-left: 4px; font-family: var(--font); }
-.band .stat p { color: #b7d3ce; font-size: .92rem; margin-top: 6px; }
-.band-note { grid-column: 1 / -1; border-top: 1px solid rgba(255,255,255,.12); padding-top: 18px; font-size: .84rem; color: #9fc0bb; }
+/* ---------- 共用 ---------- */
+.sec { padding: clamp(96px, 12vw, 168px) 0; }
+h2 { margin: 0; font: 300 clamp(2.2rem, 1.3rem + 3vw, 4rem)/1.15 var(--display); letter-spacing: -.01em; }
+h3 { margin: 0; font: 600 1.2rem/1.45 var(--sans); }
+.intro { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 48px; align-items: end; margin-bottom: 64px; }
+.intro p { margin: 0; color: var(--muted); max-width: 30em; }
 
-/* 隱私 */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: center; }
-.split h2 { font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.2rem); margin-top: 10px; }
-.split .lede { color: var(--ink-2); margin-top: 14px; font-size: 1.02rem; }
-.checks { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 12px; }
-.checks li { display: flex; gap: 12px; align-items: flex-start; }
-.checks svg { color: var(--ok); margin-top: 3px; }
-.vs { display: grid; gap: 12px; }
-.vs .row { display: grid; grid-template-columns: 120px 1fr 1fr; gap: 12px; align-items: center; font-size: .92rem; padding: 12px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
-.vs .row.hd { background: none; border: 0; color: var(--muted); font-size: .82rem; padding-block: 0; }
-.vs .row b { font-weight: 600; }
-.vs .yes { color: var(--ok); font-weight: 600; } .vs .no { color: var(--muted); }
+/* ---------- 產品畫面（儀表板示意） ---------- */
+.product { background: linear-gradient(var(--night) 0 140px, var(--porcelain) 140px); padding-bottom: clamp(80px, 10vw, 140px); }
+.stage { position: relative; }
+.screen { border-radius: 22px; background: var(--paper); box-shadow: 0 40px 80px -40px rgba(10, 42, 43, .45); border: 1px solid rgba(15, 35, 33, .07); overflow: hidden; }
+.screen .chrome { display: flex; align-items: center; gap: 7px; height: 42px; padding: 0 18px; border-bottom: 1px solid var(--line); background: #f8faf9; }
+.screen .chrome i { width: 11px; height: 11px; border-radius: 50%; background: #dbe3e1; }
+.screen .chrome span { margin-left: 14px; font-size: .8rem; color: var(--muted); font-family: var(--num); }
+.app { display: grid; grid-template-columns: 210px 1fr; min-height: 470px; }
+.app aside { background: var(--night); color: rgba(255, 255, 255, .72); padding: 22px 14px; font-size: .9rem; }
+.app aside b { display: block; color: #fff; font-weight: 600; padding: 0 10px 18px; }
+.app aside span { display: block; padding: 9px 12px; border-radius: 10px; }
+.app aside span.on { background: rgba(143, 211, 193, .14); color: #fff; }
+.app .main { padding: 26px 30px; display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; align-content: start; }
+.app .main h4 { grid-column: 1 / -1; margin: 0 0 4px; font: 400 1.6rem/1.2 var(--display); }
+.tile { border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+.tile small { color: var(--muted); font-size: .8rem; }
+.lock { display: flex; gap: 16px; align-items: center; }
+.lock .win { flex: none; width: 92px; height: 46px; border-radius: 23px; display: grid; place-items: center; background: var(--celadon-2); color: var(--glaze-2); font-weight: 700; letter-spacing: .3em; padding-left: .3em; }
+.lock strong { display: block; font-size: 1.05rem; }
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+.kpis div { background: var(--porcelain); border-radius: 12px; padding: 10px 12px; }
+.kpis b { display: block; font: 600 1.4rem/1.2 var(--num); }
+.kpis b span { font-size: .78rem; color: var(--muted); font-weight: 500; margin-left: 2px; }
+.kpis .hi { background: #fdeee9; } .kpis .hi b { color: var(--vermilion-ink); }
+.week { display: grid; grid-template-columns: 38px repeat(24, 1fr); gap: 3px; align-items: center; font: 500 .7rem/1 var(--num); color: var(--muted); }
+.week i { aspect-ratio: 1; border-radius: 3px; background: #e9efed; }
+.l1 { background: #cfe9e1 !important; } .l2 { background: #9fd6c6 !important; } .l3 { background: #5fb5a2 !important; } .l4 { background: #1f8a7a !important; } .l5 { background: #0a524a !important; }
+.summary { grid-column: 1 / -1; font-size: .95rem; line-height: 1.8; color: var(--ink-2); }
+.summary b { color: var(--ink); }
+/* 手機通知：捲到這裡時滑進來 */
+.notice { position: absolute; right: -10px; bottom: -34px; width: min(330px, 80%); display: flex; gap: 14px; padding: 16px 18px;
+  border-radius: 20px; background: rgba(255, 255, 255, .94); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  box-shadow: 0 24px 50px -20px rgba(10, 42, 43, .5); border: 1px solid rgba(15, 35, 33, .06); }
+.notice .ic { flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--vermilion); color: #fff; display: grid; place-items: center; }
+.notice .ic svg { width: 20px; height: 20px; }
+.notice b { display: block; font-size: .95rem; }
+.notice small { color: var(--muted); font-size: .84rem; line-height: 1.55; display: block; }
+.js .notice { opacity: 0; transform: translateY(24px) scale(.96); }
+.js .notice.in { opacity: 1; transform: none; transition: opacity .7s var(--ease) .35s, transform .7s var(--ease) .35s; }
 
-/* 問答 */
-.faq { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-.faq .card { padding: 24px; }
-.faq .q { display: flex; gap: 12px; align-items: flex-start; }
-.faq .q span { flex: none; width: 28px; height: 28px; border-radius: 8px; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; font-weight: 700; font-size: .86rem; font-family: var(--num); }
-.faq h3 { font-size: 1.04rem; line-height: 1.45; padding-top: 2px; }
-.faq p { color: var(--ink-2); font-size: .93rem; margin-top: 12px; line-height: 1.75; }
+/* ---------- 功能：大小不同的格子 ---------- */
+.bento { display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px; }
+.cell { border-radius: 26px; padding: 34px; display: flex; flex-direction: column; gap: 14px; overflow: hidden; position: relative; }
+.cell p { margin: 0; color: var(--muted); }
+.cell.a { grid-column: span 4; background: var(--night); color: #fff; min-height: 400px; }
+.cell.a p { color: rgba(255, 255, 255, .7); max-width: 26em; }
+.cell.b { grid-column: span 2; background: var(--celadon-2); }
+.cell.b p { color: var(--ink-2); }
+.cell.c, .cell.d { grid-column: span 3; background: var(--paper); border: 1px solid var(--line); }
+/* 跌倒警報：示意時間軸 */
+.timeline { margin-top: auto; height: 130px; }
+.timeline svg { width: 100%; height: 100%; overflow: visible; }
+.timeline .tl-wave { fill: none; stroke: var(--celadon); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.timeline .tl-win { fill: rgba(143, 211, 193, .12); }
+.timeline .tl-mark { stroke: var(--vermilion); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.timeline .tl-lbl { display: flex; justify-content: space-between; font-size: .82rem; color: rgba(255, 255, 255, .7); margin-top: 10px; }
+.timeline .tl-lbl span:last-child { color: #ffb4a6; }
+.js .timeline .tl-wave { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.js .timeline.in .tl-wave { stroke-dashoffset: 0; transition: stroke-dashoffset 2.2s var(--ease); }
+.js .timeline .tl-win, .js .timeline .tl-mark, .js .timeline .tl-lbl { opacity: 0; }
+.js .timeline.in .tl-win, .js .timeline.in .tl-mark, .js .timeline.in .tl-lbl { opacity: 1; transition: opacity .6s 1.6s; }
+.bubble { margin-top: auto; background: var(--paper); border-radius: 18px; padding: 16px 18px; font-size: .92rem; line-height: 1.75; color: var(--ink-2); min-height: 8.6em; box-shadow: 0 16px 30px -22px rgba(10, 42, 43, .5); }
+.bubble .caret { display: inline-block; width: 2px; height: 1.05em; background: var(--glaze); vertical-align: -2px; margin-left: 2px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.mini-week { margin-top: auto; display: grid; grid-template-columns: repeat(24, 1fr); gap: 3px; }
+.mini-week i { aspect-ratio: 1; border-radius: 3px; background: #e9efed; }
+.js .mini-week i { transform: scale(.3); opacity: 0; }
+.js .mini-week.in i { transform: none; opacity: 1; transition: transform .5s var(--ease), opacity .5s; transition-delay: calc(var(--k) * 6ms); }
+.states { margin-top: auto; display: grid; gap: 8px; }
+.states div { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--porcelain); font-size: .94rem; }
+.states i { width: 12px; height: 12px; border-radius: 4px; flex: none; }
 
-/* 結尾 */
-.final { text-align: center; background: linear-gradient(135deg, var(--brand), var(--deep)); color: #fff; border-radius: 28px; padding: 64px 32px; }
-.final h2 { font-size: clamp(1.7rem, 1.2rem + 1.4vw, 2.4rem); }
-.final p { color: #cfe6e2; margin-top: 12px; }
-.final .cta { justify-content: center; }
-footer { margin-top: 88px; border-top: 1px solid var(--line); background: var(--surface); }
-footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 32px; padding-top: 28px; padding-bottom: 40px; color: var(--muted); font-size: .86rem; }
-footer b { color: var(--ink); }
+/* ---------- 運作方式：左邊步驟固定，右邊跟著捲 ---------- */
+.how { background: var(--night); color: #fff; }
+.how .intro p { color: rgba(255, 255, 255, .68); }
+.scrolly { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(32px, 6vw, 96px); }
+.steps { position: sticky; top: 120px; align-self: start; list-style: none; margin: 0; padding: 0; }
+.steps li { display: grid; grid-template-columns: 54px 1fr; gap: 4px 10px; padding: 22px 0; border-top: 1px solid var(--night-line); opacity: .4; transition: opacity .5s var(--ease); }
+.steps li.on { opacity: 1; }
+.steps .n { font: 500 .95rem/2.4 var(--num); color: var(--celadon); }
+.steps h3 { font: 300 clamp(1.6rem, 1rem + 1.6vw, 2.3rem)/1.25 var(--display); }
+.steps p { grid-column: 2; margin: 0; max-height: 0; overflow: hidden; color: rgba(255, 255, 255, .72); transition: max-height .6s var(--ease), margin .6s var(--ease); }
+.steps li.on p { max-height: 12em; margin-top: 10px; }
+.panels { display: grid; gap: 22vh; padding: 6vh 0 12vh; }
+.panel { min-height: 62vh; border-radius: 28px; background: var(--night-2); border: 1px solid var(--night-line); display: grid; place-items: center; padding: 32px 32px 64px; position: relative; overflow: hidden; }
+.panel svg { width: 100%; max-width: 520px; height: auto; overflow: visible; }
+.panel .tag { position: absolute; left: 24px; right: 24px; bottom: 20px; font-size: .86rem; color: rgba(255, 255, 255, .62); }
+.panel .pulse { transform-origin: 56px 270px; animation: wave 2.6s var(--ease) infinite; }
+.panel .pulse:nth-of-type(2) { animation-delay: .85s; } .panel .pulse:nth-of-type(3) { animation-delay: 1.7s; }
+@keyframes wave { 0% { opacity: .9; transform: scale(.15); } 100% { opacity: 0; transform: scale(1.35); } }
+.phone { width: 260px; border-radius: 38px; background: #04191a; border: 8px solid #1a4243; padding: 30px 14px 40px; box-shadow: 0 30px 60px -30px #000; }
+.phone .clock { text-align: center; font: 200 3.2rem/1 var(--num); color: #fff; margin: 8px 0 26px; }
+.phone .msg { background: rgba(255, 255, 255, .92); color: var(--ink); border-radius: 18px; padding: 12px 14px; font-size: .84rem; line-height: 1.55; }
+.phone .msg + .msg { margin-top: 8px; opacity: .78; }
+.phone .msg b { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); font-weight: 500; margin-bottom: 4px; }
+.phone .msg strong { display: block; color: var(--vermilion-ink); }
+.js .phone .msg.first { opacity: 0; transform: translateY(-16px) scale(.96); }
+.js .panel.on .phone .msg.first { opacity: 1; transform: none; transition: opacity .6s var(--ease) .3s, transform .6s var(--ease) .3s; }
 
+/* ---------- 成果 ---------- */
+.result-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 96px); align-items: center; }
+.dots { display: grid; grid-template-columns: repeat(6, 1fr); gap: clamp(10px, 1.6vw, 18px); max-width: 520px; }
+.dots i { aspect-ratio: 1; border-radius: 50%; border: 2px solid #b9c9c5; position: relative; }
+.dots i::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; background: var(--glaze); transform: scale(0); }
+.dots i.hit::after { transform: scale(1); }
+.js .dots i.hit::after { transform: scale(0); }
+.js .dots.in i.hit::after { transform: scale(1); transition: transform .55s cubic-bezier(.3, 1.5, .5, 1); transition-delay: calc(var(--k) * 140ms + 200ms); }
+.dots-cap { margin-top: 24px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.dots-cap b { font: 500 clamp(3rem, 2rem + 3vw, 4.6rem)/1 var(--num); letter-spacing: -.02em; }
+.dots-cap span { color: var(--muted); }
+.figures div { display: grid; grid-template-columns: 9.5rem 1fr; gap: 20px; align-items: baseline; padding: 24px 0; border-top: 1px solid var(--line); }
+.figures div:last-child { border-bottom: 1px solid var(--line); }
+.figures b { font: 500 2.4rem/1 var(--num); letter-spacing: -.01em; white-space: nowrap; }
+.figures b small { font-size: 1rem; color: var(--muted); font-weight: 500; margin-left: 4px; }
+.figures p { margin: 0; color: var(--ink-2); }
+.caveat { margin: 48px 0 0; padding: 22px 26px; border-radius: 18px; background: var(--paper); border: 1px solid var(--line); color: var(--muted); font-size: .95rem; max-width: 62em; }
+
+/* ---------- 隱私 ---------- */
+.privacy { background: var(--paper); }
+.seen { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 72px; }
+.view { border-radius: 24px; min-height: 280px; padding: 26px; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; }
+.view.ours { background: var(--night); color: #fff; }
+.view.cam { background: repeating-linear-gradient(135deg, #eef2f1 0 14px, #e6ecea 14px 28px); color: var(--muted); position: relative; }
+.view .label { font-size: .9rem; opacity: .78; }
+.view .big { font: 300 clamp(1.8rem, 1.2rem + 1.6vw, 2.6rem)/1.2 var(--display); }
+.stream { font: 500 .8rem/1.6 var(--num); color: var(--celadon); opacity: .7; overflow: hidden; height: 3.2em; word-break: break-all; }
+.privacy .split { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(32px, 6vw, 96px); }
+.privacy ul { list-style: none; margin: 32px 0 0; padding: 0; display: grid; gap: 14px; }
+.privacy li { display: flex; gap: 12px; color: var(--ink-2); }
+.privacy li svg { flex: none; width: 20px; height: 20px; margin-top: 5px; color: var(--glaze); }
+.compare { width: 100%; border-collapse: collapse; font-size: 1rem; }
+.compare th, .compare td { text-align: left; padding: 18px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.compare thead th { font-weight: 600; color: var(--muted); font-size: .9rem; }
+.compare tbody th { font-weight: 600; width: 26%; }
+.compare td:nth-child(2) { color: var(--glaze); font-weight: 600; }
+.compare td:nth-child(3) { color: var(--muted); }
+
+/* ---------- 常見問題 ---------- */
+.faq { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(32px, 6vw, 96px); }
+.faq h2 { position: sticky; top: 120px; align-self: start; }
+.qa { border-top: 1px solid var(--line); }
+.qa details { border-bottom: 1px solid var(--line); }
+.qa summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 24px; align-items: center; padding: 26px 0; font: 500 1.14rem/1.5 var(--sans); }
+.qa summary::-webkit-details-marker { display: none; }
+.qa .pm { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); position: relative; transition: background .3s, border-color .3s, color .3s; }
+.qa .pm::before, .qa .pm::after { content: ""; position: absolute; left: 50%; top: 50%; width: 12px; height: 1.6px; background: currentColor; transform: translate(-50%, -50%); }
+.qa .pm::after { transform: translate(-50%, -50%) rotate(90deg); transition: transform .45s var(--ease); }
+.qa details[open] .pm { background: var(--ink); color: #fff; border-color: var(--ink); }
+.qa details[open] .pm::after { transform: translate(-50%, -50%) rotate(0deg); }
+.qa summary:hover .pm { border-color: var(--ink); }
+.qa .ans { overflow: hidden; }
+.qa .ans p { margin: 0 0 28px; color: var(--ink-2); max-width: 38em; }
+
+/* ---------- 結尾、頁尾 ---------- */
+.final { background: var(--night); color: #fff; text-align: center; padding: clamp(110px, 14vw, 190px) 0 0; overflow: hidden; }
+.final h2 { max-width: 13em; margin-inline: auto; }
+.final p { color: rgba(255, 255, 255, .72); margin: 22px auto 38px; max-width: 30em; }
+.wordmark { margin-top: clamp(80px, 10vw, 140px); font: 300 clamp(5rem, 1rem + 19vw, 19rem)/.8 var(--display); letter-spacing: -.02em; color: var(--night-2);
+  -webkit-text-stroke: 1px rgba(143, 211, 193, .22); white-space: nowrap; user-select: none; transform: translateY(.12em); }
+footer { background: var(--night); color: rgba(255, 255, 255, .6); font-size: .86rem; border-top: 1px solid var(--night-line); }
+footer .wrap { display: flex; justify-content: space-between; gap: 24px; padding: 28px 0 36px; flex-wrap: wrap; }
+
+/* ---------- 窄螢幕 ---------- */
 @media (max-width: 960px) {
-  .nav-links { display: none; }
-  .hero, .split { grid-template-columns: 1fr; }
-  .hero { padding-top: 48px; gap: 40px; }
-  .grid3, .faq { grid-template-columns: 1fr; }
-  .band { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 32px; }
-  .toast { left: 12px; bottom: -24px; }
+  .nav .links { display: none; }
+  .intro, .scrolly, .result-grid, .privacy .split, .faq, .seen { grid-template-columns: 1fr; }
+  .intro { gap: 20px; }
+  .steps { position: static; }
+  .steps li { opacity: 1; } .steps p { max-height: none; margin-top: 10px; }
+  .panels { gap: 20px; padding: 0; }
+  .panel { min-height: 380px; }
+  .faq h2 { position: static; }
+  .app { grid-template-columns: 1fr; } .app aside { display: none; }
+  .app .main { grid-template-columns: 1fr; padding: 20px; }
+  .bento { grid-template-columns: 1fr; } .cell.a, .cell.b, .cell.c, .cell.d { grid-column: auto; }
+  .cell.a { min-height: 0; }
 }
-@media (max-width: 560px) {
-  .wrap { padding: 0 20px; }
-  .vs .row { grid-template-columns: 90px 1fr 1fr; font-size: .84rem; padding: 10px 12px; }
-  .m-kpis { grid-template-columns: repeat(2, 1fr); }
-  .nav .btn { padding: 8px 14px; }
-  .hero h1 { font-size: 1.95rem; }
+@media (max-width: 600px) {
+  body { font-size: 16px; }
+  .wrap { width: min(var(--wrap), 100% - 32px); }
+  .nav { inset: 10px 0 auto; } .nav .bar { height: 54px; padding-left: 16px; }
+  .hero > .wrap { padding-top: 120px; }
+  .hero .foot { flex-direction: column; align-items: stretch; margin-top: 44px; }
+  .hero::after { background: linear-gradient(0deg, var(--night) 10%, rgba(10, 42, 43, .72) 60%, rgba(10, 42, 43, .4) 100%); }
+  .cell { padding: 24px; border-radius: 22px; }
+  .figures div { grid-template-columns: 1fr; gap: 6px; }
+  .compare { font-size: .92rem; } .compare th, .compare td { padding: 14px 6px; }
+  .notice { position: relative; right: auto; bottom: auto; margin: -28px auto 0; width: 92%; }
+  .product .intro { margin-top: 72px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .js .hero h1 .ln > span, .js .hero .lede, .js .hero .cta, .js .hero .foot, .js .notice, .js .phone .msg.first, .js .mini-week i { opacity: 1; transform: none; }
+  .js .timeline .tl-wave { stroke-dashoffset: 0; } .js .timeline .tl-win, .js .timeline .tl-mark, .js .timeline .tl-lbl { opacity: 1; }
+  .js .dots i.hit::after { transform: scale(1); }
 }
 </style>
+<script>document.documentElement.classList.add("js");</script>
 </head>
 <body>
+<a class="skip" href="#main">跳到主要內容</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="i-wave" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M2 12c2-4 4-4 6 0s4 4 6 0 4-4 6 0"/><path d="M5 19h14" opacity=".5"/><path d="M5 5h14" opacity=".5"/></symbol>
-  <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
-  <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
-  <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
-  <symbol id="i-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
-  <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></symbol>
-  <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.2A10 10 0 0 1 12 4c7 0 10 8 10 8a13 13 0 0 1-1.7 2.7M6.6 6.6A13 13 0 0 0 2 12s3 8 10 8a9.7 9.7 0 0 0 5.4-1.6M2 2l20 20"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></symbol>
-  <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
-  <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
-  <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
-  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
 </svg>
 
-<header class="nav">
-  <div class="wrap">
-    <a class="brand" href="/">
-      <svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="1" width="13" height="13" rx="3.5" fill="#c9e2dc"/><rect x="16" y="1" width="13" height="13" rx="3.5" fill="#4ea294"/><rect x="1" y="16" width="13" height="13" rx="3.5" fill="#0f6b63"/><rect x="16" y="16" width="13" height="13" rx="3.5" fill="#8fc6ba"/></svg>
+<header class="nav" id="nav">
+  <div class="wrap bar">
+    <a class="brand" href="/" aria-label="浴室守護 首頁">
+      <svg viewBox="0 0 26 26" aria-hidden="true"><path d="M3 15c3-7 7-7 10 0s7 7 10 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M3 21h20M3 7h20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".45"/></svg>
       浴室守護
     </a>
-    <nav class="nav-links" aria-label="首頁導覽"><a href="#features">功能</a><a href="#how">運作方式</a><a href="#results">實測成果</a><a href="#privacy">隱私</a><a href="#faq">常見問題</a></nav>
-    <a class="btn small" href="/app">進入儀表板<svg class="i" style="width:16px;height:16px"><use href="#i-arrow"/></svg></a>
+    <nav class="links" aria-label="首頁導覽"><a href="#product">儀表板</a><a href="#how">運作方式</a><a href="#results">實測成果</a><a href="#privacy">隱私</a><a href="#faq">常見問題</a></nav>
+    <a class="btn" href="/app">進入儀表板</a>
   </div>
 </header>
 
-<main>
-  <div class="wrap hero">
-    <div>
-      <span class="eyebrow"><svg class="i" style="width:15px;height:15px"><use href="#i-wave"/></svg>無鏡頭・WiFi 感測・AI 判斷</span>
-      <h1>不裝鏡頭，<br>也能<em>守護浴室裡的家人</em></h1>
-      <p class="lede">浴室是長輩最容易跌倒的地方，卻不能裝鏡頭。浴室守護用兩片 ESP32 讀取 WiFi 訊號的細微變化，由 AI 判斷有沒有跌倒，第一時間通知家人；每天也會整理一份作息摘要。</p>
-      <div class="cta">
-        <a class="btn" href="/app">進入儀表板<svg class="i" style="width:17px;height:17px"><use href="#i-arrow"/></svg></a>
-        <a class="btn ghost" href="#how">看運作方式</a>
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <canvas id="signal" aria-hidden="true"></canvas>
+    <div class="wrap">
+      <div>
+        <h1 id="hero-title"><span class="ln"><span>不裝鏡頭，</span></span><span class="ln"><span>也守得住</span></span><span class="ln"><span>浴室裡的家人。</span></span></h1>
+        <p class="lede">浴室守護讀取兩片 ESP32 之間 WiFi 訊號的細微變化，判斷有沒有人跌倒，發出警報並通知家人。不拍照、不錄音，長輩什麼都不用戴。</p>
+        <div class="cta"><a class="btn solid" href="/app">進入儀表板</a><a class="btn line" href="#how">看它怎麼判斷</a></div>
       </div>
-      <div class="trust">
-        <span><svg><use href="#i-check"/></svg>沒有鏡頭和麥克風</span>
-        <span><svg><use href="#i-check"/></svg>在家裡的電腦運算</span>
-        <span><svg><use href="#i-check"/></svg>不必穿戴任何裝置</span>
-      </div>
-    </div>
-    <div class="shot" aria-label="儀表板畫面示意">
-      <div class="device">
-        <div class="device-bar"><i></i><i></i><i></i></div>
-        <div class="device-body">
-          <div class="m-status"><div class="m-sign"><b>無人</b></div><div><strong>浴室現在沒有人</strong><small>2 秒前更新・訊號每秒 90 筆</small></div></div>
-          <div class="m-kpis">
-            <div class="m-kpi"><small>進出浴室</small><b>7<span>次</span></b></div>
-            <div class="m-kpi w"><small>最長一次</small><b>40.6<span>分</span></b></div>
-            <div class="m-kpi"><small>夜間進出</small><b>1<span>次</span></b></div>
-          </div>
-          <div class="m-sum"><b><svg class="i" style="width:15px;height:15px;color:var(--brand)"><use href="#i-spark"/></svg>AI 作息摘要</b>今天進出浴室 7 次，和平常差不多；下午有一次停留 40.6 分鐘，比平常久，建議撥個電話關心一下。</div>
+      <div class="foot">
+        <div class="facts">
+          <span><svg><use href="#i-check"/></svg>沒有鏡頭和麥克風</span>
+          <span><svg><use href="#i-check"/></svg>在家裡的電腦運算</span>
+          <span><svg><use href="#i-check"/></svg>不必穿戴任何裝置</span>
+        </div>
+        <div class="readout" id="readout">
+          <i class="dot"></i><b id="ro-t">浴室沒有人</b><small id="ro-s">背景是 48 個子載波的訊號示意</small>
         </div>
       </div>
-      <p style="text-align:center;color:var(--muted);font-size:.8rem;margin-top:14px">畫面示意</p>
-      <div class="toast" role="img" aria-label="手機通知示意"><span class="ic"><svg class="i"><use href="#i-bell"/></svg></span><div><b>可能跌倒：浴室</b><small>倒下後約 8 秒發出警報，請馬上打電話確認。</small></div></div>
-    </div>
-  </div>
-
-  <section class="wrap" id="features">
-    <div class="sec-hd"><div class="kicker">功能</div><h2>三件事，讓家人安心</h2><p>不用改變長輩的習慣，也不用請他戴任何東西。</p></div>
-    <div class="grid3">
-      <article class="card feat"><div class="ic"><svg><use href="#i-bell"/></svg></div><h3>即時跌倒警報</h3>
-        <p>偵測到「倒下後不動」，系統發出警報，並用 Discord 通知家人手機。訊號不清楚時會說「無法判定」，不亂猜。</p></article>
-      <article class="card feat"><div class="ic"><svg><use href="#i-doc"/></svg></div><h3>每日作息摘要</h3>
-        <p>每天整理進出次數、停留時間、夜間使用，和平常比較；AI 把結果寫成白話，數字逐一核對過。</p></article>
-      <article class="card feat"><div class="ic"><svg><use href="#i-shield"/></svg></div><h3>隱私優先</h3>
-        <p>沒有鏡頭、沒有麥克風，系統只讀 WiFi 訊號，不產生任何影像；資料留在家裡的電腦。</p></article>
     </div>
   </section>
 
-  <section class="wrap" id="how">
-    <div class="sec-hd"><div class="kicker">運作方式</div><h2>從 WiFi 訊號到家人手機</h2><p>人一動，WiFi 的反射路徑就變。我們把這些變化交給 AI 判斷。</p></div>
-    <div class="grid3">
-      <article class="card step"><div class="no">STEP 01</div><div class="ic"><svg><use href="#i-wave"/></svg></div><h3>感測 WiFi 訊號</h3>
-        <p>浴室兩端各放一片 ESP32-S3，一片發送、一片接收，每秒讀取約 90 筆通道狀態資訊（CSI）。</p>
-        <div class="tags"><span>ESP32-S3 × 2</span><span>每秒 90 筆</span></div></article>
-      <article class="card step"><div class="no">STEP 02</div><div class="ic"><svg><use href="#i-cpu"/></svg></div><h3>AI 判斷是否跌倒</h3>
-        <p>訊號突然大幅變化時，再觀察 7.5 秒「倒下後是不是不動」，由兩段式隨機森林模型判斷，分得出跌倒和快速坐下。</p>
-        <div class="tags"><span>兩段式隨機森林</span><span>本機運算</span></div></article>
-      <article class="card step"><div class="no">STEP 03</div><div class="ic"><svg><use href="#i-phone"/></svg></div><h3>通知家人</h3>
-        <p>判斷是跌倒就發出警報、通知家人手機；每天的紀錄也會整理成摘要，在儀表板上隨時查看。</p>
-        <div class="tags"><span>Discord 推播</span><span>家屬儀表板</span></div></article>
-    </div>
-  </section>
-
-  <section class="wrap" id="results">
-    <div class="sec-hd"><div class="kicker">實測成果</div><h2>在真實浴室裡測過</h2><p>模型在 12/01 凍結後才錄期末測試資料，數字沒有回頭調整。</p></div>
-    <div class="band">
-      <div class="stat"><b>7<span>/ 12 次</span></b><p>期末測試抓到的跌倒</p></div>
-      <div class="stat"><b>5.7<span>次 / 時</span></b><p>期末測試平常時段的誤報</p></div>
-      <div class="stat"><b>0<span>次</span></b><p>照平常用浴室 44 分鐘的誤報</p></div>
-      <div class="stat"><b>約 8<span>秒</span></b><p>倒下到家人收到通知</p></div>
-      <p class="band-note">跌倒都在軟墊上模擬、只在一間浴室收資料；坐馬桶時人會擋住訊號，系統會回報「無法判定」。沒有警報不等於沒有跌倒，系統不取代緊急救援。</p>
-    </div>
-  </section>
-
-  <section class="wrap" id="privacy">
-    <div class="split">
-      <div>
-        <div class="kicker">隱私</div>
-        <h2>看得到「狀態」，<br>看不到「畫面」</h2>
-        <p class="lede">浴室是最私密的空間。浴室守護從設計上就不收集影像和聲音，家人只看得到「有人／無人／可能跌倒」這類狀態。</p>
-        <ul class="checks">
-          <li><svg class="i"><use href="#i-check"/></svg><span>沒有鏡頭、沒有麥克風，不產生、不保存任何影像</span></li>
-          <li><svg class="i"><use href="#i-check"/></svg><span>偵測在家裡的電腦運算，紀錄只存在這台電腦</span></li>
-          <li><svg class="i"><use href="#i-check"/></svg><span>會連網的只有跌倒通知，以及產生摘要時的統計數字（不含 WiFi 訊號）</span></li>
-          <li><svg class="i"><use href="#i-check"/></svg><span>未使用中國籍的模型與 API</span></li>
-        </ul>
+  <section class="product" id="product" aria-labelledby="product-title">
+    <div class="wrap">
+      <div class="stage">
+        <div class="screen" role="img" aria-label="家屬儀表板畫面示意：浴室現在沒有人、今天的進出次數、一週紀錄與 AI 作息摘要">
+          <div class="chrome"><i></i><i></i><i></i><span>127.0.0.1:8765/app</span></div>
+          <div class="app">
+            <aside><b>浴室守護</b><span class="on">總覽</span><span>作息報告</span><span>一週紀錄</span><span>跌倒警報</span><span>設定</span></aside>
+            <div class="main">
+              <h4>今天</h4>
+              <div class="tile">
+                <div class="lock"><div class="win">無人</div><div><strong>浴室現在沒有人</strong><small>2 秒前更新，訊號每秒約 90 筆</small></div></div>
+                <div class="kpis"><div><small>進出</small><b>7<span>次</span></b></div><div class="hi"><small>最長一次</small><b>40.6<span>分</span></b></div><div><small>夜間</small><b>1<span>次</span></b></div></div>
+              </div>
+              <div class="tile"><small>這一週什麼時候用了浴室</small><div class="week" id="mock-week" style="margin-top:12px"></div></div>
+              <div class="tile summary"><b>AI 作息摘要</b>　今天進出浴室 7 次，和平常差不多；下午有一次停留 40.6 分鐘，比平常最長的 20.3 分鐘久，建議撥個電話關心一下。</div>
+            </div>
+          </div>
+        </div>
+        <div class="notice" id="notice" role="img" aria-label="手機通知示意">
+          <span class="ic"><svg><use href="#i-bell"/></svg></span>
+          <div><b>可能跌倒：浴室</b><small>倒下後約 8 秒發出警報。請馬上打電話確認長輩是否平安。</small></div>
+        </div>
       </div>
-      <div class="vs" role="table" aria-label="和其他做法比較">
-        <div class="row hd" role="row"><span></span><span>浴室守護</span><span>攝影機／穿戴裝置</span></div>
-        <div class="row" role="row"><b>拍到畫面</b><span class="yes">不會</span><span class="no">攝影機會</span></div>
-        <div class="row" role="row"><b>洗澡時</b><span class="yes">照常偵測</span><span class="no">手環常被拿下</span></div>
-        <div class="row" role="row"><b>長輩要做</b><span class="yes">什麼都不用</span><span class="no">記得穿戴、充電</span></div>
-        <div class="row" role="row"><b>硬體</b><span class="yes">兩片 ESP32</span><span class="no">鏡頭或專用手環</span></div>
+      <div class="intro" style="margin:120px 0 56px">
+        <h2 id="product-title">家人想知道的，<br>一頁就看得到。</h2>
+        <p>現在浴室有沒有人、今天和平常有什麼不同、有沒有跌倒警報。數字都由程式從紀錄算出，AI 只負責寫成白話，寫完再逐一核對。</p>
+      </div>
+      <div class="bento">
+        <article class="cell a">
+          <h3>倒下之後不動，才發警報</h3>
+          <p>快速坐下和跌倒，倒下那一瞬間的訊號幾乎一樣。差別在之後：跌倒的人躺著不動。系統看到大幅變化後，再觀察 7.5 秒才判斷。</p>
+          <div class="timeline" id="tl" aria-hidden="true">
+            <svg viewBox="0 0 700 100" preserveAspectRatio="none">
+              <rect class="tl-win" x="330" y="0" width="260" height="100" rx="8"/>
+              <path class="tl-wave" pathLength="1" d="M0 60 C20 56 30 64 50 60 S80 54 100 60 S130 66 150 58 S170 50 190 62 S215 74 235 54 S260 40 280 66 S300 80 310 50 L322 6 L334 96 L344 34 L352 70 C365 62 380 60 400 61 S440 60 470 60 S520 61 560 60 S620 60 700 60"/>
+              <line class="tl-mark" x1="590" y1="0" x2="590" y2="100"/>
+            </svg>
+            <div class="tl-lbl"><span>有人走動</span><span>倒下，觀察 7.5 秒：有沒有在動</span><span>發出警報</span></div>
+          </div>
+        </article>
+        <article class="cell b">
+          <h3>每天一份白話摘要</h3>
+          <p>進出次數、停留時間、夜間使用，和前 7 天比較。</p>
+          <div class="bubble" id="bubble"><span id="type"></span><span class="caret"></span></div>
+        </article>
+        <article class="cell c">
+          <h3>一週紀錄，一眼看出不一樣</h3>
+          <p>每一格是一小時，顏色越深，那一小時待在浴室越久。</p>
+          <div class="mini-week" id="mini-week" aria-hidden="true"></div>
+        </article>
+        <article class="cell d">
+          <h3>看不清楚，就說看不清楚</h3>
+          <p>訊號太少、中斷或被擋住時，系統先暫停判斷，不亂猜；持續 10 秒就通知家人。</p>
+          <div class="states" aria-hidden="true">
+            <div><i style="background:#2b5fa8"></i>有人在走動</div>
+            <div><i style="background:#3e9e6b"></i>有人，沒什麼動作</div>
+            <div><i style="background:repeating-linear-gradient(135deg,#8d9a98 0 3px,#cfd8d6 3px 6px)"></i>看不清楚，暫停判斷</div>
+          </div>
+        </article>
       </div>
     </div>
   </section>
 
-  <section class="wrap" id="faq">
-    <div class="sec-hd"><div class="kicker">常見問題</div><h2>家人最常問的問題</h2></div>
-    <div class="faq">
-      <article class="card"><div class="q"><span>1</span><h3>會拍到或錄到長輩嗎？</h3></div>
-        <p>不會。系統沒有鏡頭也沒有麥克風，只讀兩片 ESP32 之間 WiFi 訊號的細微變化（CSI）。人走動、坐著、倒下時，訊號變化的樣子不同，模型從這些變化判斷狀態。</p></article>
-      <article class="card"><div class="q"><span>2</span><h3>什麼時候會發跌倒警報？</h3></div>
-        <p>訊號突然大幅變化（至少是空浴室的 3.5 倍）後，再看 7.5 秒「倒下後是不是不動」，模型把握度到 0.40 才發警報。</p></article>
-      <article class="card"><div class="q"><span>3</span><h3>「無法判定」是什麼意思？</h3></div>
-        <p>訊號太少、中斷或太吵時，系統會承認看不清楚，先暫停判斷。持續 10 秒就通知家人「系統暫時無法監測」，請直接聯絡長輩。</p></article>
-      <article class="card"><div class="q"><span>4</span><h3>AI 摘要會不會亂講？</h3></div>
-        <p>數字都是程式從紀錄算出來的，AI 只負責寫成白話。寫完程式會逐一核對：數字要在紀錄裡、不能推論疾病或情緒、不能給醫療建議，不符合就不採用。</p></article>
-      <article class="card"><div class="q"><span>5</span><h3>需要什麼設備？</h3></div>
-        <p>兩片 ESP32-S3 開發板和一台放在浴室外的電腦。板子放在浴室兩端、離地 60 公分，接上電源就能用。</p></article>
-      <article class="card"><div class="q"><span>6</span><h3>能取代緊急救援嗎？</h3></div>
-        <p>不能。系統是多一層提醒，沒有警報不等於沒有跌倒；有疑慮請直接聯絡長輩或撥打緊急電話。</p></article>
+  <section class="how sec" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <div class="intro">
+        <h2 id="how-title">從 WiFi 訊號，<br>到家人的手機。</h2>
+        <p>人一動，WiFi 在浴室裡反射的路徑就跟著變。我們把這些變化交給 AI 判斷，三個步驟都在家裡的電腦完成。</p>
+      </div>
+      <div class="scrolly">
+        <ol class="steps" id="steps">
+          <li class="on" data-i="0"><span class="n">1</span><h3>讀取 WiFi 訊號</h3><p>浴室兩端各放一片 ESP32-S3，一片發送、一片接收，每秒讀取約 90 筆通道狀態資訊（CSI），每筆有 114 個子載波。</p></li>
+          <li data-i="1"><span class="n">2</span><h3>判斷是不是跌倒</h3><p>動作突然大於空浴室的 3.5 倍時，再看 7.5 秒「倒下後是不是不動」，由兩段式隨機森林判斷；把握度到 0.40 才發警報。</p></li>
+          <li data-i="2"><span class="n">3</span><h3>通知家人</h3><p>發出警報，同時用 Discord 傳到家人手機。每天的紀錄整理成摘要，隨時在儀表板查看。</p></li>
+        </ol>
+        <div class="panels">
+          <div class="panel" data-i="0" role="img" aria-label="示意：浴室兩端的兩片 ESP32">
+            <svg viewBox="0 0 520 360" aria-hidden="true">
+              <rect x="20" y="20" width="480" height="320" rx="18" fill="none" stroke="rgba(143,211,193,.28)" stroke-width="2"/>
+              <rect x="300" y="200" width="150" height="110" rx="55" fill="none" stroke="rgba(143,211,193,.2)" stroke-width="2"/>
+              <rect x="60" y="56" width="120" height="70" rx="10" fill="none" stroke="rgba(143,211,193,.2)" stroke-width="2"/>
+              <circle class="pulse" cx="56" cy="270" r="150" fill="none" stroke="#8fd3c1" stroke-width="1.5"/>
+              <circle class="pulse" cx="56" cy="270" r="150" fill="none" stroke="#8fd3c1" stroke-width="1.5"/>
+              <circle class="pulse" cx="56" cy="270" r="150" fill="none" stroke="#8fd3c1" stroke-width="1.5"/>
+              <rect x="40" y="256" width="32" height="28" rx="5" fill="#8fd3c1"/>
+              <rect x="448" y="76" width="32" height="28" rx="5" fill="#8fd3c1"/>
+              <text x="40" y="310" fill="rgba(255,255,255,.72)" font-size="14">發送</text>
+              <text x="448" y="130" fill="rgba(255,255,255,.72)" font-size="14">接收</text>
+              <text x="340" y="262" fill="rgba(255,255,255,.4)" font-size="13">浴缸</text>
+              <text x="96" y="96" fill="rgba(255,255,255,.4)" font-size="13">洗手台</text>
+            </svg>
+            <span class="tag">兩片 ESP32-S3，放在浴室兩端、離地約 60 公分</span>
+          </div>
+          <div class="panel" data-i="1" role="img" aria-label="示意：動作尖峰之後觀察 7.5 秒">
+            <svg viewBox="0 0 520 300" aria-hidden="true">
+              <line x1="20" y1="110" x2="500" y2="110" stroke="rgba(226,85,63,.7)" stroke-dasharray="6 6"/>
+              <text x="24" y="100" fill="rgba(255,255,255,.68)" font-size="13">空浴室的 3.5 倍</text>
+              <rect x="246" y="20" width="200" height="250" rx="12" fill="rgba(143,211,193,.1)"/>
+              <text x="256" y="44" fill="rgba(255,255,255,.78)" font-size="13">之後 7.5 秒幾乎不動</text>
+              <path d="M20 220 C40 214 60 226 80 218 S110 200 130 222 S160 236 180 210 S205 188 220 226 L232 40 L244 250 L254 196 C270 214 300 222 340 222 S420 221 500 222" fill="none" stroke="#8fd3c1" stroke-width="2.4"/>
+              <circle cx="232" cy="40" r="6" fill="#e2553f"/>
+              <text x="186" y="30" fill="#ffb4a6" font-size="13">尖峰</text>
+            </svg>
+            <span class="tag">分得出跌倒和快速坐下：坐下的人之後還會繼續動</span>
+          </div>
+          <div class="panel" data-i="2" role="img" aria-label="示意：手機收到 Discord 通知">
+            <div class="phone" aria-hidden="true">
+              <div class="clock">10:12</div>
+              <div class="msg first"><b><span>Discord</span><span>現在</span></b><strong>可能跌倒：浴室</strong>模型把握度 0.69。請馬上打電話確認長輩是否平安。</div>
+              <div class="msg"><b><span>浴室守護</span><span>昨天</span></b>昨天的作息摘要已經整理好了。</div>
+            </div>
+            <span class="tag">家人手機收到的通知示意</span>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
-  <section class="wrap">
-    <div class="final">
-      <h2>打開儀表板，看看浴室現在的狀況</h2>
+  <section class="sec" id="results" aria-labelledby="results-title">
+    <div class="wrap">
+      <div class="intro">
+        <h2 id="results-title">在真實的浴室裡，<br>測過才說。</h2>
+        <p>模型在 12/01 凍結之後才錄期末測試資料，數字沒有回頭調整。限制也一起寫在下面。</p>
+      </div>
+      <div class="result-grid">
+        <div>
+          <div class="dots" id="dots" role="img" aria-label="期末測試 12 次跌倒，抓到 7 次"></div>
+          <div class="dots-cap"><b>7 / 12</b><span>期末測試的 12 次跌倒，抓到 7 次</span></div>
+        </div>
+        <div class="figures">
+          <div><b>5.7<small>次／時</small></b><p>期末測試平常時段的誤報</p></div>
+          <div><b>0<small>次</small></b><p>照平常的樣子用浴室 44 分鐘，誤報 0 次</p></div>
+          <div><b>約 8<small>秒</small></b><p>倒下到發出警報（含觀察 7.5 秒）</p></div>
+          <div><b>0.67</b><p>F1，比規則法（0.25）和 1D-CNN（0.11）都好</p></div>
+        </div>
+      </div>
+      <p class="caveat">跌倒都在軟墊上模擬，只在一間浴室收資料；坐馬桶時人會擋住訊號，系統會回報「看不清楚」。沒有警報不等於沒有跌倒，系統不取代緊急救援。</p>
+    </div>
+  </section>
+
+  <section class="privacy sec" id="privacy" aria-labelledby="privacy-title">
+    <div class="wrap">
+      <div class="seen">
+        <div class="view ours">
+          <span class="label">浴室守護看到的</span>
+          <div class="stream" id="stream" aria-hidden="true"></div>
+          <div class="big">一串數字，<br>和「有人、沒人」。</div>
+        </div>
+        <div class="view cam">
+          <span class="label">攝影機會看到的</span>
+          <div class="big">浴室裡的畫面。<br>我們不拍。</div>
+        </div>
+      </div>
+      <div class="split">
+        <div>
+          <h2 id="privacy-title">看得到狀態，<br>看不到畫面。</h2>
+          <ul>
+            <li><svg><use href="#i-check"/></svg><span>沒有鏡頭、沒有麥克風，不產生、不保存任何影像</span></li>
+            <li><svg><use href="#i-check"/></svg><span>偵測在家裡的電腦運算，紀錄只存在這台電腦</span></li>
+            <li><svg><use href="#i-check"/></svg><span>會連網的只有跌倒通知，和產生摘要時的統計數字（不含 WiFi 訊號）</span></li>
+            <li><svg><use href="#i-check"/></svg><span>沒有使用中國籍的模型與 API</span></li>
+          </ul>
+        </div>
+        <table class="compare">
+          <thead><tr><th scope="col"><span class="sr">項目</span></th><th scope="col">浴室守護</th><th scope="col">攝影機／穿戴裝置</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">拍到畫面</th><td>不會</td><td>攝影機會</td></tr>
+            <tr><th scope="row">洗澡的時候</th><td>照常偵測</td><td>手環常被拿下</td></tr>
+            <tr><th scope="row">長輩要做的事</th><td>什麼都不用</td><td>記得穿戴、充電</td></tr>
+            <tr><th scope="row">需要的硬體</th><td>兩片 ESP32</td><td>鏡頭或專用手環</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="faq" aria-labelledby="faq-title">
+    <div class="wrap faq">
+      <h2 id="faq-title">家人最常問的事</h2>
+      <div class="qa" id="qa">
+        <details><summary>會拍到或錄到長輩嗎？<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>不會。系統沒有鏡頭也沒有麥克風，只讀兩片 ESP32 之間 WiFi 訊號的細微變化（CSI）。人走動、坐著、倒下時，訊號變化的樣子不同，模型從這些變化判斷狀態。</p></div></details>
+        <details><summary>什麼時候會發跌倒警報？<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>訊號突然大幅變化（至少是空浴室的 3.5 倍）之後，再看 7.5 秒「倒下後是不是不動」，模型把握度到 0.40 才發警報。</p></div></details>
+        <details><summary>「看不清楚」是什麼意思？<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>訊號太少、中斷或太吵時，系統會承認看不清楚，先暫停判斷。持續 10 秒就通知家人「系統暫時無法監測」，請直接聯絡長輩。坐馬桶時人會擋住訊號，也會出現這個狀態。</p></div></details>
+        <details><summary>AI 摘要會不會亂講？<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>數字都是程式從紀錄算出來的，AI 只負責寫成白話。寫完程式會逐一核對：數字要在紀錄裡、不能推論疾病或情緒、不能給醫療建議，不符合就改顯示系統整理的重點。</p></div></details>
+        <details><summary>需要什麼設備？<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>兩片 ESP32-S3 開發板，和一台放在浴室外的電腦。板子放在浴室兩端、離地約 60 公分，接上電源就能用。</p></div></details>
+        <details><summary>能取代緊急救援嗎？<span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>不能。系統是多一層提醒，沒有警報不等於沒有跌倒；有疑慮請直接聯絡長輩，或撥打緊急電話。</p></div></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="final" aria-labelledby="final-title">
+    <div class="wrap">
+      <h2 id="final-title">打開儀表板，<br>看看浴室現在的狀況。</h2>
       <p>即時狀態、每日作息摘要、跌倒警報紀錄，都在同一個地方。</p>
-      <div class="cta"><a class="btn light" href="/app">進入儀表板<svg class="i" style="width:17px;height:17px"><use href="#i-arrow"/></svg></a></div>
+      <a class="btn solid" href="/app">進入儀表板</a>
     </div>
+    <div class="wordmark" aria-hidden="true">浴室守護</div>
   </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <div><b>浴室守護</b>　無鏡頭的長輩浴室跌倒偵測<br>2026 全國 AI 專題創意競賽・決賽展示</div>
-    <div>本系統只依浴室的使用紀錄整理，不是醫療判斷；有疑慮請直接聯絡長輩。</div>
+    <span>浴室守護：無鏡頭的長輩浴室跌倒偵測。2026 全國 AI 專題創意競賽決賽展示</span>
+    <span>本系統只依浴室的使用紀錄整理，不是醫療判斷；有疑慮請直接聯絡長輩。</span>
   </div>
 </footer>
+
+<script>
+(() => {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = (id) => document.getElementById(id);
+
+  /* ---------- 首屏：WiFi 子載波訊號（示意動畫，不是真實資料） ----------
+     劇本（秒）：沒有人 → 有人走進來 → 倒下（尖峰）→ 不動，觀察 7.5 秒 → 發出警報 → 重來 */
+  const SCRIPT = [
+    { at: 0, e: .06, t: "浴室沒有人", s: "訊號很平靜（背景是 48 個子載波的示意）" },
+    { at: 3.5, e: .55, t: "有人走進浴室", s: "人一動，WiFi 反射的路徑就跟著變" },
+    { at: 9, e: 0, fall: true, t: "訊號突然大幅變化", s: "超過空浴室的 3.5 倍，開始觀察" },
+    { at: 9.8, e: .035, t: "觀察 7.5 秒：有沒有在動", s: "跌倒的人躺著不動，坐下的人還會繼續動" },
+    { at: 16.5, e: .035, alarm: true, t: "可能跌倒，發出警報", s: "倒下後約 8 秒，同時通知家人手機" },
+    { at: 22.5, e: .06, t: "浴室沒有人", s: "示意動畫，重新播放" },
+  ];
+  const LOOP = 24, FALL = 9, ALARM = 16.5, END = 22.5;
+  const cv = $("signal"), ctx = cv.getContext("2d");
+  const N = 48, SPAN = 12, RATE = 30, M = SPAN * RATE;   // 48 條線、畫面寬 = 12 秒、每秒 30 個點
+  const buf = Array.from({ length: N }, () => new Float32Array(M));
+  const ph = Array.from({ length: N }, (_, i) => [Math.random() * 6.28, Math.random() * 6.28, .6 + (i % 7) * .07]);
+  let head = 0, simT = -SPAN, fallT = null, stage = -1, W = 0, H = 0, visible = true;
+  const ro = $("readout"), roT = $("ro-t"), roS = $("ro-s");
+  const font = getComputedStyle(document.body).fontFamily;
+
+  function resize() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function sample(t) {
+    const lt = ((t % LOOP) + LOOP) % LOOP;
+    let k = 0; SCRIPT.forEach((x, i) => { if (lt >= x.at) k = i; });
+    const s = SCRIPT[k];
+    if (k !== stage) {
+      stage = k;
+      if (s.fall) fallT = t;
+      if (k === 0 || k === SCRIPT.length - 1) fallT = null;
+      roT.textContent = s.t; roS.textContent = s.s;
+      ro.classList.toggle("alarm", !!s.alarm);
+    }
+    let e = s.e;
+    if (lt >= FALL && lt < 9.8) e = 3.2 * Math.exp(-(lt - FALL) * 5.5) + .05;   // 倒下的尖峰
+    if (lt >= 3.5 && lt < 4.5) e *= (lt - 3.5);                                // 走進來，慢慢變大
+    for (let i = 0; i < N; i++) {
+      const [a, b, f] = ph[i];
+      const walk = Math.sin(t * 2.3 * f + a + i * .35) * Math.sin(t * .9 + b);
+      buf[i][head] = e * (walk * .7 + (Math.random() - .5) * .9) + Math.sin(t * .5 + a) * .04;
+    }
+    head = (head + 1) % M;
+  }
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    const top = H * .2, bottom = H * .92, gap = (bottom - top) / N;
+    const x0 = W * .16, x1 = W * 1.02;
+    const lt = simT % LOOP;
+    if (fallT !== null) {                         // 倒下之後的觀察窗
+      const age = simT - fallT;
+      const fx = x1 - (age / SPAN) * (x1 - x0);
+      const w = Math.min(age, 7.5) / SPAN * (x1 - x0);
+      const alarm = lt >= ALARM && lt < END;
+      ctx.fillStyle = alarm ? "rgba(226,85,63,.11)" : "rgba(143,211,193,.07)";
+      ctx.fillRect(fx, top - 34, w, bottom - top + 44);
+      ctx.strokeStyle = alarm ? "rgba(226,85,63,.9)" : "rgba(143,211,193,.55)";
+      ctx.lineWidth = 1.2; ctx.setLineDash([4, 5]);
+      ctx.beginPath(); ctx.moveTo(fx, top - 34); ctx.lineTo(fx, bottom + 10); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = alarm ? "#ffb4a6" : "rgba(255,255,255,.72)";
+      ctx.font = "500 13px " + font;
+      ctx.fillText(alarm ? "可能跌倒" : "倒下", fx + 8, top - 14);
+    }
+    for (let i = 0; i < N; i++) {
+      const depth = i / (N - 1);
+      const y = top + i * gap, amp = gap * (2.4 + depth * 3.2), shift = (1 - depth) * W * .05;
+      ctx.beginPath();
+      for (let j = 0; j < M; j++) {
+        const v = buf[i][(head + j) % M];
+        const x = x0 + shift + (j / (M - 1)) * (x1 - x0 - shift);
+        j ? ctx.lineTo(x, y - v * amp) : ctx.moveTo(x, y - v * amp);
+      }
+      ctx.strokeStyle = `rgba(143,211,193,${.12 + depth * .5})`;
+      ctx.lineWidth = .8 + depth * .7;
+      ctx.stroke();
+    }
+  }
+  let last = performance.now(), acc = 0;
+  function frame(now) {
+    if (visible) {
+      acc += Math.min(now - last, 100) / 1000;
+      while (acc >= 1 / RATE) { simT += 1 / RATE; sample(simT); acc -= 1 / RATE; }
+      draw();
+    }
+    last = now;
+    requestAnimationFrame(frame);
+  }
+  resize();
+  addEventListener("resize", () => { resize(); if (reduce) draw(); });
+  for (let k = 0; k < M; k++) { simT += 1 / RATE; sample(Math.min(simT, -1e-6)); }   // 先用「沒有人」填滿 12 秒，開場從頭播
+  simT = 0; draw();
+  if (reduce) {
+    while (simT % LOOP < 13) { simT += 1 / RATE; sample(simT); }   // 減少動態效果：停在「觀察 7.5 秒」那一刻
+    draw();
+  } else {
+    new IntersectionObserver(([en]) => { visible = en.isIntersecting && !document.hidden; }).observe(cv);
+    document.addEventListener("visibilitychange", () => { visible = !document.hidden; });
+    requestAnimationFrame(frame);
+  }
+  const ready = () => document.documentElement.classList.add("ready");
+  requestAnimationFrame(() => requestAnimationFrame(ready));
+  setTimeout(ready, 400);                         // 分頁在背景時 rAF 不跑：標題還是要出現
+
+  /* ---------- 導覽列 ---------- */
+  const nav = $("nav"), hero = document.querySelector(".hero");
+  let lastY = scrollY;
+  const onScroll = () => {
+    const y = scrollY;
+    nav.classList.toggle("solid", y > hero.offsetHeight - 90);
+    if (y > 400 && y > lastY + 4 && !nav.matches(":focus-within")) nav.classList.add("hide");
+    else if (y < lastY - 4 || y < 400) nav.classList.remove("hide");
+    lastY = y;
+  };
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
+
+  /* ---------- 示意用的一週紀錄（固定的假資料，只是畫面示意） ---------- */
+  const pattern = (d, h) => {
+    const base = [0, 0, 0, 0, 0, 0, 2, 3, 1, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 2, 3, 2, 1, 0][h];
+    const night = (h === 2 && d % 3 === 0) ? 2 : 0;
+    const odd = (d === 6 && h === 15) ? 5 : (d === 6 && h === 3) ? 2 : 0;
+    return Math.min(5, Math.max(base, night, odd) + ((d * 7 + h * 3) % 11 === 0 ? 1 : 0));
+  };
+  const days = ["12/9", "12/10", "12/11", "12/12", "12/13", "12/14", "12/15"];
+  $("mock-week").innerHTML = days.map((d, i) => `<span>${d}</span>` + Array.from({ length: 24 }, (_, h) => `<i class="l${pattern(i, h)}"></i>`).join("")).join("");
+  $("mini-week").innerHTML = Array.from({ length: 24 * 5 }, (_, k) => `<i class="l${pattern(2 + Math.floor(k / 24), k % 24)}" style="--k:${k}"></i>`).join("");
+
+  /* ---------- 12 次跌倒，抓到 7 次（只是排列方式；數量 = 7/12） ---------- */
+  const hits = [1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0];
+  $("dots").innerHTML = hits.map((h, i) => `<i class="${h ? "hit" : ""}" style="--k:${hits.slice(0, i).filter(Boolean).length}"></i>`).join("");
+
+  /* ---------- 隱私：一串數字（示意） ---------- */
+  const stream = $("stream");
+  const nums = () => Array.from({ length: 60 }, () => (90 + Math.random() * 20).toFixed(1)).join(" ");
+  stream.textContent = nums();
+  if (!reduce) setInterval(() => { const r = stream.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0) stream.textContent = nums(); }, 900);
+
+  /* ---------- AI 摘要打字 ---------- */
+  const text = "今天進出浴室 7 次，和平常差不多。夜間進出 1 次。下午有一次停留 40.6 分鐘，比平常久，建議撥個電話關心一下。";
+  const typeEl = $("type");
+  function type() {
+    if (reduce) { typeEl.textContent = text; return; }
+    let i = 0;
+    const tick = () => { typeEl.textContent = text.slice(0, ++i); if (i < text.length) setTimeout(tick, 42); };
+    tick();
+  }
+
+  /* ---------- 捲到才播放（各播一次） ---------- */
+  const once = (el, fn, th = .35) => {
+    if (reduce || !("IntersectionObserver" in window)) { el.classList.add("in"); fn && fn(); return; }
+    const io = new IntersectionObserver(([en]) => { if (en.isIntersecting) { el.classList.add("in"); fn && fn(); io.disconnect(); } }, { threshold: th });
+    io.observe(el);
+  };
+  once($("notice"), null, .6);
+  once($("tl"), null, .5);
+  once($("mini-week"), null, .4);
+  once($("dots"), null, .5);
+  once($("bubble"), type, .6);
+
+  /* ---------- 運作方式：右邊的圖捲到哪，左邊亮哪一步 ---------- */
+  const steps = [...document.querySelectorAll("#steps li")], panels = [...document.querySelectorAll(".panel")];
+  const pio = new IntersectionObserver((ens) => {
+    ens.forEach((en) => {
+      if (!en.isIntersecting) return;
+      const i = +en.target.dataset.i;
+      steps.forEach((s) => s.classList.toggle("on", +s.dataset.i === i));
+      panels.forEach((p) => p.classList.toggle("on", +p.dataset.i === i));
+    });
+  }, { rootMargin: "-45% 0px -45% 0px" });
+  panels.forEach((p) => pio.observe(p));
+  if (reduce) panels.forEach((p) => p.classList.add("on"));
+
+  /* ---------- 常見問題：展開、收合有高度動畫 ---------- */
+  document.querySelectorAll("#qa details").forEach((d) => {
+    const sum = d.querySelector("summary"), ans = d.querySelector(".ans");
+    sum.addEventListener("click", (ev) => {
+      if (reduce || !ans.animate) return;
+      ev.preventDefault();
+      if (d.open) {
+        const h = ans.offsetHeight;
+        d.classList.add("closing");
+        ans.animate([{ height: h + "px", opacity: 1 }, { height: "0px", opacity: 0 }], { duration: 380, easing: "cubic-bezier(.2,.7,.1,1)" })
+          .onfinish = () => { d.open = false; d.classList.remove("closing"); };
+      } else {
+        d.open = true;
+        const h = ans.offsetHeight;
+        ans.animate([{ height: "0px", opacity: 0 }, { height: h + "px", opacity: 1 }], { duration: 480, easing: "cubic-bezier(.2,.7,.1,1)" });
+      }
+    });
+  });
+})();
+</script>
 </body>
 </html>

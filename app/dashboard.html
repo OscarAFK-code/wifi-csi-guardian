@@ -334,6 +334,49 @@ td.when { font-weight: 600; } td.when .ic { color: var(--alert); margin-right: 6
   #al-body td.act::before { content: none; }
 }
 @media print { .side, .tabbar, .btn { display: none !important; } .main { margin-left: 0; } .card, .kpi { box-shadow: none; } }
+
+/* =====================================================================
+   決賽版設計（和首頁 landing.html 同一套）：夜色深青、瓷白、青瓷；標題用宋體；
+   動畫：切換分頁時內容依序升起、數字從舊值滾到新值、一週磁磚依序出現、側欄目前分頁的指示條。
+   只在畫面真的換了資料時才播（每 30 秒自動更新、數字沒變就不動）；減少動態效果時全部關閉。
+   ===================================================================== */
+:root {
+  --font: "Avenir Next", "PingFang TC", "Noto Sans TC", -apple-system, system-ui, sans-serif;
+  --display: "Songti TC", "Noto Serif TC", "Noto Serif CJK TC", serif;
+  --num: "Avenir Next", "Helvetica Neue", "PingFang TC", system-ui, sans-serif;
+  --bg: #f3f6f5; --ink: #0f2321; --deep: #0a2a2b;
+  --brand: #0e6a60; --brand-2: #0a524a; --brand-soft: #e0f1ec;
+  --line: #dde6e3;
+  --shadow: 0 1px 0 rgba(15, 35, 33, .03), 0 18px 40px -30px rgba(10, 42, 43, .4);
+  --ease: cubic-bezier(.2, .7, .1, 1);
+}
+.top h1 { font: 300 2rem/1.2 var(--display); letter-spacing: -.005em; }
+.live h2 { font: 400 1.65rem/1.35 var(--display); }
+.card { border-color: rgba(15, 35, 33, .07); border-radius: 22px; }
+.card-hd h3 { font-weight: 600; }
+.btn { transition: background .25s var(--ease), transform .2s var(--ease); }
+.btn:active { transform: scale(.97); }
+.side { background: var(--deep); }
+.menu a { transition: background .25s var(--ease), color .25s var(--ease); }
+.menu a[aria-current="page"] { background: rgba(143, 211, 193, .13); }
+.menu a[aria-current="page"]::before { content: ""; position: absolute; left: -16px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0;
+  background: #8fd3c1; animation: navbar .45s var(--ease); }
+@keyframes navbar { from { transform: scaleY(0); } }
+.kpi .val, .today-stats b { font-weight: 600; letter-spacing: -.015em; }
+.kpi .bar i { transition: width .9s var(--ease); }
+/* 切換分頁：內容依序升起 */
+.page.enter > * { animation: rise .6s var(--ease) both; }
+.page.enter > *:nth-child(2) { animation-delay: .06s; } .page.enter > *:nth-child(3) { animation-delay: .12s; }
+.page.enter > *:nth-child(4) { animation-delay: .18s; } .page.enter > *:nth-child(n+5) { animation-delay: .24s; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+/* 一週磁磚：一列一列、一格一格出現 */
+.wall.reveal .tile { animation: tile .5s var(--ease) both; animation-delay: calc(var(--r, 0) * 45ms + var(--c, 0) * 12ms); }
+@keyframes tile { from { opacity: 0; transform: scale(.4); } }
+/* 數字換了：輕輕亮一下 */
+.bump { animation: bump .8s var(--ease); }
+@keyframes bump { 0% { color: var(--brand); } }
+@media (prefers-reduced-motion: reduce) { .page.enter > *, .wall.reveal .tile, .bump { animation: none !important; } }
+@media (max-width: 760px) { .top h1 { font-size: 1.45rem; } .live h2 { font-size: 1.3rem; } }
 </style>
 </head>
 <body>
@@ -960,6 +1003,58 @@ $("set-big").onchange = () => {
 route(); loadSource(); refreshStatus(); loadAiCfg();
 setInterval(refreshStatus, 2000);
 setInterval(() => { if (src !== "simulated") { loadDay(); loadWeek(); loadAlerts(); } }, 30000);
+
+// ---------- 動畫（決賽版設計）：只在畫面真的換了東西時才播 ----------
+(() => {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) return;
+  // 1) 切換分頁：內容依序升起
+  const enter = () => {
+    const pg = document.querySelector(".page:not([hidden])");
+    if (!pg) return;
+    pg.classList.remove("enter"); void pg.offsetWidth; pg.classList.add("enter");
+    setTimeout(() => pg.classList.remove("enter"), 1000);
+  };
+  addEventListener("hashchange", enter);
+  enter();
+  // 2) 數字：從舊值滾到新值（第一次從 0 開始）；30 秒自動更新時數字沒變就不動
+  const prev = {};                                  // 每個數字位置上一次顯示的值
+  const roll = (node) => {
+    const t = node.firstChild;
+    if (!t || t.nodeType !== 3) return;
+    const m = t.textContent.match(/^(\s*)(\d+(?:\.\d+)?)(\s*)$/);
+    if (!m) return;
+    const key = node.closest("[id]")?.id + ":" + [...node.parentElement.parentElement.children].indexOf(node.parentElement);
+    const to = parseFloat(m[2]), dec = (m[2].split(".")[1] || "").length;
+    const from = prev[key] ?? 0;
+    prev[key] = to;
+    if (from === to) return;
+    const t0 = performance.now(), dur = 900;
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      t.textContent = m[1] + (from + (to - from) * e).toFixed(dec) + m[3];
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
+  const watchNums = (id, sel) => {
+    const box = document.getElementById(id);
+    if (!box) return;
+    new MutationObserver(() => box.querySelectorAll(sel).forEach(roll)).observe(box, { childList: true });
+  };
+  watchNums("kpis", ".kpi .val");
+  watchNums("ov-stats", "b");
+  // 3) 一週磁磚：換了資料來源或週次才重播
+  const wall = document.getElementById("wall");
+  let wallKey = "";
+  if (wall) new MutationObserver(() => {
+    const k = [...wall.querySelectorAll(".date")].map((d) => d.textContent).join("|") + "|" + (wall.querySelectorAll(".tile.l1,.tile.l2,.tile.l3,.tile.l4,.tile.l5").length);
+    if (k === wallKey) return;
+    wallKey = k;
+    wall.querySelectorAll(".tiles").forEach((row, r) => row.querySelectorAll(".tile").forEach((c, i) => { c.style.setProperty("--r", r); c.style.setProperty("--c", i); }));
+    wall.classList.remove("reveal"); void wall.offsetWidth; wall.classList.add("reveal");
+  }).observe(wall, { childList: true });
+})();
 </script>
 </body>
 </html>
