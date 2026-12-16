@@ -40,10 +40,12 @@ def _seg(tm, mi, c, rng):
     return mi[a:b]
 
 
-def features(s, tm, mi, i, cal):
-    """一個候選（tm[i]）的特徵。全部用「÷ 校正動作指數」的倍數，換天、換環境比較穩"""
+def features(s, tm, mi, i, cal, post=POST):
+    """一個候選（tm[i]）的特徵。全部用「÷ 校正動作指數」的倍數，換天、換環境比較穩
+    post：「倒下後」的觀察窗（秒）。浴室模型一律用預設 POST（凍結）；展場模式與決賽補充實驗可以縮短"""
     c, base = tm[i], cal.mi
-    pre, mid, post = (_seg(tm, mi, c, r) / base for r in (PRE, MID, POST))
+    win_post = post
+    pre, mid, post = (_seg(tm, mi, c, r) / base for r in (PRE, MID, win_post))
     pre = pre if len(pre) else np.array([mi[i] / base])
     post = post if len(post) else np.array([mi[i] / base])
     pk = mi[i] / base
@@ -57,7 +59,7 @@ def features(s, tm, mi, i, cal):
         hi += 1
     width = tm[hi] - tm[lo]
     p_pre = s.x[_span(s.t, c + PRE[0], c + PRE[1])].mean(axis=0)
-    p_post = s.x[_span(s.t, c + POST[0], c + POST[1])].mean(axis=0)
+    p_post = s.x[_span(s.t, c + win_post[0], c + win_post[1])].mean(axis=0)
     d = p_post - p_pre
     f = [pk, width, pre.mean(), pre.max(), np.percentile(pre, 10), mid.mean(), mid.max(),
          post.mean(), np.median(post), np.percentile(post, 90), post.max(),
@@ -69,20 +71,20 @@ def features(s, tm, mi, i, cal):
     return f
 
 
-def session_candidates(s, tm, mi, cal, k=K_CAND):
+def session_candidates(s, tm, mi, cal, k=K_CAND, post=POST):
     """一個 session 的所有候選：時間、特徵、標籤（1 跌倒 / 0 不是 / -1 不確定）、受試者
     不確定 = 在跌倒的評估範圍內（尖峰前 3 秒～後 2 秒）但離尖峰超過 1.5 秒：可能是倒下前調整、倒下後的餘波，
     訓練時不用；評估時照樣算（交給 events.evaluate 判斷有沒有對上跌倒）。
     受試者 = 候選時刻「最近開始的那一列」的受試者（區塊之間的空檔算給上一個人）。"""
     idx = find_candidates(tm, mi, cal.mi, k)
-    idx = idx[(tm[idx] + PRE[0] >= s.t[0]) & (tm[idx] + POST[1] <= s.t[-1])]
+    idx = idx[(tm[idx] + PRE[0] >= s.t[0]) & (tm[idx] + post[1] <= s.t[-1])]
     idx = idx[~cal.overlaps(tm[idx], half=-PRE[0])]
     peaks = np.array([f["peak"] for f in s.falls])
     row_starts = np.array([r["t_start"] for r in s.rows])
     X, y, owner, fall_id = [], [], [], []
     for i in idx:
         c = tm[i]
-        X.append(features(s, tm, mi, i, cal))
+        X.append(features(s, tm, mi, i, cal, post))
         d = c - peaks if len(peaks) else np.array([np.inf])
         j = int(np.argmin(np.abs(d)))
         if abs(d[j]) <= POS_TOL:

@@ -102,6 +102,7 @@ class Engine:
         self.thr = float(model["fall_threshold"])
         self.k = float(model["k_cand"])
         self.n_smooth = int(model["smooth"])
+        self.post = tuple(model.get("post", cands.POST))   # 倒下後觀察窗；浴室模型沒有這個欄位 → 預設（凍結）
         self.on_alarm = on_alarm or (lambda *a: None)
         self.log = log
         self.reset("開始")
@@ -251,10 +252,10 @@ class Engine:
         S = _View(self.sm.T, self.sm.X)
         for i in pk:
             c = tm[i]
-            if c <= self.done_until or c < self.detect_from or c + cands.POST[1] > now:
+            if c <= self.done_until or c < self.detect_from or c + self.post[1] > now:
                 continue
             self.done_until = c
-            f = cands.features(S, tm, mi, i, self.cal)
+            f = cands.features(S, tm, mi, i, self.cal, self.post)
             p = float(self.m["fall_model"].predict_proba(np.array([f], np.float32))[0, 1])
             alarm = p >= self.thr
             if alarm and self.gate is not None and self.gate_now is not None \
@@ -276,7 +277,8 @@ class BoothRule:
     """展場模式的「模型」：和 RF 吃同一組 33 個候選特徵（candidates.features，都是 ÷ 現場校正值的倍數），
     但用看得懂的規則判斷：尖峰夠高、倒下後 2.5～7.5 秒夠靜。輸出 P = 符合的條件比例（3 條全中 = 1.0）"""
 
-    DEFAULTS = {"k_cand": 3.5, "smooth": 10, "peak_x_min": 4.0, "post_mean_max": 1.8, "post_frac_lt2_min": 0.7}
+    DEFAULTS = {"k_cand": 3.5, "smooth": 10, "peak_x_min": 4.0, "post_mean_max": 1.8, "post_frac_lt2_min": 0.7,
+                "post_end": 7.5}
 
     def __init__(self, path=BOOTH_CONFIG):
         cfg = dict(self.DEFAULTS)
@@ -297,7 +299,8 @@ class BoothRule:
     def as_model(self):
         """包成和 joblib 模型一樣的 dict，Engine 不用改"""
         return {"fall_model": self, "fall_threshold": 0.99, "k_cand": float(self.cfg["k_cand"]),
-                "smooth": int(self.cfg["smooth"]), "mode": "booth"}
+                "smooth": int(self.cfg["smooth"]), "mode": "booth",
+                "post": (cands.POST[0], float(self.cfg["post_end"]))}
 
 
 class _View:

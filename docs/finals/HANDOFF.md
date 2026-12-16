@@ -49,7 +49,7 @@
 | W5 架構文件 | P1 | ✅ | `finals/architecture`（從 `finals/dashboard` 開） | `docs/architecture/`：C4 情境圖＋容器圖（`build_c4.py` 產生 SVG，海報寬 ≥ 46 cm 字 ≥ 24 pt）、Event Schema（md＋json）＋一致性測試（32 passed）、介面契約 2 張、ADR-001 本機 vs 雲端、ADR-002 RF vs CNN。實機驗收後把圖上的「待驗收」拿掉（改 `build_c4.py` 重產）。合併順序：`finals/realtime-w1w2` → `finals/dashboard` → `finals/architecture` |
 | W8 詢答手冊、當天清單 | P1 | ✅ | `finals/qa` | `docs/finals/qa.md` 28 題（每題 30 秒答案＋出處，含淋浴開水沒測、兩人／寵物沒測、筆電當機發不出通知等誠實限制）；`docs/finals/checklist.md` 當天可勾選清單。待組員：Q24 分工、Q25 零件實際價格 |
 | W7 測試、CI、REPRODUCE.md | P1 | ✅ | `finals/tests`（從 `finals/integration` 開） | 新增 7 個測試（前處理、**離線＝即時一致**、已知跌倒會產生候選）→ 共 45 passed；GitHub Actions 每次 push 跑 pytest（不裝 PyTorch），第一次就綠燈；`REPRODUCE.md`：最終模型 SHA-256、commit、門檻、每張表的指令。**12/16 照文件重跑：規則版、RF、重播驗證的結果檔與圖全部逐位元相同，重新訓練的最終模型 SHA-256 和凍結的一樣**；CNN 成績也相同、前處理 npz 全部相同；README 改寫 |
-| （想法）換進階模型提高抓到率 | — | 💡 | `finals/model-upgrade` | 12/16 寫好成本規劃 `docs/finals/model_upgrade_plan.md`：方案 0 調展場規則（Claude 1～2 小時＋預演試倒）、方案 1 只換模型（半天，但沒有新考卷不能宣稱變好）、方案 2 錄 S05（新跌倒方式，訓練）＋S06（新考卷），你們 3 人約 2 小時＋Claude 約 1 天、0 元。**等使用者看完決定** |
+| 方案 0＋1：調展場規則、只換模型比較 | Claude | ✅ | `finals/model-upgrade` | 12/16 使用者決定只做方案 0＋1（不錄 S05/S06）。**方案 0**（`results/finals/booth_tune.md`）：觀察窗縮到 5 秒，警報早 2.5 秒，但誤報多 30～50% → 維持 7.5 秒；目前規則在浴室日常 49 次/時，備好「穩健」設定（5.0／1.5／0.8，日常少約 70%、抓到 40→33/48）寫在 `config/booth.yaml` 註解，預演誤報太多就換；`booth.yaml` 新增 `post_end`。**方案 1**（`results/finals/model_upgrade_dev.md`，開發集）：梯度提升樹、平均集成 F1 0.547／0.554 都不比凍結 RF 0.583 好；5 秒窗誤報變 3 倍 → **決賽維持凍結 RF**。凍結模型與初賽數字不變，47 tests passed |
 
 ## 開發機下一步（W1、W2 驗收）——照順序
 ```bash
@@ -94,7 +94,7 @@ python docs/finals/poster/build_poster.py       # → docs/finals/poster/out/pos
 ## 需要使用者決定或提供
 - ✅ **12/16 已合回 main**（使用者同意，快轉到 `finals/integration` 31cd43b，45 passed）。之後的新工作照舊開 `finals/<項目>` 分支，做完再合回 main
 - ⚠ **B 第三次被燒成 Arduino 程式**（12/15 晚開機檢查發現，編譯路徑是組員那台 Mac）。已備份到 `data/raw/20261215/` 並燒回。請組員**不要再拿 A、B 燒別的程式**；需要練習請用另外的板子。每次開工先跑 `tools/preflight.py`，紅燈「沒有收到 CSI_DATA」就先 `verify_flash`
-- 要不要做「進階模型」補充實驗？做的話 W3 那趟加錄新跌倒 session S05（約 40 分鐘）當新考卷（見 `docs/finals/model_upgrade_notes.md`）
+- ~~要不要做「進階模型」補充實驗~~ → 12/16 決定只做方案 0＋1，已完成（不錄 S05/S06）
 - W3 錄製時間與受試者（3 人 × 2 輪 ≈ 70 分鐘；錄之前開發機先做漂移檢查）
 - ✅ W3 出來了：日常 44 分鐘 0 次誤報（上界約 4 次/時），對外以這個為主；但一定要同時講「坐馬桶時 68% 無法判定」，不要只講 0 次
 - ⚠ 對外講 5.7 次/時要小心：初賽評估不算區塊之間（進出浴室、準備）的時間，S03 這段 6.4 分鐘有 2 次警報。W3 會把進出算進去，日常數字可能比 5.7 高 → 解說稿、海報講「期末測試的平常時段」，W3 出來後以 W3 為主

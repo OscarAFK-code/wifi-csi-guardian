@@ -126,3 +126,41 @@ def test_known_fall_produces_candidate(pair):
     assert np.min(np.abs(c - FALL_T)) <= cands.POS_TOL
     # 校正時段（開頭沒人 60 秒）不應該有候選
     assert np.all(c > rt.CAL_SEC)
+
+
+# ---------------- 展場模式：可以縮短「倒下後」觀察窗（方案 0，決賽） ----------------
+def test_booth_shorter_post_window_alarms_earlier():
+    d = synth.make(synth.fall_scenario(1))
+    t0 = d["lts"][0] / 1e6
+    out = {}
+    for end in (7.5, 5.0):
+        rule = rt.BoothRule()
+        rule.cfg["post_end"] = end
+        eng = rt.Engine(rule.as_model(), log=lambda s: None)
+        for a, b in rt.chunks(d["th"], 9):
+            eng.feed(d["lts"][a:b], d["agc"][a:b], d["fft"][a:b], d["raw"][a:b])
+            near = [c for c, p, al in eng.cands if al and abs(c - t0 - FALL_T) <= cands.POS_TOL]   # 不看通知冷卻
+            if near and end not in out:
+                out[end] = (near[0] - t0, eng.mi.T[-1] - t0)      # (候選時間, 發出警報當下的時間)
+        assert end in out, f"post_end={end} 跌倒沒有警報"
+        # 註：post_end=5 時，合成資料「走動 → 站定」也會觸發一次（站定 2.5～5 秒看起來像倒下後不動）
+        # → 縮短觀察窗的代價是誤報，要用真實資料量（ml/booth_tune.py）
+    (c75, at75), (c50, at50) = out[7.5], out[5.0]
+    assert abs(c75 - c50) < 0.2                              # 同一個尖峰
+    assert 7.4 <= at75 - c75 <= 8.0 and 4.9 <= at50 - c50 <= 5.5
+    assert at75 - at50 >= 2.0                                # 早約 2.5 秒
+
+
+def test_post_window_param_matches_realtime():
+    """改了觀察窗之後，離線（session 層級）和即時算出的特徵仍然一樣"""
+    d = synth.make(synth.fall_scenario(1))
+    rule = rt.BoothRule()
+    rule.cfg["post_end"] = 5.0
+    m = rule.as_model()
+    _, eng = rt.replay(None, m, d=d)
+    t, sm, tm, mi = offline(d, int(m["smooth"]))
+    pk = cands.find_candidates(tm, mi, eng.cal.mi, eng.k)
+    pk = [i for i in pk if tm[i] >= eng.detect_from and tm[i] + 5.0 <= tm[-1]]
+    assert np.allclose(tm[pk], [c for c, _, _ in eng.cands], atol=1e-6)
+    X = np.array([cands.features(rt._View(t, sm), tm, mi, i, eng.cal, m["post"]) for i in pk], np.float32)
+    assert np.allclose(m["fall_model"].predict_proba(X)[:, 1], [p for _, p, _ in eng.cands])

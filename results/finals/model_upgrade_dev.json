@@ -1,0 +1,281 @@
+{
+ "note": "決賽方案 1：開發集比較（S03 已看過），不是新成績；凍結的 RF 與初賽數字不變",
+ "runs": [
+  {
+   "model": "rf",
+   "post_end": 7.5,
+   "folds": {
+    "S01": {
+     "thr": 0.3,
+     "detected": 15,
+     "falls": 18,
+     "clear": "12/12",
+     "fa_per_hour": 19.6,
+     "f1": 0.663
+    },
+    "S02": {
+     "thr": 0.3,
+     "detected": 5,
+     "falls": 18,
+     "clear": "4/14",
+     "fa_per_hour": 8.7,
+     "f1": 0.37
+    },
+    "S03": {
+     "thr": 0.4,
+     "detected": 7,
+     "falls": 12,
+     "clear": "5/7",
+     "fa_per_hour": 5.7,
+     "f1": 0.667
+    }
+   },
+   "all_folds": {
+    "detected": 27,
+    "falls": 48,
+    "clear": "21/33",
+    "fa_per_hour": 11.8,
+    "f1": 0.583
+   },
+   "daily_S04a": {
+    "thr": 0.25,
+    "alarms": 5,
+    "top_p": [
+     0.437,
+     0.412,
+     0.399
+    ]
+   }
+  },
+  {
+   "model": "hgb",
+   "post_end": 7.5,
+   "folds": {
+    "S01": {
+     "thr": 0.15,
+     "detected": 15,
+     "falls": 18,
+     "clear": "11/12",
+     "fa_per_hour": 19.6,
+     "f1": 0.691
+    },
+    "S02": {
+     "thr": 0.6,
+     "detected": 5,
+     "falls": 18,
+     "clear": "4/14",
+     "fa_per_hour": 2.2,
+     "f1": 0.417
+    },
+    "S03": {
+     "thr": 0.6,
+     "detected": 5,
+     "falls": 12,
+     "clear": "5/7",
+     "fa_per_hour": 19.9,
+     "f1": 0.417
+    }
+   },
+   "all_folds": {
+    "detected": 25,
+    "falls": 48,
+    "clear": "20/33",
+    "fa_per_hour": 13.4,
+    "f1": 0.547
+   },
+   "daily_S04a": {
+    "thr": 0.2,
+    "alarms": 7,
+    "top_p": [
+     0.675,
+     0.551,
+     0.539
+    ]
+   }
+  },
+  {
+   "model": "avg",
+   "post_end": 7.5,
+   "folds": {
+    "S01": {
+     "thr": 0.35,
+     "detected": 14,
+     "falls": 18,
+     "clear": "11/12",
+     "fa_per_hour": 13.1,
+     "f1": 0.728
+    },
+    "S02": {
+     "thr": 0.55,
+     "detected": 4,
+     "falls": 18,
+     "clear": "3/14",
+     "fa_per_hour": 2.2,
+     "f1": 0.348
+    },
+    "S03": {
+     "thr": 0.4,
+     "detected": 6,
+     "falls": 12,
+     "clear": "5/7",
+     "fa_per_hour": 19.9,
+     "f1": 0.48
+    }
+   },
+   "all_folds": {
+    "detected": 24,
+    "falls": 48,
+    "clear": "19/33",
+    "fa_per_hour": 11.0,
+    "f1": 0.554
+   },
+   "daily_S04a": {
+    "thr": 0.55,
+    "alarms": 1,
+    "top_p": [
+     0.556,
+     0.436,
+     0.381
+    ]
+   }
+  },
+  {
+   "model": "rf",
+   "post_end": 5.0,
+   "folds": {
+    "S01": {
+     "thr": 0.1,
+     "detected": 16,
+     "falls": 18,
+     "clear": "12/12",
+     "fa_per_hour": 58.9,
+     "f1": 0.415
+    },
+    "S02": {
+     "thr": 0.2,
+     "detected": 5,
+     "falls": 18,
+     "clear": "4/14",
+     "fa_per_hour": 17.4,
+     "f1": 0.323
+    },
+    "S03": {
+     "thr": 0.2,
+     "detected": 8,
+     "falls": 12,
+     "clear": "6/7",
+     "fa_per_hour": 31.3,
+     "f1": 0.491
+    }
+   },
+   "all_folds": {
+    "detected": 29,
+    "falls": 48,
+    "clear": "22/33",
+    "fa_per_hour": 36.2,
+    "f1": 0.421
+   },
+   "daily_S04a": {
+    "thr": 0.25,
+    "alarms": 0,
+    "top_p": [
+     0.228,
+     0.204,
+     0.198
+    ]
+   }
+  },
+  {
+   "model": "hgb",
+   "post_end": 5.0,
+   "folds": {
+    "S01": {
+     "thr": 0.1,
+     "detected": 11,
+     "falls": 18,
+     "clear": "10/12",
+     "fa_per_hour": 30.5,
+     "f1": 0.456
+    },
+    "S02": {
+     "thr": 0.45,
+     "detected": 4,
+     "falls": 18,
+     "clear": "3/14",
+     "fa_per_hour": 6.5,
+     "f1": 0.32
+    },
+    "S03": {
+     "thr": 0.4,
+     "detected": 5,
+     "falls": 12,
+     "clear": "4/7",
+     "fa_per_hour": 17.0,
+     "f1": 0.435
+    }
+   },
+   "all_folds": {
+    "detected": 20,
+    "falls": 48,
+    "clear": "17/33",
+    "fa_per_hour": 18.1,
+    "f1": 0.421
+   },
+   "daily_S04a": {
+    "thr": 0.05,
+    "alarms": 2,
+    "top_p": [
+     0.099,
+     0.05,
+     0.047
+    ]
+   }
+  },
+  {
+   "model": "avg",
+   "post_end": 5.0,
+   "folds": {
+    "S01": {
+     "thr": 0.15,
+     "detected": 11,
+     "falls": 18,
+     "clear": "10/12",
+     "fa_per_hour": 32.7,
+     "f1": 0.418
+    },
+    "S02": {
+     "thr": 0.1,
+     "detected": 6,
+     "falls": 18,
+     "clear": "5/14",
+     "fa_per_hour": 21.8,
+     "f1": 0.353
+    },
+    "S03": {
+     "thr": 0.3,
+     "detected": 5,
+     "falls": 12,
+     "clear": "4/7",
+     "fa_per_hour": 17.0,
+     "f1": 0.435
+    }
+   },
+   "all_folds": {
+    "detected": 22,
+    "falls": 48,
+    "clear": "19/33",
+    "fa_per_hour": 24.4,
+    "f1": 0.408
+   },
+   "daily_S04a": {
+    "thr": 0.25,
+    "alarms": 0,
+    "top_p": [
+     0.141,
+     0.115,
+     0.103
+    ]
+   }
+  }
+ ]
+}
