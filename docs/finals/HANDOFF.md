@@ -50,6 +50,7 @@
 | W8 詢答手冊、當天清單 | P1 | ✅ | `finals/qa` | `docs/finals/qa.md` 28 題（每題 30 秒答案＋出處，含淋浴開水沒測、兩人／寵物沒測、筆電當機發不出通知等誠實限制）；`docs/finals/checklist.md` 當天可勾選清單。待組員：Q24 分工、Q25 零件實際價格 |
 | W7 測試、CI、REPRODUCE.md | P1 | ✅ | `finals/tests`（從 `finals/integration` 開） | 新增 7 個測試（前處理、**離線＝即時一致**、已知跌倒會產生候選）→ 共 45 passed；GitHub Actions 每次 push 跑 pytest（不裝 PyTorch），第一次就綠燈；`REPRODUCE.md`：最終模型 SHA-256、commit、門檻、每張表的指令。**12/16 照文件重跑：規則版、RF、重播驗證的結果檔與圖全部逐位元相同，重新訓練的最終模型 SHA-256 和凍結的一樣**；CNN 成績也相同、前處理 npz 全部相同；README 改寫 |
 | 方案 0＋1：調展場規則、只換模型比較 | Claude | ✅ | `finals/model-upgrade`（已合回 main） | 12/16 使用者決定只做方案 0＋1（不錄 S05/S06）。**方案 0**（`results/finals/booth_tune.md`）：觀察窗縮到 5 秒，警報早 2.5 秒，但誤報多 30～50% → 維持 7.5 秒；目前規則在浴室日常 49 次/時，備好「穩健」設定（5.0／1.5／0.8，日常少約 70%、抓到 40→33/48）寫在 `config/booth.yaml` 註解，預演誤報太多就換；`booth.yaml` 新增 `post_end`。**方案 1**（`results/finals/model_upgrade_dev.md`，開發集）：梯度提升樹、平均集成 F1 0.547／0.554 都不比凍結 RF 0.583 好；5 秒窗誤報變 3 倍 → **決賽維持凍結 RF**。凍結模型與初賽數字不變，47 tests passed |
+| 儀表板 v2（決賽版） | P1 | 🧪 | `finals/dashboard-v2` | 12/16 使用者要求全面改版：固定一組配色（拿掉主題選單）、首屏介紹＋即時狀態、作息報告改成數字卡＋「和平常不同」卡片＋建議、日期改成日曆、常見問題改字卡、加「三個步驟」說明；「模擬一週」改名「過去一週」，只留小標「示範資料」與一張問答字卡說明是示範資料（誠實揭露）。**AI 摘要改成系統自動產生**（拿掉「請 Claude 重寫」按鈕）：過去日期寫一次存資料庫；今天統計有變才重寫、最多 2 分鐘一次。設定頁可貼自己的 API 金鑰（`config/llm.local.json`，權限 600、不進 git、網頁只看得到最後 4 碼），供應商 Claude／OpenAI／Gemini／本機 Ollama；**DeepSeek、Qwen 等中國籍模型依競賽規定擋掉**（使用者原本提到 DeepSeek）。49 passed；電腦與手機版截圖檢查過。待：貼金鑰後實測 AI 摘要、重開儀表板 |
 
 ## 開發機下一步（W1、W2 驗收）——照順序
 ```bash

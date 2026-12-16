@@ -172,11 +172,13 @@ def template(stats):
 
 
 # ---------------- LLM ----------------
-def claude_llm(system, user):
-    """呼叫 Claude 一次；任何錯誤往外丟，由 generate() 改用範本"""
+def claude_llm(system, user, api_key=None, model=None):
+    """呼叫 Claude 一次；任何錯誤往外丟，由 generate() 改用範本。
+    api_key 沒給：SDK 自己找（ANTHROPIC_API_KEY 或 `ant auth login`）；給了：用儀表板設定頁貼的金鑰"""
     import anthropic
-    client = anthropic.Anthropic(timeout=30.0, max_retries=1)
-    kw = dict(model=MODEL, max_tokens=4000, system=system, output_config={"effort": "low"},
+    client = anthropic.Anthropic(timeout=45.0, max_retries=1, **({"api_key": api_key} if api_key else {}))
+    model = model or MODEL
+    kw = dict(model=model, max_tokens=4000, system=system, output_config={"effort": "low"},
               messages=[{"role": "user", "content": user}])
     # 伺服器端備援：主模型拒答時，API 自動改用其他模型重跑同一個請求（較新的 SDK 才有這個參數；舊版就不用）
     if "fallbacks" in inspect.signature(client.beta.messages.create).parameters:
@@ -190,13 +192,19 @@ def claude_llm(system, user):
     text = "".join(b.text for b in r.content if b.type == "text").strip()
     if not text:
         raise RuntimeError("沒有文字輸出")
-    return text, getattr(r, "model", MODEL)
+    return text, getattr(r, "model", model)
 
 
-def get_llm(mode):
-    """mode：auto（有裝 anthropic 就試）／anthropic（一定要用）／none（只用範本）"""
+def get_llm(mode, settings_path=None):
+    """mode：auto（儀表板設定頁有設定就用它；沒有就試 anthropic SDK）／anthropic（一定要用）／none（只用範本）"""
     if mode == "none":
         return None
+    import llm_settings
+    cfg = llm_settings.load(settings_path or llm_settings.PATH)
+    if cfg:
+        llm = llm_settings.make_llm(cfg)
+        if llm is not None:
+            return llm
     try:
         import anthropic  # noqa: F401
     except ImportError:
@@ -225,19 +233,23 @@ def generate(stats, llm=None):
     method = "llm" if body is not None else "template"
     if body is None:
         body = template(stats)
-    return {"text": f"{label}{body}{ENDING}", "body": body, "method": method, "model": model, "problems": problems}
+    return {"text": f"{label}{body}{ENDING}", "body": body, "label": label, "ending": ENDING,
+            "method": method, "model": model, "problems": problems}
 
 
-def get_report(con, stats, llm_mode="auto", refresh=False):
-    """有快取就用快取（同一天只叫一次 LLM）；今天的即時資料一直在變，不快取"""
+def get_report(con, stats, llm_mode="auto", refresh=False, llm=None):
+    """有快取就用快取（同一天只叫一次 LLM）；今天的即時資料一直在變，不快取。llm 給了就直接用（儀表板）"""
     today = datetime.now(TZ).date().isoformat()
     cacheable = stats["date"] != today
     if cacheable and not refresh:
         r = con.execute("SELECT * FROM reports WHERE date=? AND source=?", (stats["date"], stats["source"])).fetchone()
         if r is not None:
-            return {"text": r["text"], "method": r["method"], "model": r["model"],
-                    "problems": json.loads(r["problems"] or "[]"), "cached": True}
-    rep = generate(stats, get_llm(llm_mode))
+            label = "【模擬資料】" if stats["source"] == "simulated" else ("【重播展示】" if stats["source"] == "replay" else "")
+            body = r["text"][len(label):] if r["text"].startswith(label) else r["text"]
+            body = body[:-len(ENDING)] if body.endswith(ENDING) else body
+            return {"text": r["text"], "body": body, "label": label, "ending": ENDING, "method": r["method"],
+                    "model": r["model"], "problems": json.loads(r["problems"] or "[]"), "cached": True}
+    rep = generate(stats, llm if llm is not None else get_llm(llm_mode))
     if cacheable:
         con.execute("INSERT OR REPLACE INTO reports VALUES (?,?,?,?,?,?,?)",
                     (stats["date"], stats["source"], rep["text"], rep["method"], rep["model"],

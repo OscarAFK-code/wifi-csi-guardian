@@ -1,5 +1,6 @@
 """W4：事件紀錄、每日統計、LLM 報告的檢查與備援、儀表板 API（不需要網路、金鑰、板子）"""
 import json
+import os
 from datetime import date, datetime
 
 import pytest
@@ -200,3 +201,39 @@ def test_dashboard_http_rejects_foreign_host_and_origin(tmp_path):
         assert code("/api/review", "POST", {"Origin": base, "Content-Type": "application/json"}, body) == 200
     finally:
         srv.shutdown()
+
+
+# ---------------- 儀表板 LLM 設定（決賽 v2） ----------------
+def test_llm_settings_save_mask_and_ban(tmp_path):
+    import llm_settings as ls
+    p = str(tmp_path / "llm.local.json")
+    with pytest.raises(ValueError):
+        ls.save({"provider": "openai", "model": "deepseek-chat", "api_key": "k" * 20}, p)   # 競賽禁止的模型
+    with pytest.raises(ValueError):
+        ls.save({"provider": "deepseek", "model": "x", "api_key": "k" * 20}, p)             # 不在清單的供應商
+    with pytest.raises(ValueError):
+        ls.save({"provider": "anthropic", "model": "claude-opus-5-5", "api_key": ""}, p)     # 要金鑰
+    ls.save({"provider": "anthropic", "model": "", "api_key": "sk-test-0123456789abcd"}, p)
+    pub = ls.public(ls.load(p))
+    assert pub["model"] == "claude-opus-5-5" and pub["has_key"] and pub["key_tail"] == "abcd"
+    assert "sk-test" not in json.dumps(pub)                                                 # 網頁拿不到整把金鑰
+    ls.save({"provider": "anthropic", "model": "claude-opus-5-5", "api_key": ""}, p)        # 留白＝沿用
+    assert ls.load(p)["api_key"] == "sk-test-0123456789abcd"
+    assert oct(os.stat(p).st_mode & 0o777) == "0o600"
+
+
+def test_dashboard_report_uses_configured_llm(tmp_path, monkeypatch):
+    import llm_settings as ls
+    from dashboard import API
+    db = str(tmp_path / "e.db")
+    simulate(connect(db), D, days=10, seed=1)
+    sp = str(tmp_path / "llm.local.json")
+    ls.save({"provider": "anthropic", "model": "claude-opus-5-5", "api_key": "sk-test-0123456789abcd"}, sp)
+    s = daily_stats(connect(db), D, "simulated")
+    body = dr.template(s)                    # 用範本當「LLM 的輸出」：數字一定都對得上
+    calls = []
+    monkeypatch.setattr(ls, "make_llm", lambda cfg: (lambda sy, us: (calls.append(1), (body, "fake-model"))[1]))
+    api = API(db, "auto", status_path=str(tmp_path / "s.json"), settings_path=sp)
+    rep = api.report({"source": "simulated"})
+    assert rep["method"] == "llm" and rep["body"] == body and rep["by"] == "Anthropic Claude" and rep["llm_ready"]
+    assert api.report({"source": "simulated"})["cached"] is True and len(calls) == 1

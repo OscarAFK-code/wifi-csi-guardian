@@ -21,7 +21,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from daily_report import get_report  # noqa: E402
+import llm_settings  # noqa: E402
+from daily_report import facts, generate, get_llm, get_report  # noqa: E402
 from daily_stats import TZ, available_dates, day_range, daily_stats  # noqa: E402
 from event_store import DB_PATH, SOURCES, STATUS_PATH, ZH, connect, fetch  # noqa: E402
 
@@ -32,9 +33,11 @@ LOCK = threading.Lock()
 class API:
     """所有資料查詢都在這裡（和 HTTP 分開，方便測試）"""
 
-    def __init__(self, db_path, llm_mode="auto", status_path=STATUS_PATH):
-        self.db_path, self.llm_mode, self.status_path = db_path, llm_mode, status_path
+    def __init__(self, db_path, llm_mode="auto", status_path=STATUS_PATH, settings_path=llm_settings.PATH):
+        self.db_path, self.llm_mode, self.status_path, self.settings_path = db_path, llm_mode, status_path, settings_path
         self.con = connect(db_path)
+        self._live = {}                      # 今天（即時）的報告：(日期, 來源) → (事實的雜湊, 報告, 產生時間)
+        self._gen = threading.Lock()         # 同時只叫一次 LLM：重複的請求等前一個寫好，直接拿快取
 
     def _date(self, q, source):
         if q.get("date"):
@@ -47,7 +50,9 @@ class API:
 
     def days(self, q):
         source = q.get("source", "simulated")
-        return {"source": source, "dates": [d.isoformat() for d in available_dates(self.con, source)]}
+        ds = available_dates(self.con, source)
+        return {"source": source, "dates": [d.isoformat() for d in ds],
+                "flags": {d.isoformat(): len(daily_stats(self.con, d, source)["flags"]) for d in ds}}
 
     def day(self, q):
         source = q.get("source", "simulated")
@@ -70,19 +75,76 @@ class API:
                         "has_data": s["has_data"], "flags": len(s["flags"])})
         return {"days": out}
 
+    def _llm(self):
+        if self.llm_mode == "none":
+            return None, None
+        cfg = llm_settings.load(self.settings_path)
+        if not cfg and not os.environ.get("ANTHROPIC_API_KEY"):
+            return None, None                # 設定頁沒設定、也沒有環境變數金鑰：不要每次都去打一個一定失敗的 API
+        llm = get_llm(self.llm_mode, self.settings_path)
+        return llm, (llm_settings.describe(cfg) if cfg and llm else ("Anthropic Claude" if llm else None))
+
     def report(self, q):
+        """系統主動用 LLM 改寫（不用按按鈕）。過去的日期：寫一次存進資料庫；
+        今天（即時）：資料一直在變 → 統計有變才重寫，而且最多 2 分鐘一次，中間先給規則版"""
         source = q.get("source", "simulated")
         with LOCK:
             d = self._date(q, source)
             st = daily_stats(self.con, d, source)
-        refresh = q.get("refresh") == "1"
-        # 今天的資料還在累積、頁面每 30 秒更新一次：預設用規則版，按「用 LLM 重寫」才呼叫 LLM（不浪費額度）
-        mode = self.llm_mode if (st["date"] != datetime.now(TZ).date().isoformat() or refresh) else "none"
-        con = connect(self.db_path)          # 呼叫 LLM 可能要幾秒：用自己的連線，不擋住狀態燈的查詢
+        llm, by = self._llm()
+        with self._gen:
+            con = connect(self.db_path)      # 呼叫 LLM 可能要幾秒：用自己的連線，不擋住狀態燈的查詢
+            try:
+                if st["date"] != datetime.now(TZ).date().isoformat():
+                    rep = get_report(con, st, "none" if llm is None else self.llm_mode,
+                                     refresh=q.get("refresh") == "1", llm=llm)
+                else:
+                    key, h = (st["date"], source), json.dumps(facts(st), sort_keys=True, ensure_ascii=False)
+                    c = self._live.get(key)
+                    if c and c[0] == h:
+                        rep = c[1]
+                    elif llm is None or (c and time.time() - c[2] < 120):
+                        rep = generate(st, None)
+                    else:
+                        rep = generate(st, llm)
+                        self._live[key] = (h, rep, time.time())
+            finally:
+                con.close()
+        return {**rep, "by": by if rep["method"] == "llm" else None, "llm_ready": llm is not None}
+
+    # ---------------- 設定（LLM 供應商與金鑰） ----------------
+    def settings(self, q):
+        return llm_settings.public(llm_settings.load(self.settings_path))
+
+    def save_settings(self, body):
+        cfg = llm_settings.save(body, self.settings_path)
+        with LOCK:
+            self.con.execute("DELETE FROM reports")          # 換了 LLM：已存的報告重寫
+            self.con.commit()
+        self._live.clear()
+        return llm_settings.public(cfg)
+
+    def test_settings(self, body):
+        """用（還沒存的）設定試打一次；金鑰空白就用已存的"""
+        cfg = dict(llm_settings.load(self.settings_path))
+        prov = body.get("provider") or cfg.get("provider")
+        if prov not in llm_settings.PROVIDERS:
+            raise ValueError("請先選供應商")
+        if prov != cfg.get("provider"):
+            cfg = {"provider": prov}
+        cfg["provider"] = prov
+        cfg["model"] = str(body.get("model") or cfg.get("model") or llm_settings.PROVIDERS[prov]["default_model"]).strip()
+        if body.get("api_key"):
+            cfg["api_key"] = str(body["api_key"]).strip()
+        llm = llm_settings.make_llm(cfg)
+        if llm is None:
+            raise ValueError("請填模型名稱和 API 金鑰")
         try:
-            return get_report(con, st, mode, refresh=refresh)
-        finally:
-            con.close()
+            text, model = llm("你是連線測試。只回覆「連線成功」四個字。", "測試")
+        except Exception as e:  # noqa: BLE001
+            msg = str(e).replace(cfg.get("api_key") or "\0", "＊＊＊")[:160]
+            return {"ok": False, "error": f"{type(e).__name__}: {msg}"}
+        return {"ok": True, "model": model, "reply": text[:40]}
 
     def alerts(self, q):
         source = q.get("source", "simulated")
@@ -147,7 +209,7 @@ def make_handler(api):
                 with open(HTML, "rb") as f:
                     return self._send(200, f.read(), "text/html; charset=utf-8")
             fn = {"/api/days": api.days, "/api/day": api.day, "/api/week": api.week, "/api/report": api.report,
-                  "/api/alerts": api.alerts, "/api/status": api.status}.get(u.path)
+                  "/api/alerts": api.alerts, "/api/status": api.status, "/api/settings": api.settings}.get(u.path)
             if fn is None:
                 return self._send(404, {"error": "not found"})
             try:
@@ -164,11 +226,15 @@ def make_handler(api):
                 return self._send(403, {"error": "origin"})
             if not self.headers.get("Content-Type", "").startswith("application/json"):
                 return self._send(415, {"error": "content-type"})
-            if urlparse(self.path).path != "/api/review":
+            fn = {"/api/review": api.review, "/api/settings": api.save_settings,
+                  "/api/settings/test": api.test_settings}.get(urlparse(self.path).path)
+            if fn is None:
                 return self._send(404, {"error": "not found"})
             try:
                 n = int(self.headers.get("Content-Length", 0))
-                return self._send(200, api.review(json.loads(self.rfile.read(n) or b"{}")))
+                if n > 10000:
+                    raise ValueError("內容太長")
+                return self._send(200, fn(json.loads(self.rfile.read(n) or b"{}")))
             except Exception as e:  # noqa: BLE001
                 return self._send(400, {"error": f"{type(e).__name__}: {e}"})
     return H
