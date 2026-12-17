@@ -108,6 +108,7 @@ python docs/finals/poster/build_poster.py       # → docs/finals/poster/out/pos
 - 向 GitHub Support 申請清除舊 commit `a9e1e3a`（repo 擁有者送出）
 
 ## 工作紀錄（新的寫在最上面）
+- 12/17（MickXie 的 Mac）：分支 `finals/devproxy-origin`（從 main `6b85c06` 開）：修自動安全檢查指出的問題。`web/vite.config.ts` 開發伺服器（`npm run dev`）的 /api 轉送原本**任何** Origin 都改成 Python 認得的值，等於繞過 CSRF 檢查；改成只有開發伺服器自己的頁面（`127.0.0.1:5173`、`localhost:5173`）才改寫，別的 Origin 原封不動轉過去讓 Python 擋；另外只開在 127.0.0.1、固定埠、關掉 CORS。實測：自己的頁面 200、外站 Origin 403、沒有 Origin 403。展場用的 `python app/dashboard.py` 不受影響（不經過開發伺服器）。**還沒合回 main**
 - 12/17：使用者同意 → `finals/alert-refresh` 快轉合回 main（`5921718`，無衝突，62 passed）。展示影片已上傳 YouTube（不公開），海報 QR code 用本機 `docs/finals/poster/team.local.json` 的 `video_url` 產生（不進 git）
 - 12/16 晚：分支 `finals/alert-refresh`（從 main `cdf580b`）：警報頁自動切資料來源＋立刻重讀、`demo_runbook.md`（錄影＋決賽現場操作手冊）、**決賽 demo 影片重拍完成**（`make_video_finals.py` → `video/demo_finals.mp4` 2:06，使用者確認 OK；YouTube 未上傳；拍攝時沒鋪軟墊，下次要鋪）。細節見 progress.md 12/16 晚
 - 12/16 晚：使用者同意 → `finals/live-detect` 快轉合回 main（`c3d56d3`，無衝突，62 passed）。另有 `finals/dashboard-skin`（568a13a，儀表板極夜外觀，只改 `dashboard.css` 最後一段）**未合**，和 live-detect 都改到 `dashboard.css`，要合時需手動處理衝突
