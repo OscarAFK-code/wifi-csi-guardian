@@ -24,10 +24,12 @@ PID_PATH = os.path.join(ROOT, "data", "detect.pid")
 RAW_DIR = os.path.join(ROOT, "data", "raw")
 LOG_DIR = os.path.join(ROOT, "data", "demo_logs")
 MODEL = os.path.join(ROOT, "models", "rf_S01+S02_to_S03+S03b.joblib")
+TABLE_MODEL = os.path.join(ROOT, "models", "demo_table.joblib")   # 決賽桌子展示（ml/train_demo.py）
 DEFAULT_REPLAY = os.path.join("nb", "S03b_20261201", "csi.csv")   # 期末考 S03b：第 28 秒開始，約第 134 秒警報
 FRESH_SEC = 3.0          # 即時畫面超過這麼久沒更新 = 偵測沒在跑
 
 MODES = {
+    "table": "實機：桌子展示（現場校正＋桌子擺位模型）",
     "bathroom": "實機：浴室模式（凍結模型）",
     "booth": "實機：展場模式（現場校正＋規則）",
     "replay": "重播錄好的資料",
@@ -135,6 +137,7 @@ class Detector:
                 "log": self._tail(),
                 "modes": MODES,
                 "has_model": os.path.exists(self.model),
+                "has_table_model": os.path.exists(TABLE_MODEL),
                 "files": self.replay_files(),
             }
 
@@ -146,7 +149,7 @@ class Detector:
             raise ValueError("模式不正確")
         cmd = [self.python, "-u", self.script, "--no-gui", "--live-json", self.live_path]
         opts = {"mode": mode, "label": MODES[mode]}
-        calib = float(body.get("calib_sec") or (25 if mode == "booth" else 60))
+        calib = float(body.get("calib_sec") or (25 if mode in ("booth", "table") else 60))
         if not 10 <= calib <= 120:
             raise ValueError("校正秒數要在 10～120 秒")
         if mode == "replay":
@@ -165,6 +168,10 @@ class Detector:
                         label=f"重播 {rel}（第 {start:g} 秒起，{speed:g} 倍速，{'展場規則' if rule else '凍結模型'}）")
         elif mode == "booth":
             cmd += ["--mode", "booth"]
+        elif mode == "table":
+            if not os.path.exists(TABLE_MODEL):
+                raise ValueError("還沒有桌子擺位模型（models/demo_table.joblib），先錄資料、跑 ml/train_demo.py")
+            cmd += ["--mode", "table", "--model", TABLE_MODEL]
         elif not os.path.exists(self.model):
             raise ValueError("這台電腦沒有浴室模型（models/*.joblib），請用展場模式或重播")
         cmd += ["--calib-sec", f"{calib:g}"]

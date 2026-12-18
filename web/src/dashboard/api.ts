@@ -74,9 +74,9 @@ export type LiveFrame = {
   pkt_per_s?: number; n_cands?: number; n_alarms?: number; state?: string | null; cal_mi?: number | null; k?: number;
   heat?: number[][] | null; mi?: [number, number][]; cands?: [number, number, number, boolean][];
 };
-export type DetectMode = "bathroom" | "booth" | "replay";
+export type DetectMode = "table" | "bathroom" | "booth" | "replay";
 export type DetectStatus = {
   running: boolean; external: boolean; started: number | null; exit: number | null; log: string[];
   opts: { mode: DetectMode | "adopted"; label: string; file?: string } | null;
-  modes: Record<DetectMode, string>; has_model: boolean; files: string[];
+  modes: Record<DetectMode, string>; has_model: boolean; has_table_model?: boolean; files: string[];
 };
