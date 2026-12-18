@@ -133,6 +133,43 @@ def test_generate_accepts_faithful_llm(sim):
     assert r["problems"] == [] and r["method"] == "llm" and r["model"] == "fake-model"
 
 
+def test_generate_retries_once_with_feedback(sim):
+    """第一版沒過檢查 → 把問題回饋給模型重寫一次；第二版通過就用 LLM 的版本"""
+    s = daily_stats(sim, D, "simulated")
+    good, calls = dr.template(s), []
+
+    def llm(system, user):
+        calls.append(user)
+        return ("今天進出 99 次。" if len(calls) == 1 else good), "fake-model"
+    r = dr.generate(s, llm)
+    assert len(calls) == 2 and "上一版沒有通過檢查" in calls[1] and "99" in calls[1]
+    assert r["method"] == "llm" and r["problems"] == []
+
+
+def test_demo_key_uses_claude_code(tmp_path, monkeypatch):
+    """展示用金鑰（sk-ant-demo-）：不打 API，改叫本機 claude -p；不給工具、拿掉 ANTHROPIC_API_KEY"""
+    import json as _j
+    import subprocess
+    import llm_settings as L
+    seen = {}
+
+    def fake_run(cmd, **kw):
+        seen.update(cmd=cmd, env=kw["env"], input=kw["input"])
+        out = {"result": "連線成功", "is_error": False,
+               "modelUsage": {"claude-haiku": {"outputTokens": 3}, "claude-opus": {"outputTokens": 9}}}
+        return subprocess.CompletedProcess(cmd, 0, _j.dumps(out), "")
+    monkeypatch.setattr(L.subprocess, "run", fake_run)
+    monkeypatch.setattr(L, "_claude_bin", lambda: "/bin/claude")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "real-key-should-not-pass")
+    cfg = L.save({"provider": "anthropic", "model": "claude-opus-5-5", "api_key": L.DEMO_PREFIX + "abcd1234"},
+                 str(tmp_path / "llm.local.json"))
+    text, model = L.make_llm(cfg)("sys", "測試")
+    assert text == "連線成功" and model == "claude-opus"
+    assert seen["cmd"][:4] == ["/bin/claude", "-p", "--model", "opus"] and "--tools" in seen["cmd"]
+    assert "ANTHROPIC_API_KEY" not in seen["env"] and seen["input"] == "測試"
+    assert L.public(cfg)["key_tail"] == "1234"
+
+
 def test_generate_survives_llm_exception(sim):
     def boom(system, user):
         raise ConnectionError("no network")

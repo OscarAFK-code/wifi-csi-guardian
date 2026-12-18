@@ -113,7 +113,7 @@ def numbers_in_text(text):
 
 
 # 允許的中文數字用語（不是數量）；其他任何中文數字一律退回範本（預設拒絕，避免繞過數字檢查）
-ZH_NUM_OK = ["最長的一次", "最長一次", "每一次", "這一次", "上一次", "下一次", "一下", "一些", "一樣", "一起", "一直", "一般", "一切", "一向", "一同", "半夜", "萬一"]
+ZH_NUM_OK = ["最長的一次", "最長一次", "每一次", "這一次", "上一次", "下一次", "一下", "一些", "一樣", "一起", "一直", "一般", "一切", "一向", "一同", "一共", "一整天", "半夜", "萬一"]
 ZH_NUM_CHARS = re.compile(r"[零〇一二兩三四五六七八九十百千萬半壹貳參肆伍陸柒捌玖拾]")
 
 
@@ -148,6 +148,28 @@ def validate(body, stats):
                            for k in key[:1]):
             problems.append(f"漏掉標記：{fl['text']}")
     return problems
+
+
+RETRIES = 2      # 檢查沒過最多再請模型重寫幾次
+
+
+def feedback(body, problems):
+    """把檢查結果寫成模型改得動的具體說明：哪個中文數字用在哪裡、要刪掉幾個字"""
+    out = []
+    for p in problems:
+        if p.startswith("用了中文數字"):
+            t = body
+            for w in ZH_NUM_OK:
+                t = t.replace(w, "□" * len(w))
+            spots = sorted({body[max(0, m.start() - 3):m.end() + 3] for m in ZH_NUM_CHARS.finditer(t)})
+            out.append(p + "。出現在：「" + "」「".join(spots) + "」。數量一律改阿拉伯數字，不是數量的用語換個說法（例如「一共」→「合計」）")
+        elif p.startswith("長度"):
+            n = len(re.sub(r"\s", "", body))
+            out.append(p + f"。請刪短到 200 字左右（至少刪掉 {max(n - 230, 10)} 字），合併重複的句子" if n > LEN_MAX
+                       else p + "。請補充到 180 字左右")
+        else:
+            out.append(p)
+    return out
 
 
 # ---------------- 規則版範本（一定產生得出來） ----------------
@@ -231,11 +253,16 @@ def generate(stats, llm=None):
     if llm is not None and stats.get("has_data"):
         user = "以下是今天的浴室使用統計（JSON）：\n" + json.dumps(facts(stats), ensure_ascii=False, indent=1)
         try:
-            out, model = llm(SYSTEM, user)
-            out = out.replace("\n", "").strip()
-            problems = validate(out, stats)
-            if not problems:
-                body = out
+            base = user
+            for attempt in range(RETRIES + 1):  # 檢查沒過：把具體問題回饋給模型重寫（數字、長度、用字的規則不放寬）
+                out, model = llm(SYSTEM, user)
+                out = out.replace("\n", "").strip()
+                problems = validate(out, stats)
+                if not problems:
+                    body = out
+                    break
+                user = base + "\n\n上一版沒有通過檢查，請改正後整段重寫（只輸出摘要本身）：\n- " + "\n- ".join(feedback(out, problems)) \
+                    + "\n上一版：" + out
         except Exception as e:  # noqa: BLE001 — 沒網路、沒金鑰、逾時、拒答都一樣：改用範本
             problems = [f"{FAIL}：{type(e).__name__}: {str(e)[:120]}"]
     method = "llm" if body is not None else "template"

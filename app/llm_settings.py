@@ -11,10 +11,18 @@ API 回傳給網頁時只給最後 4 碼，不會把整把金鑰送回瀏覽器�
   gemini    → https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent
   ollama    → 本機 http://127.0.0.1:11434/api/chat（不需要金鑰）
 網址寫死、不能自訂：避免設定頁被拿來把資料送到別的伺服器（包括 OpenAI 相容的中國模型 API）。
+
+展示用金鑰（決賽 demo）：Anthropic 的金鑰以 sk-ant-demo- 開頭時，不打 API，改叫這台電腦上的 Claude Code
+（`claude -p`，用 Claude Code 自己登入的帳號），一樣是 Claude 產生報告，只是不需要真的 API 金鑰。
+建立：python app/llm_settings.py --demo-key
 """
 import json
 import os
 import re
+import secrets
+import shutil
+import subprocess
+import tempfile
 import urllib.request
 
 from event_store import ROOT
@@ -32,6 +40,12 @@ BANNED_MODELS = ["deepseek", "qwen", "qwq", "glm", "chatglm", "yi-", "baichuan",
                  "internlm", "hunyuan", "ernie", "doubao", "spark", "step-", "abab", "sensechat", "codegeex"]
 MODEL_RE = re.compile(r"^[A-Za-z0-9._:/\-]{1,100}$")
 TIMEOUT = 45
+DEMO_PREFIX = "sk-ant-demo-"          # 展示用金鑰：走本機 Claude Code，不打 API
+CLAUDE_CODE_TIMEOUT = 120
+
+
+def is_demo_key(key):
+    return str(key or "").startswith(DEMO_PREFIX)
 
 
 def load(path=PATH):
@@ -121,6 +135,47 @@ def _gemini(cfg):
     return call
 
 
+def _claude_bin():
+    return shutil.which("claude") or next((p for p in (os.path.expanduser("~/.local/bin/claude"),
+                                                       "/opt/homebrew/bin/claude", "/usr/local/bin/claude")
+                                           if os.path.exists(p)), None)
+
+
+def _cc_model(model):
+    """Claude Code 用別名（opus／sonnet／haiku），新版模型名稱舊版 CLI 不一定認得"""
+    low = (model or "").lower()
+    return next((a for a in ("opus", "sonnet", "haiku") if a in low), "sonnet")
+
+
+def _claude_code(cfg):
+    """展示用：叫本機 Claude Code（claude -p）產生。不給工具、不載入設定與 MCP、不留 session，
+    在空的暫存資料夾執行（不會讀到專案檔案）。拿掉 ANTHROPIC_API_KEY，用 Claude Code 自己登入的帳號。"""
+    def call(system, user):
+        exe = _claude_bin()
+        if not exe:
+            raise RuntimeError("這台電腦沒有 Claude Code（claude 指令）")
+        env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
+        with tempfile.TemporaryDirectory() as cwd:
+            r = subprocess.run([exe, "-p", "--model", _cc_model(cfg.get("model")), "--system-prompt", system,
+                                "--tools", "", "--strict-mcp-config", "--setting-sources", "",
+                                "--no-session-persistence", "--output-format", "json"],
+                               input=user, capture_output=True, text=True, timeout=CLAUDE_CODE_TIMEOUT,
+                               cwd=cwd, env=env)
+        try:
+            out = json.loads(r.stdout)
+        except ValueError:
+            raise RuntimeError(f"Claude Code 沒有回應（{(r.stderr or r.stdout).strip()[:200]}）")
+        if out.get("is_error"):
+            raise RuntimeError(f"Claude Code 錯誤：{str(out.get('result'))[:200]}")
+        text = (out.get("result") or "").strip()
+        if not text:
+            raise RuntimeError("沒有文字輸出")
+        mu = out.get("modelUsage") or {}          # Claude Code 內部也會用小模型；取輸出最多的那個
+        used = max(mu, key=lambda k: (mu[k] or {}).get("outputTokens", 0)) if mu else None
+        return text, used or _cc_model(cfg.get("model"))
+    return call
+
+
 def _ollama(cfg):
     def call(system, user):
         r = _post("http://127.0.0.1:11434/api/chat", {},
@@ -141,6 +196,8 @@ def make_llm(cfg):
     check_model(cfg["model"])
     if PROVIDERS[prov]["needs_key"] and not cfg.get("api_key"):
         return None
+    if prov == "anthropic" and is_demo_key(cfg.get("api_key")):
+        return _claude_code(cfg)
     if prov == "anthropic":
         from daily_report import claude_llm
         return lambda system, user: claude_llm(system, user, api_key=cfg["api_key"], model=cfg["model"])
@@ -151,3 +208,22 @@ def describe(cfg):
     """「由誰整理」顯示用"""
     prov = cfg.get("provider")
     return PROVIDERS[prov]["label"] if prov in PROVIDERS else None
+
+
+def main():
+    import argparse
+    ap = argparse.ArgumentParser(description="作息報告的 LLM 設定")
+    ap.add_argument("--demo-key", action="store_true",
+                    help="設成 Anthropic＋展示用金鑰（sk-ant-demo-…）：報告改由本機 Claude Code 產生，不需要真的 API 金鑰")
+    args = ap.parse_args()
+    if args.demo_key:
+        cfg = save({"provider": "anthropic", "model": PROVIDERS["anthropic"]["default_model"],
+                    "api_key": DEMO_PREFIX + secrets.token_hex(20)})
+        print(f"✓ 已設定：Anthropic Claude（{cfg['model']}），展示用金鑰 …{cfg['api_key'][-4:]} → 由本機 Claude Code 產生報告"
+              f"\n  設定檔：{os.path.relpath(PATH, ROOT)}（不進 git）")
+    else:
+        print(json.dumps(public(load()), ensure_ascii=False, indent=1))
+
+
+if __name__ == "__main__":
+    main()
