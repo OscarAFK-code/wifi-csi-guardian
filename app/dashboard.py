@@ -231,7 +231,7 @@ def new_passcode(n=6):
 LOGIN_PAGE = """<!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>浴室守護｜輸入通行碼</title>
 <style>body{margin:0;font:17px/1.6 -apple-system,"PingFang TC",sans-serif;background:#f4f1ea;color:#1d2b3a;display:grid;place-items:center;min-height:100vh}
-form{background:#fff;padding:28px 24px;border-radius:18px;width:min(340px,88vw);box-shadow:0 6px 30px #0001}
+form{box-sizing:border-box;background:#fff;padding:28px 24px;border-radius:18px;width:min(340px,calc(100vw - 32px));box-shadow:0 6px 30px #0001}
 h1{font-size:20px;margin:0 0 6px}p{margin:0 0 16px;color:#5b6b7a;font-size:15px}
 input{width:100%;box-sizing:border-box;font-size:24px;letter-spacing:.3em;text-align:center;padding:10px;border:1.5px solid #c9d3de;border-radius:12px}
 button{margin-top:14px;width:100%;font-size:17px;padding:12px;border:0;border-radius:12px;background:#2c4f7c;color:#fff}
@@ -239,6 +239,16 @@ button{margin-top:14px;width:100%;font-size:17px;padding:12px;border:0;border-ra
 <form method="get" action="/login"><h1>浴室守護</h1><p>請輸入電腦上顯示的 6 碼通行碼</p>
 <input name="k" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="12" autofocus>
 <button>進入</button>%ERR%</form></body></html>"""
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        # 手機／瀏覽器在回應送完前離開頁面 → BrokenPipe；不影響功能，不要洗版
+        if isinstance(sys.exc_info()[1], (BrokenPipeError, ConnectionResetError)):
+            return
+        super().handle_error(request, client_address)
 
 
 def make_handler(api):
@@ -384,7 +394,7 @@ def main():
     ip = lan_ip() if a.lan else None
     if a.lan and not ip:
         print("⚠ 找不到區網 IP（沒連 Wi-Fi？）→ 只開本機")
-    srv = ThreadingHTTPServer(("0.0.0.0" if ip else "127.0.0.1", a.port), make_handler(api))
+    srv = Server(("0.0.0.0" if ip else "127.0.0.1", a.port), make_handler(api))
     srv.lan_ip, srv.passcode = ip, (new_passcode() if ip else None)
     url = f"http://127.0.0.1:{a.port}/"
     print(f"首頁：{url}　儀表板：{url}app（Ctrl+C 結束）｜報告：{a.llm}")
