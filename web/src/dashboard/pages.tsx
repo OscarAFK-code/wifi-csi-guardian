@@ -308,18 +308,18 @@ const PROV_NOTE: Record<string, string> = { anthropic: "建議・目前使用", 
 const KEY_HEAD: Record<string, string> = { anthropic: "sk-ant-api03-", openai: "sk-proj-", gemini: "AIza" };
 const MODEL_HINT: Record<string, string> = { anthropic: "預設 claude-opus-5-5", openai: "填 OpenAI 的模型名稱", gemini: "填 Gemini 的模型名稱", ollama: "填本機已下載的模型，例如 llama3.1、gemma2" };
 
-/* 手機觀看：網址和通行碼（後端只回給這台 Mac；手機上看不到這張卡） */
+/* 手機觀看：網址和通行碼（看得到這頁的人都已經輸入過通行碼，或是這台 Mac） */
 function PhoneAccess() {
   const [lan, setLan] = useState<{ enabled: boolean; url?: string; passcode?: string } | null>(null);
   useEffect(() => { api<{ enabled: boolean; url?: string; passcode?: string }>("/api/lan").then(setLan).catch(() => setLan(null)); }, []);
   if (!lan?.enabled) return null;
   return (
     <div className="set-row">
-      <div><h3>手機觀看</h3><p className="desc">手機連同一個 Wi-Fi，打開網址、輸入通行碼。這張卡只有這台電腦看得到。</p></div>
+      <div><h3>手機觀看</h3><p className="desc">手機連同一個 Wi-Fi，打開網址、輸入通行碼，就能一起看。</p></div>
       <div className="lan-box">
         <div><span className="lan-lb">網址</span><b className="lan-url">{lan.url}</b></div>
         <div><span className="lan-lb">通行碼</span><b className="lan-code">{lan.passcode}</b></div>
-        <p className="note"><Icon name="lock" />每次重開儀表板都會換一組；輸入一次後手機會記住 24 小時。連不到時，Mac 改連手機熱點再重開儀表板。</p>
+        <p className="note"><Icon name="lock" />重開儀表板會沿用同一組；輸入一次後手機會記住 24 小時。連不到時，Mac 改連手機熱點再重開儀表板。</p>
       </div>
     </div>
   );

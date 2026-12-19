@@ -228,6 +228,27 @@ def new_passcode(n=6):
     return "".join(secrets.choice(PASS_CHARS) for _ in range(n))
 
 
+LAN_CFG = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config", "lan.local.json")
+
+
+def lan_passcode(path=LAN_CFG, renew=False):
+    """通行碼存在 config/lan.local.json（不進 git）：重開儀表板沿用同一組，已登入的手機不用重打；--new-passcode 換一組"""
+    if not renew:
+        try:
+            with open(path, encoding="utf-8") as f:
+                code = json.load(f).get("passcode", "")
+            if len(code) >= 6 and all(c in PASS_CHARS for c in code):
+                return code
+        except (OSError, ValueError, AttributeError):
+            pass
+    code = new_passcode()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump({"passcode": code}, f)
+    return code
+
+
 LOGIN_PAGE = """<!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>浴室守護｜輸入通行碼</title>
 <style>body{margin:0;font:17px/1.6 -apple-system,"PingFang TC",sans-serif;background:#f4f1ea;color:#1d2b3a;display:grid;place-items:center;min-height:100vh}
@@ -337,9 +358,9 @@ def make_handler(api):
                     return self._send(404, {"error": "not found"})
                 with open(path, "rb") as f:
                     return self._send(200, f.read(), ASSET_TYPES[ext])
-            if u.path == "/api/lan":                # 手機網址與通行碼：只給這台 Mac 自己看（手機上不會顯示）
+            if u.path == "/api/lan":                # 手機網址與通行碼：能進到這裡的人都已經通過通行碼（或是這台 Mac）
                 ip, code = getattr(self.server, "lan_ip", None), getattr(self.server, "passcode", None)
-                if not (self._local() and ip and code):
+                if not (ip and code):
                     return self._send(200, {"enabled": False})
                 port = self.server.server_address[1]
                 return self._send(200, {"enabled": True, "url": f"http://{ip}:{port}/", "passcode": code})
@@ -392,6 +413,7 @@ def main():
     ap.add_argument("--live-json", default=None, help="即時畫面檔（預設 data/live_frame.json；測試用）")
     ap.add_argument("--lan", action="store_true",
                     help="讓同一個 Wi-Fi 的手機也能看（要輸入啟動時顯示的 6 碼通行碼；這台 Mac 自己不用）")
+    ap.add_argument("--new-passcode", action="store_true", help="區網模式換一組新的通行碼（之前登入的手機要重新輸入）")
     a = ap.parse_args()
     db = a.db or DB_PATH
     con = connect(db)
@@ -404,13 +426,13 @@ def main():
     if a.lan and not ip:
         print("⚠ 找不到區網 IP（沒連 Wi-Fi？）→ 只開本機")
     srv = Server(("0.0.0.0" if ip else "127.0.0.1", a.port), make_handler(api))
-    srv.lan_ip, srv.passcode = ip, (new_passcode() if ip else None)
+    srv.lan_ip, srv.passcode = ip, (lan_passcode(renew=a.new_passcode) if ip else None)
     url = f"http://127.0.0.1:{a.port}/"
     print(f"首頁：{url}　儀表板：{url}app（Ctrl+C 結束）｜報告：{a.llm}")
     if ip:
         print("\n" + "=" * 52)
         print(f"  📱 手機（連同一個 Wi-Fi）打開：http://{ip}:{a.port}/　（首頁；儀表板在 /app）")
-        print(f"     通行碼：{srv.passcode}　（每次啟動都會換）")
+        print(f"     通行碼：{srv.passcode}　（設定頁「手機觀看」也看得到；要換一組：bash start_demo.sh --new-passcode）")
         print("  macOS 問「要允許接受連入連線嗎？」→ 選允許")
         print("  連不到：場地 Wi-Fi 可能擋裝置互連 → Mac 改連手機熱點，重開儀表板")
         print("=" * 52 + "\n")

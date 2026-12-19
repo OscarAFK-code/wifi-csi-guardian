@@ -276,8 +276,19 @@ def test_lan_mode_passcode(tmp_path):
         assert req(ip, "/", headers={"Cookie": cookie})[0] == 200
         lan = json.loads(req("127.0.0.1", "/api/lan")[2])   # 設定頁的手機網址／通行碼：只給這台 Mac
         assert lan == {"enabled": True, "url": f"http://{ip}:{port}/", "passcode": "abc234"}
-        assert json.loads(req(ip, "/api/lan", headers={"Cookie": cookie})[2]) == {"enabled": False}
+        assert json.loads(req(ip, "/api/lan", headers={"Cookie": cookie})[2])["passcode"] == "abc234"   # 登入的手機也看得到
+        assert req(ip, "/api/lan")[0] == 401                                                       # 沒登入看不到
         assert req("127.0.0.1", "/api/settings")[0] == 200   # 這台 Mac 自己不用通行碼
         assert req(ip, "/api/settings", headers={"Host": f"evil.example:{port}", "Cookie": cookie})[0] == 403
     finally:
         srv.shutdown()
+
+
+def test_lan_passcode_persists(tmp_path):
+    """通行碼存在本機設定檔：重開沿用；renew 才換；檔案權限只給自己"""
+    from dashboard import lan_passcode
+    p = str(tmp_path / "lan.local.json")
+    a = lan_passcode(p)
+    assert len(a) == 6 and lan_passcode(p) == a
+    assert lan_passcode(p, renew=True) != a           # 換一組（31^6 種，重複機率可忽略）
+    assert oct(os.stat(p).st_mode & 0o777) == "0o600"
