@@ -1,9 +1,9 @@
 // 儀表板的資料：型別、API 呼叫、格式化。API 由 app/dashboard.py 提供（只聽 127.0.0.1）
 export type Source = "simulated" | "live" | "replay";
 export const SOURCES: Source[] = ["simulated", "live", "replay"];
-export const SRC_LABEL: Record<Source, string> = { simulated: "示範資料（一個月）", live: "今天（即時）", replay: "重播展示" };
-export const SRC_SMALL: Record<Source, string> = { simulated: "示範資料", live: "即時系統的紀錄", replay: "浴室資料重新播放" };
-export const SRC_NOTE: Record<Source, string> = { simulated: "示範資料", replay: "重播：錄好的訊號重新播放", live: "即時紀錄，資料還在累積" };
+export const SRC_LABEL: Record<Source, string> = { simulated: "一個月歷史", live: "今天（即時）", replay: "重播展示" };
+export const SRC_SMALL: Record<Source, string> = { simulated: "模擬資料", live: "即時系統的紀錄", replay: "浴室資料重新播放" };
+export const SRC_NOTE: Record<Source, string> = { simulated: "模擬資料", replay: "重播：錄好的訊號重新播放", live: "即時紀錄，資料還在累積" };
 
 export type Flag = { rule: string; level: "high" | "medium" | "low" | string; text: string };
 export type Baseline = { days: number; visits: number; avg_minutes: number; longest_minutes: number; night_visits: number };

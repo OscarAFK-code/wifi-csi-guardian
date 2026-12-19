@@ -131,8 +131,8 @@ export function App() {
   // ---------- 標題列 ----------
   const s = day?.stats;
   const title = page === "report" && date ? `${mdw(date)}的作息報告` : PAGES[page][0];
-  const sub = page === "report" ? (src === "simulated" ? "示範資料" : SRC_NOTE[src]) + (s?.baseline ? `・和前 ${s.baseline.days} 天的平均比較` : "")
-    : page === "week" && src === "simulated" ? PAGES.week[1] + "（示範資料）" : PAGES[page][1];
+  const sub = page === "report" ? (src === "simulated" ? "模擬資料" : SRC_NOTE[src]) + (s?.baseline ? `・和前 ${s.baseline.days} 天的平均比較` : "")
+    : page === "week" && src === "simulated" ? PAGES.week[1] + "（模擬資料）" : PAGES[page][1];
   const alarm = !!(status.running && status.recent_alarm), lv = liveView(status);
   const pend = alerts.filter((x) => x.review === "pending").length;
 
