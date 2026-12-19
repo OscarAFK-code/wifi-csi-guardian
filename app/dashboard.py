@@ -13,9 +13,12 @@ dashboard.py — 家屬儀表板（W4-4）：本機網頁，不需要網路、�
 只聽 127.0.0.1：同一台電腦才看得到，不會把長輩的資料開放到網路上。
 """
 import argparse
+import hmac
 import json
 import os
 import re
+import secrets
+import socket
 import sys
 import threading
 import time
@@ -203,6 +206,41 @@ class API:
         return {"updated": n}
 
 
+# ---------------- 區網模式（--lan）：手機在同一個 Wi-Fi 下看儀表板 ----------------
+# 這台 Mac 自己（127.0.0.1）照舊不用通行碼；其他裝置要先輸入通行碼，通過後發一個 cookie。
+LAN_COOKIE = "guardian_k"
+PASS_CHARS = "abcdefghjkmnpqrstuvwxyz23456789"     # 去掉 0/o、1/l/i，手機好打
+
+
+def lan_ip():
+    """這台電腦在區網的 IP（不會真的送封包出去）"""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("10.255.255.255", 1))
+        return s.getsockname()[0]
+    except OSError:
+        return None
+    finally:
+        s.close()
+
+
+def new_passcode(n=6):
+    return "".join(secrets.choice(PASS_CHARS) for _ in range(n))
+
+
+LOGIN_PAGE = """<!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>浴室守護｜輸入通行碼</title>
+<style>body{margin:0;font:17px/1.6 -apple-system,"PingFang TC",sans-serif;background:#f4f1ea;color:#1d2b3a;display:grid;place-items:center;min-height:100vh}
+form{background:#fff;padding:28px 24px;border-radius:18px;width:min(340px,88vw);box-shadow:0 6px 30px #0001}
+h1{font-size:20px;margin:0 0 6px}p{margin:0 0 16px;color:#5b6b7a;font-size:15px}
+input{width:100%;box-sizing:border-box;font-size:24px;letter-spacing:.3em;text-align:center;padding:10px;border:1.5px solid #c9d3de;border-radius:12px}
+button{margin-top:14px;width:100%;font-size:17px;padding:12px;border:0;border-radius:12px;background:#2c4f7c;color:#fff}
+.err{color:#b3261e;margin-top:10px;font-size:15px}</style></head><body>
+<form method="get" action="/login"><h1>浴室守護</h1><p>請輸入電腦上顯示的 6 碼通行碼</p>
+<input name="k" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="12" autofocus>
+<button>進入</button>%ERR%</form></body></html>"""
+
+
 def make_handler(api):
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):
@@ -218,17 +256,57 @@ def make_handler(api):
 
         def _origins(self):
             port = self.server.server_address[1]
-            return {f"127.0.0.1:{port}", f"localhost:{port}"}
+            out = {f"127.0.0.1:{port}", f"localhost:{port}"}
+            if getattr(self.server, "lan_ip", None):
+                out.add(f"{self.server.lan_ip}:{port}")    # 區網模式：手機用 IP 連進來（IP 不會被 DNS rebinding）
+            return out
 
         def _host_ok(self):
-            # 擋 DNS rebinding：別的網域即使解析到 127.0.0.1，Host 也不會是這兩個
+            # 擋 DNS rebinding：別的網域即使解析到 127.0.0.1，Host 也不會是這幾個
             return self.headers.get("Host", "") in self._origins()
+
+        def _local(self):
+            return self.client_address[0] in ("127.0.0.1", "::1", "::ffff:127.0.0.1")
+
+        def _authed(self):
+            """這台 Mac 自己不用通行碼；其他裝置要有正確的 cookie"""
+            code = getattr(self.server, "passcode", None)
+            if self._local() or not code:
+                return self._local()
+            for part in self.headers.get("Cookie", "").split(";"):
+                k, _, v = part.strip().partition("=")
+                if k == LAN_COOKIE and hmac.compare_digest(v.encode(), code.encode()):
+                    return True
+            return False
+
+        def _login(self, q):
+            code = getattr(self.server, "passcode", None)
+            given = (q.get("k") or "").strip().lower()
+            if code and given and hmac.compare_digest(given.encode(), code.encode()):
+                self.send_response(303)
+                self.send_header("Set-Cookie", f"{LAN_COOKIE}={code}; Path=/; HttpOnly; SameSite=Strict; Max-Age=86400")
+                self.send_header("Location", "/app")
+                self.end_headers()
+                return None
+            if given:
+                time.sleep(1.0)                    # 猜錯慢一點，不能一秒猜幾千次
+            err = '<p class="err">通行碼不對，再試一次</p>' if given else ""
+            return self._send(401 if given else 200, LOGIN_PAGE.replace("%ERR%", err).encode(), "text/html; charset=utf-8")
 
         def do_GET(self):
             if not self._host_ok():
                 return self._send(403, {"error": "host"})
             u = urlparse(self.path)
             q = {k: v[0] for k, v in parse_qs(u.query).items()}
+            if not self._authed():
+                if u.path.startswith("/api/") or u.path.startswith("/assets/"):
+                    return self._send(401, {"error": "passcode"})
+                return self._login(q)
+            if u.path == "/login":                 # 已經通過（或本機）：直接進儀表板
+                self.send_response(303)
+                self.send_header("Location", "/app")
+                self.end_headers()
+                return None
             if q.get("source") and q["source"] not in VIEWS:
                 return self._send(400, {"error": "source"})
             page = {"/": LANDING, "/index.html": LANDING, "/app": HTML, "/app/": HTML}.get(u.path)
@@ -263,6 +341,8 @@ def make_handler(api):
             # 擋 CSRF：只收本頁送出的 JSON（別的網站送不出這個 Origin，送 application/json 也要先過 CORS 預檢）
             if not self._host_ok() or self.headers.get("Origin", "").removeprefix("http://") not in self._origins():
                 return self._send(403, {"error": "origin"})
+            if not self._authed():
+                return self._send(401, {"error": "passcode"})
             if not self.headers.get("Content-Type", "").startswith("application/json"):
                 return self._send(415, {"error": "content-type"})
             fn = {"/api/review": api.review, "/api/settings": api.save_settings,
@@ -291,6 +371,8 @@ def main():
     ap.add_argument("--detect-python", default=sys.executable,
                     help="「即時偵測」頁啟動 ml/realtime.py 用的 Python（要裝 numpy、scikit-learn；預設和儀表板同一個）")
     ap.add_argument("--live-json", default=None, help="即時畫面檔（預設 data/live_frame.json；測試用）")
+    ap.add_argument("--lan", action="store_true",
+                    help="讓同一個 Wi-Fi 的手機也能看（要輸入啟動時顯示的 6 碼通行碼；這台 Mac 自己不用）")
     a = ap.parse_args()
     db = a.db or DB_PATH
     con = connect(db)
@@ -299,9 +381,20 @@ def main():
     con.close()
     det = Detector(python=a.detect_python, **({"live_path": a.live_json} if a.live_json else {}))
     api = API(db, a.llm, a.status, detector=det)
-    srv = ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(api))
+    ip = lan_ip() if a.lan else None
+    if a.lan and not ip:
+        print("⚠ 找不到區網 IP（沒連 Wi-Fi？）→ 只開本機")
+    srv = ThreadingHTTPServer(("0.0.0.0" if ip else "127.0.0.1", a.port), make_handler(api))
+    srv.lan_ip, srv.passcode = ip, (new_passcode() if ip else None)
     url = f"http://127.0.0.1:{a.port}/"
     print(f"首頁：{url}　儀表板：{url}app（Ctrl+C 結束）｜報告：{a.llm}")
+    if ip:
+        print("\n" + "=" * 52)
+        print(f"  📱 手機（連同一個 Wi-Fi）打開：http://{ip}:{a.port}/app")
+        print(f"     通行碼：{srv.passcode}　（每次啟動都會換）")
+        print("  macOS 問「要允許接受連入連線嗎？」→ 選允許")
+        print("  連不到：場地 Wi-Fi 可能擋裝置互連 → Mac 改連手機熱點，重開儀表板")
+        print("=" * 52 + "\n")
     if not a.no_browser:
         threading.Timer(0.5, lambda: webbrowser.open(url)).start()
     try:

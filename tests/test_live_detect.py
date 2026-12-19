@@ -230,3 +230,45 @@ def test_replay_files_skip_label_csv(tmp_path):
     det = D.Detector(live_path=str(tmp_path / "live.json"), raw_dir=str(tmp_path / "raw"),
                      pid_path=str(tmp_path / "pid"), log_dir=str(tmp_path / "logs"), demo_dir=str(tmp_path / "none"))
     assert det.replay_files() == [os.path.join("table", "T01", "csi.csv")]
+
+
+def test_lan_mode_passcode(tmp_path):
+    """--lan：手機（其他裝置）要先輸入通行碼拿到 cookie；這台 Mac 自己不用；Host／Origin 檢查照舊"""
+    import http.client
+    import threading
+    from http.server import ThreadingHTTPServer
+
+    from dashboard import API, LAN_COOKIE, lan_ip, make_handler
+    ip = lan_ip()
+    if not ip:
+        pytest.skip("沒有區網 IP")
+    d = Detector(live_path=str(tmp_path / "live.json"), raw_dir=str(tmp_path), log_dir=str(tmp_path),
+                 pid_path=str(tmp_path / "pid"), model=str(tmp_path / "none"))
+    srv = ThreadingHTTPServer(("0.0.0.0", 0), make_handler(API(str(tmp_path / "e.db"), "none", detector=d)))
+    srv.lan_ip, srv.passcode = ip, "abc234"
+    port = srv.server_address[1]
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+    def req(host, path, method="GET", headers=None, body=None):
+        c = http.client.HTTPConnection(host, port, timeout=5)
+        c.request(method, path, body=body, headers={"Host": f"{host}:{port}", **(headers or {})})
+        r = c.getresponse()
+        return r.status, dict(r.getheaders()), r.read().decode("utf-8", "replace")
+    try:
+        st, _, body = req(ip, "/app")                       # 手機：還沒輸入 → 通行碼頁
+        assert st == 200 and "通行碼" in body
+        assert req(ip, "/api/settings")[0] == 401
+        assert req(ip, "/login?k=wrong1")[0] == 401
+        st, h, _ = req(ip, "/login?k=ABC234")              # 大小寫都可以
+        assert st == 303 and h["Location"] == "/app"
+        cookie = h["Set-Cookie"].split(";")[0]
+        assert cookie == f"{LAN_COOKIE}=abc234" and "HttpOnly" in h["Set-Cookie"]
+        assert req(ip, "/api/settings", headers={"Cookie": cookie})[0] == 200
+        js = {"Cookie": cookie, "Origin": f"http://{ip}:{port}", "Content-Type": "application/json"}
+        assert req(ip, "/api/detect/stop", "POST", js, "{}")[0] == 200
+        assert req(ip, "/api/detect/stop", "POST", {**js, "Origin": "http://evil.example"}, "{}")[0] == 403
+        assert req(ip, "/api/detect/stop", "POST", {**js, "Cookie": ""}, "{}")[0] == 401
+        assert req("127.0.0.1", "/api/settings")[0] == 200   # 這台 Mac 自己不用通行碼
+        assert req(ip, "/api/settings", headers={"Host": f"evil.example:{port}", "Cookie": cookie})[0] == 403
+    finally:
+        srv.shutdown()
