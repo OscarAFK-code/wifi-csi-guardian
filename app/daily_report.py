@@ -172,6 +172,12 @@ def feedback(body, problems):
     return out
 
 
+def source_label(stats):
+    """報告開頭的標示：看這一天的事件實際來自哪裡（「全部紀錄」時一天可能混合）"""
+    src = set(stats.get("sources") or [stats.get("source")])
+    return "【模擬資料】" if "simulated" in src else ("【重播展示】" if "replay" in src else "")
+
+
 # ---------------- 規則版範本（一定產生得出來） ----------------
 def template(stats):
     s, b = stats, stats.get("baseline")
@@ -246,8 +252,7 @@ def llm_failed(rep):
 
 def generate(stats, llm=None):
     """回傳 dict(text, body, method, model, problems)。llm(system, user) -> (text, model)"""
-    label = "【模擬資料】" if stats.get("source") == "simulated" else \
-        ("【重播展示】" if stats.get("source") == "replay" else "")
+    label = source_label(stats)
     problems, model = [], None
     body = None
     if llm is not None and stats.get("has_data"):
@@ -283,7 +288,7 @@ def get_report(con, stats, llm_mode="auto", refresh=False, llm=None, store=True)
         if r is not None and llm_failed({"problems": json.loads(r["problems"] or "[]")}):
             r = None
         if r is not None:
-            label = "【模擬資料】" if stats["source"] == "simulated" else ("【重播展示】" if stats["source"] == "replay" else "")
+            label = source_label(stats)
             body = r["text"][len(label):] if r["text"].startswith(label) else r["text"]
             body = body[:-len(ENDING)] if body.endswith(ENDING) else body
             return {"text": r["text"], "body": body, "label": label, "ending": ENDING, "method": r["method"],

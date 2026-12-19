@@ -16,7 +16,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from event_store import OCCUPIED, ROOT, SOURCES, connect, fetch  # noqa: E402
+from event_store import OCCUPIED, ROOT, SOURCES, VIEWS, connect, fetch  # noqa: E402
 
 TZ = ZoneInfo("Asia/Taipei")
 RULES_PATH = os.path.join(ROOT, "config", "daily_rules.yaml")
@@ -104,7 +104,8 @@ def daily_stats(con, d, source="simulated", rules=None, now=None):
     """d：datetime.date；回傳一天的統計 + 和前 baseline_days 天平均的比較 + 規則判斷出的標記"""
     rules = rules or load_rules()
     t0, t1 = day_range(d)
-    st = _core(fetch(con, source, t0, t1), d, rules, now)
+    today = fetch(con, source, t0, t1)
+    st = _core(today, d, rules, now)
     prev = []
     for k in range(1, int(rules["baseline_days"]) + 1):
         dd = d - timedelta(days=k)
@@ -120,9 +121,9 @@ def daily_stats(con, d, source="simulated", rules=None, now=None):
                 "longest_minutes": round(sum(p["longest_minutes"] for p in prev) / n, 1),
                 "avg_minutes": round(sum(p["avg_minutes"] for p in prev) / n, 1),
                 "night_visits": round(sum(p["night_visits"] for p in prev) / n, 1)}
-    out = {"date": d.isoformat(), "source": source, "source_zh": SOURCES[source],
+    out = {"date": d.isoformat(), "source": source, "source_zh": VIEWS[source],
            "night_window": f"{int(rules['night_start_h']):02d}:00–{int(rules['night_end_h']):02d}:00", **st,
-           "baseline": base}
+           "baseline": base, "sources": sorted({e["source"] for e in today if e["start_ts"] >= t0} or {e["source"] for e in today})}
     out["flags"] = flags(out, rules)
     return out
 
@@ -157,7 +158,8 @@ def flags(s, rules):
 
 
 def available_dates(con, source):
-    rows = con.execute("SELECT MIN(start_ts), MAX(start_ts) FROM events WHERE source=?", (source,)).fetchone()
+    rows = con.execute("SELECT MIN(start_ts), MAX(start_ts) FROM events" + ("" if source == "all" else " WHERE source=?"),
+                       () if source == "all" else (source,)).fetchone()
     if rows[0] is None:
         return []
     a, b = (datetime.fromtimestamp(x, TZ).date() for x in rows)

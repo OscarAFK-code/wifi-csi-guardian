@@ -377,3 +377,12 @@ def test_report_llm_failure_not_remembered_today(tmp_path, monkeypatch):
     r = api.report(q)
     assert r["method"] == "llm" and state["calls"] == 2
     assert api.report(q)["method"] == "llm" and state["calls"] == 2  # 統計沒變：用記住的成功版本
+
+
+def test_all_view_merges_sources(sim):
+    """儀表板「全部紀錄」：同一天的重播事件和模擬歷史放在同一條時間軸；報告依當天實際來源加標示"""
+    from event_store import ALL
+    from daily_stats import available_dates
+    st = daily_stats(sim, D, ALL)
+    assert st["sources"] == ["simulated"] and dr.source_label(st) == "【模擬資料】"
+    assert available_dates(sim, ALL) == available_dates(sim, "simulated")
