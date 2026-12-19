@@ -85,7 +85,7 @@ def det(tmp_path):
     script.write_text(FAKE, encoding="utf-8")
     raw = tmp_path / "raw" / "s1"
     raw.mkdir(parents=True)
-    (raw / "csi.csv").write_text("x", encoding="utf-8")
+    (raw / "csi.csv").write_text("t_host,local_ts,id,rssi,agc_gain,fft_gain,comp_gain,raw\n", encoding="utf-8")
     d = Detector(live_path=str(tmp_path / "live.json"), python=sys.executable, script=str(script),
                  raw_dir=str(tmp_path / "raw"), model=str(tmp_path / "none.joblib"),
                  log_dir=str(tmp_path / "logs"), pid_path=str(tmp_path / "detect.pid"))
@@ -180,3 +180,16 @@ def test_dashboard_detect_endpoints_need_same_origin(tmp_path):
 def test_realtime_cli_has_live_json_flag():
     src = open(rt.__file__, encoding="utf-8").read()
     assert '"--live-json"' in src and np.isfinite(rt.LIVE_SPAN)
+
+
+def test_replay_files_skip_label_csv(tmp_path):
+    """重播清單只列 CSI 訊號檔；labels.csv 之類的標籤檔不列（選了會讓偵測程式當掉）"""
+    import detector as D
+    raw = tmp_path / "raw" / "table" / "T01"
+    raw.mkdir(parents=True)
+    (raw / "csi.csv").write_text("# 註解\nt_host,local_ts,id,rssi,agc_gain,fft_gain,comp_gain,raw\n")
+    (raw / "labels.csv").write_text("t_start,t_end,label\n")
+    (raw / "labels_aligned.csv").write_text("t_start,t_end,label,aligned\n")
+    det = D.Detector(live_path=str(tmp_path / "live.json"), raw_dir=str(tmp_path / "raw"),
+                     pid_path=str(tmp_path / "pid"), log_dir=str(tmp_path / "logs"))
+    assert det.replay_files() == [os.path.join("table", "T01", "csi.csv")]

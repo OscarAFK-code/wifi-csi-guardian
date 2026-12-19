@@ -36,6 +36,19 @@ MODES = {
 }
 
 
+def _is_csi(path):
+    """CSI 訊號檔：前幾行（# 開頭的註解之後）是 t_host,… 的欄位列"""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for _ in range(5):
+                line = f.readline()
+                if not line.startswith("#"):
+                    return line.startswith("t_host,")
+    except OSError:
+        pass
+    return False
+
+
 def _alive(pid):
     try:
         os.kill(pid, 0)
@@ -105,8 +118,8 @@ class Detector:
         if os.path.isdir(self.raw_dir):
             for d, _, fs in os.walk(self.raw_dir):
                 for f in fs:
-                    if f.endswith(".csv"):
-                        full = os.path.join(d, f)
+                    full = os.path.join(d, f)
+                    if f.endswith(".csv") and _is_csi(full):   # 標籤檔（labels.csv）等不是訊號，不能重播
                         out.append((os.path.getmtime(full), os.path.relpath(full, self.raw_dir)))
         files = [r for _, r in sorted(out, reverse=True)][:60]
         if DEFAULT_REPLAY in files:                # 期末考 S03b 放最前面（展示用）
