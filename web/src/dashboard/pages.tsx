@@ -58,7 +58,7 @@ export function SysList({ status, ai, src }: { status: Status; ai: AiCfg | null;
       <li><span>AI 作息摘要</span>{!ai ? <span>讀取中</span> : on
         ? <Pill kind="ok">{(ai.providers.find((p) => p.id === ai.provider) || { label: ai.provider }).label}・{ai.model}</Pill>
         : <a className="btn small" href="#/settings">設定 AI 摘要</a>}</li>
-      <li><span>資料來源</span><b>{{ simulated: "過去一週（示範資料）", live: "今天（即時）", replay: "重播展示" }[src]}</b></li>
+      <li><span>資料來源</span><b>{{ simulated: "示範資料（一個月）", live: "今天（即時）", replay: "重播展示" }[src]}</b></li>
     </ul>
   );
 }
@@ -369,7 +369,7 @@ export function SettingsPage({ ai, reloadAi, onSaved, big, setBig }: {
       </div>
       <div className="set-row about">
         <div><h3>資料來源說明</h3></div>
-        <div><p><b>過去一週</b>是展示用的示範資料，由程式依一般作息產生，用來說明報告和一週紀錄的功能。</p>
+        <div><p><b>示範資料（一個月）</b>是展示用的模擬資料，由程式依一般作息產生，用來說明報告和一週紀錄的功能，不是真實量測。</p>
           <p><b>今天（即時）</b>是即時系統的真實紀錄；<b>重播展示</b>是把浴室錄好的訊號重新播放一次。</p></div>
       </div>
       <div className="set-row about">
