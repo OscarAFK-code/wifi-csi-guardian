@@ -76,14 +76,15 @@ function MiChart({ fr }: { fr: LiveFrame }) {
 
 /* ---------- 啟動／停止 ---------- */
 function Controls({ det, reload }: { det: DetectStatus; reload: () => void }) {
-  const [mode, setMode] = useState<DetectMode>("replay");
+  const [mode, setMode] = useState<DetectMode>(det.has_table_model ? "table" : "replay");
   const [file, setFile] = useState(""), [from, setFrom] = useState(0), [speed, setSpeed] = useState(1);
   const [calib, setCalib] = useState<number | "">(""), [rule, setRule] = useState(false), [quiet, setQuiet] = useState(false);
   const [busy, setBusy] = useState(false), [err, setErr] = useState("");
   // 每個重播檔的建議開始秒數與說明由 app/detector.py 的 REPLAY_NOTES 提供（改說明不用重新建置網頁）
   const fromOf = (f: string) => det.file_notes?.[f]?.from_sec ?? 0;
   useEffect(() => { if (!file && det.files.length) { setFile(det.files[0]); setFrom(fromOf(det.files[0])); } }, [det.files, file]);
-  const need = (m: DetectMode) => m === "bathroom" && !det.has_model;
+  useEffect(() => { if (det.has_table_model) setMode("table"); }, [det.has_table_model]);
+  const need = (m: DetectMode) => (m === "bathroom" && !det.has_model) || (m === "table" && !det.has_table_model);
   const go = async (path: string, body: object) => {
     setBusy(true); setErr("");
     try { await post(path, body); } catch (e) { setErr(String((e as Error).message || e)); }
@@ -108,11 +109,12 @@ function Controls({ det, reload }: { det: DetectStatus; reload: () => void }) {
   return (
     <div className="lv-ctl">
       <div className="provs one" role="radiogroup" aria-label="偵測模式">
-        {(["replay", "booth", "bathroom"] as DetectMode[]).map((m) => (
+        {(["table", "replay", "booth", "bathroom"] as DetectMode[]).filter((m) => det.modes[m] && (m !== "table" || det.has_table_model)).map((m) => (
           <label className={`prov${need(m) ? " dis" : ""}`} key={m}>
             <input type="radio" name="dmode" checked={mode === m} disabled={need(m)} onChange={() => setMode(m)} />
             <span><b>{det.modes[m]}</b><small>{
-              m === "replay" ? "不用接板子：把錄好的 WiFi 訊號照時間播放（展示、預演用）"
+              m === "table" ? (det.has_table_model ? "接上板子 B，A、B 放在桌子兩端。開始後先校正（現場要沒人），之後在桌子前面跌倒會警報" : "還沒有桌子擺位模型")
+                : m === "replay" ? "不用接板子：把錄好的 WiFi 訊號照時間播放（展示、預演用）"
                 : m === "booth" ? "接上板子 B。大廳環境和浴室不同，改用現場校正＋規則"
                   : det.has_model ? "接上板子 B。用初賽凍結的隨機森林模型" : "這台電腦沒有模型檔，只能在開發機使用"}</small></span>
           </label>
@@ -131,7 +133,7 @@ function Controls({ det, reload }: { det: DetectStatus; reload: () => void }) {
           用展場規則判斷{!det.has_model && "（這台電腦沒有模型，只能用規則）"}</label>
       </> : <p className="lv-dim">data/raw/ 底下沒有錄好的 csv。請在開發機使用，或改用實機模式。</p>)}
       <details className="lv-more"><summary>進階</summary>
-        <label className="field"><span>校正秒數</span><input type="number" min={10} max={120} placeholder={mode === "booth" ? "25（展場預設）" : "60（預設）"} value={calib}
+        <label className="field"><span>校正秒數</span><input type="number" min={10} max={120} placeholder={mode === "booth" || mode === "table" ? "25（現場預設）" : "60（預設）"} value={calib}
           onChange={(e) => setCalib(e.target.value === "" ? "" : Number(e.target.value))} /><small>校正時現場要沒人；展場人多可縮短到 20～30 秒</small></label>
         <label className="lv-check"><input type="checkbox" checked={quiet} onChange={(e) => setQuiet(e.target.checked)} />警報時不要出聲（Mac 語音）</label>
       </details>

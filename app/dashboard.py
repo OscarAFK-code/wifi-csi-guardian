@@ -30,7 +30,7 @@ import llm_settings  # noqa: E402
 from detector import Detector  # noqa: E402
 from daily_report import FAIL, facts, generate, get_llm, get_report, llm_failed  # noqa: E402
 from daily_stats import TZ, available_dates, day_range, daily_stats  # noqa: E402
-from event_store import DB_PATH, SOURCES, STATUS_PATH, ZH, connect, fetch  # noqa: E402
+from event_store import DB_PATH, SOURCES, STATUS_PATH, VIEWS, ZH, connect, fetch  # noqa: E402
 
 WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")      # web/ 打包的結果（npm run build）
 HTML = os.path.join(WEB, "app.html")
@@ -55,7 +55,7 @@ class API:
     def _date(self, q, source):
         if q.get("date"):
             return Date.fromisoformat(q["date"])
-        if source == "simulated":
+        if source in ("simulated", "all"):
             ds = available_dates(self.con, source)
             if ds:
                 return ds[-1]
@@ -174,9 +174,9 @@ class API:
 
     def alerts(self, q):
         source = q.get("source", "simulated")
-        rows = self.con.execute("SELECT event_id, start_ts, confidence, notified, review_status FROM events "
-                                "WHERE source=? AND type='fall_alert' ORDER BY start_ts DESC LIMIT 30",
-                                (source,)).fetchall()
+        rows = self.con.execute("SELECT event_id, start_ts, confidence, notified, review_status, source FROM events "
+                                "WHERE type='fall_alert'" + ("" if source == "all" else " AND source=?")
+                                + " ORDER BY start_ts DESC LIMIT 30", () if source == "all" else (source,)).fetchall()
         return {"alerts": [{"id": r["event_id"], "time": datetime.fromtimestamp(r["start_ts"], TZ).strftime("%m/%d %H:%M:%S"),
                             "p": r["confidence"], "notified": bool(r["notified"]), "review": r["review_status"]}
                            for r in rows]}
@@ -229,7 +229,7 @@ def make_handler(api):
                 return self._send(403, {"error": "host"})
             u = urlparse(self.path)
             q = {k: v[0] for k, v in parse_qs(u.query).items()}
-            if q.get("source") and q["source"] not in SOURCES:
+            if q.get("source") and q["source"] not in VIEWS:
                 return self._send(400, {"error": "source"})
             page = {"/": LANDING, "/index.html": LANDING, "/app": HTML, "/app/": HTML}.get(u.path)
             if page:

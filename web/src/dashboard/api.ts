@@ -1,13 +1,14 @@
 // 儀表板的資料：型別、API 呼叫、格式化。API 由 app/dashboard.py 提供（只聽 127.0.0.1）
-export type Source = "simulated" | "live" | "replay";
+export type Source = "all" | "simulated" | "live" | "replay";
 export const SOURCES: Source[] = ["simulated", "live", "replay"];
-export const SRC_LABEL: Record<Source, string> = { simulated: "過去一週", live: "今天（即時）", replay: "重播展示" };
-export const SRC_SMALL: Record<Source, string> = { simulated: "示範資料", live: "即時系統的紀錄", replay: "浴室資料重新播放" };
-export const SRC_NOTE: Record<Source, string> = { simulated: "示範資料", replay: "重播：錄好的訊號重新播放", live: "即時紀錄，資料還在累積" };
+export const SRC_LABEL: Record<Source, string> = { all: "全部紀錄", simulated: "一個月歷史", live: "今天（即時）", replay: "重播展示" };
+export const SRC_SMALL: Record<Source, string> = { all: "", simulated: "模擬資料", live: "即時系統的紀錄", replay: "浴室資料重新播放" };
+export const SRC_NOTE: Record<Source, string> = { all: "", simulated: "模擬資料", replay: "重播：錄好的訊號重新播放", live: "即時紀錄，資料還在累積" };
 
 export type Flag = { rule: string; level: "high" | "medium" | "low" | string; text: string };
 export type Baseline = { days: number; visits: number; avg_minutes: number; longest_minutes: number; night_visits: number };
 export type Stats = {
+  sources?: string[];
   date: string; has_data: boolean; visits: number; total_minutes: number; avg_minutes: number;
   longest_minutes: number; longest_start: string | null; night_visits: number; night_window: string;
   flags: Flag[]; baseline: Baseline | null; fall_alerts: number; fall_alert_times: string[];
@@ -74,10 +75,10 @@ export type LiveFrame = {
   pkt_per_s?: number; n_cands?: number; n_alarms?: number; state?: string | null; cal_mi?: number | null; k?: number;
   heat?: number[][] | null; mi?: [number, number][]; cands?: [number, number, number, boolean][];
 };
-export type DetectMode = "bathroom" | "booth" | "replay";
+export type DetectMode = "table" | "bathroom" | "booth" | "replay";
 export type DetectStatus = {
   running: boolean; external: boolean; started: number | null; exit: number | null; log: string[];
   opts: { mode: DetectMode | "adopted"; label: string; file?: string } | null;
-  modes: Record<DetectMode, string>; has_model: boolean; files: string[];
+  modes: Record<DetectMode, string>; has_model: boolean; has_table_model?: boolean; files: string[];
   file_notes?: Record<string, { from_sec: number; note: string }>;
 };

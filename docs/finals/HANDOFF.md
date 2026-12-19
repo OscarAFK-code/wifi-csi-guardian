@@ -108,7 +108,15 @@ python docs/finals/poster/build_poster.py       # → docs/finals/poster/out/pos
 - 向 GitHub Support 申請清除舊 commit `a9e1e3a`（repo 擁有者送出）
 
 ## 工作紀錄（新的寫在最上面）
-- **12/19 早 `finals/replay-demo-data`（未合）**：S03b 重播看起來太像測試 → 改用**兩次 demo 影片的浴室實機原始紀錄**當重播資料，放進 git（`data/replay/`，gzip，共約 6 MB），另一台 Mac clone 下來就能重播。儀表板重播清單最前面：12/16 決賽影片那次（約第 112 秒警報，P 0.50，截到第 165 秒、避開第 182 秒那次可能誤報）、12/01 初賽影片那次（約第 125 秒，P 0.69）。**凍結模型 `models/rf_S01+S02_to_S03+S03b.joblib`（48 MB）也進 git**：沒有模型時只能用展場規則，這兩段不會觸發。`load_csv` 支援 .csv.gz；重播檔說明改由 `detector.REPLAY_NOTES` 提供。64 passed；離線重播兩檔各 1 次警報，與當晚一致
+- **12/19 早 `finals/replay-demo-data`（12/19 已合回 main）**：S03b 重播看起來太像測試 → 改用**兩次 demo 影片的浴室實機原始紀錄**當重播資料，放進 git（`data/replay/`，gzip，共約 6 MB），另一台 Mac clone 下來就能重播。儀表板重播清單最前面：12/16 決賽影片那次（約第 112 秒警報，P 0.50，截到第 165 秒、避開第 182 秒那次可能誤報）、12/01 初賽影片那次（約第 125 秒，P 0.69）。**凍結模型 `models/rf_S01+S02_to_S03+S03b.joblib`（48 MB）也進 git**：沒有模型時只能用展場規則，這兩段不會觸發。`load_csv` 支援 .csv.gz；重播檔說明改由 `detector.REPLAY_NOTES` 提供。64 passed；離線重播兩檔各 1 次警報，與當晚一致
+- **12/19 早 `finals/demo-table`（12/19 已合回 main，和 replay-demo-data 一起）**：
+  - 桌子展示模式：`record_session.py --layout table`、`ml/train_demo.py`、儀表板「實機：桌子展示」。T01 錄了 18 次跌倒，但**桌面擺位的訊號分不出跌倒**（振幅／總功率／相位／PCA 最好 AUC 0.73，模型 0～3/18）→ **沒有桌子模型**，網頁不顯示這個選項。分析：`results/finals/demo_table_T01.md`。現場改用展場模式（板子放低、軟墊放兩片板子中間）或重播
+  - 作息報告：Anthropic 金鑰以 `sk-ant-demo-` 開頭時改叫本機 Claude Code（`claude -p`，不需真的 API 金鑰）；`python app/llm_settings.py --demo-key` 建立。設定頁金鑰顯示成遮蔽格式。檢查沒過會把具體問題回饋給模型重寫（最多 2 次，規則不放寬）
+  - **紀錄不分模式**：儀表板拿掉資料來源選單，模擬歷史、重播、即時放同一條時間軸（`source=all`；事件仍保留自己的 source）。報告依當天實際來源自動標【模擬資料】／【重播展示】
+  - 模擬資料改成 31 天（`simulate_week.py --end 2026-12-18 --days 31`）
+  - 重播清單不再列 `labels.csv` 等標籤檔（選了會當掉）
+  - **`requirements.txt` 固定 `scikit-learn==1.9.1`**：凍結模型是 1.9.1 存的，1.10 讀不了 → 重播一開始就當掉。新環境一定要裝 1.9.1
+  - 65 passed（本機 3 個 W7 一致性測試照舊失敗：Python 3.15/numpy 2.5 時間軸尾數差，CI 3.11 正常；重播警報時間和原本一致）
 - 12/17（MickXie 的 Mac）：分支 `finals/devproxy-origin`（從 main `6b85c06` 開）：修自動安全檢查指出的問題。`web/vite.config.ts` 開發伺服器（`npm run dev`）的 /api 轉送原本**任何** Origin 都改成 Python 認得的值，等於繞過 CSRF 檢查；改成只有開發伺服器自己的頁面（`127.0.0.1:5173`、`localhost:5173`）才改寫，別的 Origin 原封不動轉過去讓 Python 擋；另外只開在 127.0.0.1、固定埠、關掉 CORS。實測：自己的頁面 200、外站 Origin 403、沒有 Origin 403。展場用的 `python app/dashboard.py` 不受影響（不經過開發伺服器）。**12/17 使用者同意，已快轉合回 main**
 - 12/17：使用者同意 → `finals/alert-refresh` 快轉合回 main（`5921718`，無衝突，62 passed）。展示影片已上傳 YouTube（不公開），海報 QR code 用本機 `docs/finals/poster/team.local.json` 的 `video_url` 產生（不進 git）
 - 12/16 晚：分支 `finals/alert-refresh`（從 main `cdf580b`）：警報頁自動切資料來源＋立刻重讀、`demo_runbook.md`（錄影＋決賽現場操作手冊）、**決賽 demo 影片重拍完成**（`make_video_finals.py` → `video/demo_finals.mp4` 2:06，使用者確認 OK；YouTube 未上傳；拍攝時沒鋪軟墊，下次要鋪）。細節見 progress.md 12/16 晚

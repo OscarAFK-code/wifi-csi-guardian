@@ -6,6 +6,7 @@ record_session.py — 正式收訓練資料：Mac 用語音帶受試者做動作
   python tools/record_session.py --bath nb --session S04a --subjects P1,P3 --daily-use 2 --prep 20   # 決賽 W3 日常使用（每人 2 輪，約 45 分鐘）
   python tools/record_session.py ... --speed 0.2          # 試跑：所有時間縮成 20%（存到 _test 資料夾，不能拿來訓練）
   python tools/record_session.py --no-serial --speed 0.1  # 不接板子，只試語音和流程
+  python tools/record_session.py --layout table --bath table --session T01 --subjects P1,P2   # 決賽展示：桌子擺位（約 30 分鐘）
 流程：
   開頭沒人（先自動重開 B 校正增益，再錄 60 秒）
   → 每個受試者：日常 → 困難負樣本 → 跌倒（乾區）→ 跌倒（淋浴區）
@@ -111,6 +112,53 @@ def daily_use_steps():
     return [Step(sec, cue, label, detail) for sec, cue, label, detail in DAILY_USE]
 
 
+# ---------------- 決賽展示：桌子擺位（12/18 晚） ----------------
+# A 在桌子最左端、B 在最右端，人在桌子前面。展場是開放空間：旁邊一直有人走過、停下來看，
+# 所以多錄「兩個人一起走過、站著聊天」，讓模型學會這些不是跌倒。跌倒分桌子左、中、右三個位置。
+TABLE_DAILY = [
+    (5, "走到桌子前面", "transition", "move"),
+    (60, "在桌子前面從左走到右、再走回來，來回走", "active", "walk_past"),
+    (45, "站在桌子前面，像在看展示，比手畫腳講話", "active", "talk"),
+    (45, "朝桌子走近、再走遠，來回幾次", "active", "approach"),
+    (5, "站到桌子中間前面", "transition", "move"),
+    (30, "站著不要動", "still", "stand"),
+    (5, "坐到椅子上", "transition", "move"),
+    (40, "坐著滑手機", "still", "sit_chair"),
+]
+TABLE_HARD = [
+    ("站到椅子前面", "快速坐到椅子上", "sit_fast", 4, "站起來", 4),
+    ("站到桌子前面", "彎腰撿地上的東西", "bend_pick", 4, "站好", 3),
+    ("站在原地", "蹲下", "squat", 4, "站起來", 4),
+    ("站到軟墊旁邊", "慢慢坐到軟墊上", "sit_floor", 6, "起來", 6),
+]
+TABLE_CROWD = [
+    (5, "兩個人都到桌子前面", "transition", "move"),
+    (60, "兩個人一起在桌子前面走來走去、交錯走過", "active", "crowd_walk"),
+    (45, "兩個人站在桌子前面聊天", "active", "crowd_talk"),
+    (30, "一個人站著不動，另一個人從前面走過去、再走回來", "active", "crowd_pass"),
+]
+TABLE_ZONES = [("桌子左邊", "left"), ("桌子中間", "center"), ("桌子右邊", "right")]
+
+
+def table_daily_steps():
+    return [Step(sec, cue, label, detail) for sec, cue, label, detail in TABLE_DAILY]
+
+
+def table_hard_steps(reps=3):
+    steps = []
+    for move, cue, detail, sec, rec, rec_sec in TABLE_HARD:
+        steps.append(Step(5, move, "transition", "move"))
+        for _ in range(reps):
+            steps += [Step(3, "站好", "still", "stand"),
+                      Step(sec, cue, "active", detail),
+                      Step(rec_sec, rec, "active", "recover")]
+    return steps
+
+
+def table_crowd_steps():
+    return [Step(sec, cue, label, detail) for sec, cue, label, detail in TABLE_CROWD]
+
+
 BLOCK_INFO = {
     "empty_start": "開頭沒人：所有人離開浴室、門關好。按 Enter 會先重開 B 校正增益（約 3 秒），再錄 60 秒",
     "daily": "日常：乾區走 60 秒、淋浴區走 60 秒、洗手台 30 秒、坐馬桶 60 秒、站著不動 30 秒（約 5 分鐘）",
@@ -122,11 +170,38 @@ BLOCK_INFO = {
                  "做完可以自然地等下一個提示；最後離開浴室、關門，沒人 90 秒（約 11 分鐘）\n"
                  "   不要刻意快速坐下、蹲下，也不要跌倒；手機可以帶，但不要放音樂",
     "empty_end": "結尾沒人：所有人離開浴室、門關好，錄 60 秒（用來檢查整場環境有沒有變）",
+    # 桌子擺位（--layout table）
+    "t_empty_start": "開頭沒人：所有人離桌子 2 公尺以上、不要走動。按 Enter 會先重開 B 校正增益（約 3 秒），再錄 60 秒",
+    "t_daily": "日常：桌子前來回走、站著講話、走近走遠、站著不動、坐椅子滑手機（約 4 分鐘）",
+    "t_hard": "困難動作：快速坐到椅子上、彎腰撿東西、蹲下、慢慢坐到軟墊上，各 3 次（約 3 分鐘）。軟墊鋪在桌子中間前面",
+    "t_crowd": "旁人：兩個人一起在桌子前面走來走去、聊天、從前面走過（約 2.5 分鐘）。這個區塊兩個人都要進去",
+    "fall_left": "跌倒（桌子左邊）：把軟墊移到桌子左半邊前面。往前、側邊、往後各倒 1 次，倒下後躺著不動，聽到「起來」再起來（約 1.5 分鐘）\n"
+                 "   ⚠ 慢慢倒在軟墊上；往後倒要先蹲低、手先撐地，頭不要碰地。另一個人站遠一點",
+    "fall_center": "跌倒（桌子中間）：把軟墊移到桌子中間前面，其他同上（約 1.5 分鐘）",
+    "fall_right": "跌倒（桌子右邊）：把軟墊移到桌子右半邊前面，其他同上（約 1.5 分鐘）",
+    "t_empty_end": "結尾沒人：所有人離桌子 2 公尺以上，錄 60 秒（用來檢查整場環境有沒有變）",
 }
 SUBJECT_BLOCKS = ["daily", "hard", "fall_dry", "fall_shower"]
 
 
-def build_plan(subjects, only, daily_use=0):
+def build_table_plan(subjects, only):
+    """桌子擺位：每人 日常 → 困難動作 → 旁人 → 跌倒 左／中／右（每人 9 次跌倒）。
+    區塊名稱開頭的 t_ 只是給人看的；empty 開頭結尾的區塊名稱要和浴室一樣（訓練程式用它找「沒人」）"""
+    plan = [("empty_start", None, empty_steps())]
+    for s in subjects:
+        plan += [("t_daily", s, table_daily_steps()), ("t_hard", s, table_hard_steps()),
+                 ("t_crowd", s, table_crowd_steps())]
+        plan += [(f"fall_{zen}", s, fall_steps(zcn, zen)) for zcn, zen in TABLE_ZONES]
+    plan.append(("empty_end", None, empty_steps()))
+    if only:
+        keep = set(only)
+        plan = [b for b in plan if b[0] in keep or ("empty" in keep and b[0].startswith("empty"))]
+    return plan
+
+
+def build_plan(subjects, only, daily_use=0, layout="bathroom"):
+    if layout == "table":
+        return build_table_plan(subjects, only)
     plan = [("empty_start", None, empty_steps())]
     if daily_use:                       # 每位受試者錄 daily_use 輪；每輪一個區塊（中途中斷只作廢那一輪）
         plan += [("daily_use", s, daily_use_steps()) for s in subjects for _ in range(daily_use)]
@@ -345,6 +420,8 @@ def main():
     ap.add_argument("--daily-use", type=int, default=0, metavar="輪數",
                     help="決賽 W3 日常使用：每位受試者錄幾輪（每輪約 11 分鐘），不錄困難動作與跌倒；session 用 S04a、S04b…")
     ap.add_argument("--quiet", action="store_true", help="不出聲（只顯示在螢幕上）")
+    ap.add_argument("--layout", choices=["bathroom", "table"], default="bathroom",
+                    help="table：決賽展示的桌子擺位（A 在桌子最左、B 在最右，跌倒在桌子前面左／中／右）")
     ap.add_argument("--expect-gain", default="", help="預期的增益 agc/fft，例如 46/-31；開頭校正偏離太多就自動重開（最多 3 次）")
     ap.add_argument("--gain-tol", default="5/10", help="容許差 agc/fft（預設 5/10）")
     args = ap.parse_args()
@@ -353,7 +430,7 @@ def main():
 
     subjects = [s.strip() for s in args.subjects.split(",") if s.strip()]
     only = [b.strip() for b in args.blocks.split(",") if b.strip()]
-    plan = build_plan(subjects, only, args.daily_use)
+    plan = build_plan(subjects, only, args.daily_use, args.layout)
     test = args.speed != 1.0 or args.no_serial
     voice = Voice(args.quiet)
 
@@ -365,7 +442,7 @@ def main():
     meta = {"bath": args.bath, "session": args.session, "subjects": subjects, "note": args.note,
             "start": datetime.now().isoformat(timespec="seconds"), "speed": args.speed, "prep": args.prep, "test": test,
             "firmware": "csi_recv_custom", "git": git_rev(), "port": args.port, "baud": args.baud,
-            "daily_use": args.daily_use, "gain_locks": [], "expect_gain": args.expect_gain or None, "unexpected_reboots": [], "blocks": []}
+            "daily_use": args.daily_use, "layout": args.layout, "gain_locks": [], "expect_gain": args.expect_gain or None, "unexpected_reboots": [], "blocks": []}
     labels = []
 
     def save():
@@ -407,7 +484,8 @@ def main():
             secs = sum(s.sec for s in steps) * args.speed
             print("=" * 64)
             print(f"[{i}/{len(plan)}] {bname}" + (f"｜受試者 {subj}" if subj else "") + f"（{secs:.0f} 秒）")
-            print(f"   {BLOCK_INFO[bname]}")
+            info = BLOCK_INFO.get(("t_" + bname) if (args.layout == "table" and bname.startswith("empty")) else bname, "")
+            print(f"   {info}")
             while True:
                 ans = input("   準備好按 Enter（r = 重新校正增益，浴室要沒人；s = 跳過；q = 結束）：").strip().lower()
                 if ans == "r" and ser:

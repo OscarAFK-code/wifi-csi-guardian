@@ -545,7 +545,9 @@ class GateWatcher:
 
 # ---------------- 畫面（demo 用） ----------------
 MODE_ZH = {"bathroom": "浴室模式：凍結模型（隨機森林）", "booth": "展場模式：現場校正＋規則",
-           "replay": "重播浴室真實資料：凍結模型"}
+           "replay": "重播浴室真實資料：凍結模型", "table": "桌子展示模式：現場校正＋桌子擺位模型"}
+ONSITE = ("booth", "table")         # 現場校正的模式（展場、桌子展示）：基準叫「現場」，不是「浴室」
+TABLE_MODEL = os.path.join(ROOT, "models", "demo_table.joblib")   # ml/train_demo.py 訓練（展示用，非期末成績）
 LIVE_PATH = os.path.join(ROOT, "data", "live_frame.json")   # 儀表板「即時偵測」頁讀這份
 LIVE_SPAN = 30.0                    # 畫最近幾秒
 HEAT_ROWS, HEAT_COLS = 57, 150      # 熱圖縮小：114 個子載波兩兩平均、30 秒每 0.2 秒一格（檔案約 30 KB）
@@ -557,7 +559,7 @@ def live_frame(eng, alerts, reader, qa, mode, t0_wall):
           "quality": ({**qa.as_dict(), "text": qa.text(), "reasons": list(qa.reasons)} if qa is not None else None),
           "pkt_per_s": round(reader.n_ok / max(time.time() - t0_wall, 1.0), 1),
           "n_cands": len(eng.cands), "n_alarms": int(sum(a for _, _, a in eng.cands)),
-          "state": CN.get(eng.state) if (mode != "booth" and eng.state) else None,
+          "state": CN.get(eng.state) if (mode not in ONSITE and eng.state) else None,
           "cal_mi": round(float(eng.cal.mi), 4) if eng.cal is not None else None,
           "k": float(eng.k), "heat": None, "mi": [], "cands": [], "alarm_text": None}
     if not eng.sm.n:
@@ -567,7 +569,7 @@ def live_frame(eng, alerts, reader, qa, mode, t0_wall):
     t0 = now - LIVE_SPAN
     if eng.cal is None:
         left = max(0.0, eng.cal_sec - (now - (eng.t_start or now)))
-        where = "現場" if mode == "booth" else "浴室"
+        where = "現場" if mode in ONSITE else "浴室"
         fr.update(phase="calibrating", cal_left=round(left, 1), cal_total=eng.cal_sec,
                   headline=f"校正中：請保持{where}沒人（{left:.0f} 秒）")
         ref = eng.sm.X.mean(axis=0)
@@ -645,7 +647,7 @@ def run_gui(eng, q, alerts, reader, snapshot=None, seconds=0.0, mode="bathroom",
     img = ax1.imshow(np.zeros((114, int(SPAN * FS))), aspect="auto", origin="lower", cmap="RdBu_r",
                      vmin=-25, vmax=25, extent=[-SPAN, 0, 0, 114])
     ax1.set_ylabel("子載波")
-    ref_zh = "現場基準" if mode == "booth" else "空浴室"
+    ref_zh = "現場基準" if mode in ONSITE else "空浴室"
     ax1.set_title(f"WiFi CSI（和{ref_zh}的差異，%）", fontsize=11)
     line, = ax2.plot([], [], color="#264653", lw=1.5)
     ax2.axhline(1, color="k", lw=0.7)
@@ -677,7 +679,7 @@ def run_gui(eng, q, alerts, reader, snapshot=None, seconds=0.0, mode="bathroom",
         t0 = now - SPAN
         if eng.cal is None:
             left = eng.cal_sec - (now - (eng.t_start or now))
-            where = "現場" if mode == "booth" else "浴室"
+            where = "現場" if mode in ONSITE else "浴室"
             status.set_text(f"校正中：請保持{where}沒人（{max(left, 0):.0f} 秒）")
             fig.patch.set_facecolor("#e9ecef")
             ref = eng.sm.X.mean(axis=0)
@@ -697,7 +699,7 @@ def run_gui(eng, q, alerts, reader, snapshot=None, seconds=0.0, mode="bathroom",
             else:
                 status.set_text("監測中")
                 fig.patch.set_facecolor("#d8f3dc")
-            st = f"活動狀態（參考）：{CN.get(eng.state, '…')}　｜　" if mode != "booth" else ""
+            st = f"活動狀態（參考）：{CN.get(eng.state, '…')}　｜　" if mode not in ONSITE else ""
             sub.set_text(f"{st}已判斷候選 {len(eng.cands)} 個、警報 "
                          f"{sum(a for _, _, a in eng.cands)} 次　｜　每秒 {reader.n_ok / max(time.time() - T0, 1):.0f} 筆")
             thr_line.set_ydata([eng.k, eng.k])
@@ -792,7 +794,7 @@ def main():
     ap.add_argument("--from-sec", type=float, default=0.0, help="--simulate 從檔案第幾秒開始")
     ap.add_argument("--snapshot", help="不開視窗，跑 --seconds 秒後把畫面存成這個 png（測試用）")
     ap.add_argument("--seconds", type=float, default=30.0)
-    ap.add_argument("--mode", choices=["bathroom", "booth"], default="bathroom",
+    ap.add_argument("--mode", choices=["bathroom", "booth", "table"], default="bathroom",
                     help="bathroom：凍結的 RF（預設）；booth：展場模式（現場校正＋規則，config/booth.yaml）")
     ap.add_argument("--calib-sec", type=float, default=CAL_SEC, help="校正秒數（預設 60；展場可用 20～30）")
     ap.add_argument("--no-gate", action="store_true", help="關掉觀察品質閘門（重現初賽重播驗證時用）")
@@ -815,6 +817,11 @@ def main():
         print(f"展場模式：規則 {rule.cfg}（config/booth.yaml；浴室模型不使用）")
     else:
         import joblib
+        if args.mode == "table" and args.model == MODEL:
+            args.model = TABLE_MODEL
+        if not os.path.exists(args.model):
+            raise SystemExit(f"找不到模型 {os.path.relpath(args.model, ROOT)}"
+                             + ("：先跑 python ml/train_demo.py --train table/T01" if args.mode == "table" else ""))
         model = joblib.load(args.model)
         print(f"模型：{os.path.relpath(args.model, ROOT)}｜候選 {model['k_cand']} 倍、門檻 {model['fall_threshold']:.2f}、"
               f"平滑 {model['smooth']} 點")

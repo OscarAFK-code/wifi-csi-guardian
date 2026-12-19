@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "../shared/Icon";
 import {
-  SOURCES, SRC_LABEL, SRC_NOTE, SRC_SMALL, api, mdw, post, qs, todayIso,
+  api, mdw, post, qs, todayIso,
   type AiCfg, type Alert, type Day, type Report, type Source, type Status, type WeekDay, type Ev,
 } from "./api";
 import { DatePicker, Tooltip } from "./parts";
@@ -20,11 +20,11 @@ const PAGES: Record<Page, [string, string, IconName, string]> = {
   settings: ["設定", "AI 摘要、顯示和資料來源", "gear", "設定"],
 };
 const readPage = (): Page => { const p = (location.hash.match(/^#\/(\w+)/) || [])[1]; return (p && p in PAGES ? p : "overview") as Page; };
-const readSrc = (): Source => { try { const s = localStorage.getItem("guardian-src"); if (SOURCES.includes(s as Source)) return s as Source; } catch { /* 無痕模式 */ } return "simulated"; };
 
 export function App() {
   const [page, setPage] = useState<Page>(readPage);
-  const [src, setSrc] = useState<Source>(readSrc);
+  // 紀錄全部放在同一條時間軸（歷史、重播、即時），不分模式；每天的報告仍依當天紀錄的來源自動加標示
+  const src: Source = "all";
   const [days, setDays] = useState<{ dates: string[]; flags: Record<string, number> }>({ dates: [], flags: {} });
   const [date, setDate] = useState<string | null>(null);
   const [day, setDay] = useState<Day | null>(null);
@@ -49,12 +49,12 @@ export function App() {
 
   // ---------- 資料來源：換了就重新抓有紀錄的日子，日期跳到最新 ----------
   useEffect(() => {
-    try { localStorage.setItem("guardian-src", src); } catch { /* 無痕模式 */ }
     let dead = false;
     api<{ dates: string[]; flags?: Record<string, number> }>("/api/days?source=" + src).then((d) => {
       if (dead) return;
-      setDays({ dates: d.dates, flags: d.flags || {} });
-      setDate(src === "simulated" ? d.dates[d.dates.length - 1] || null : todayIso());
+      const dates = Array.isArray(d.dates) ? d.dates : [];        // API 出錯（例如儀表板剛重開）時不要讓整頁掛掉
+      setDays({ dates, flags: d.flags || {} });
+      setDate(dates.includes(todayIso()) || !dates.length ? todayIso() : dates[dates.length - 1]);   // 今天有紀錄就看今天，沒有就看最近一天
       repKey.current = "";
     });
     return () => { dead = true; };
@@ -62,7 +62,7 @@ export function App() {
 
   // ---------- 這一天、這一週、警報 ----------
   useEffect(() => {
-    if (!date && src === "simulated" && !days.dates.length) return;
+    if (!date && !days.dates.length) return;
     let dead = false;
     api<Day>("/api/day?" + qs(src, date)).then((d) => { if (!dead) { setDay(d); if (d.stats.date !== date) setDate(d.stats.date); } });
     return () => { dead = true; };
@@ -101,7 +101,6 @@ export function App() {
     return () => { dead = true; clearInterval(t); };
   }, []);
   useEffect(() => {
-    if (src === "simulated") return;
     const t = setInterval(() => setTick((n) => n + 1), 30000);
     return () => clearInterval(t);
   }, [src]);
@@ -112,7 +111,6 @@ export function App() {
     const t = status.last_alarm_ts ?? null;
     if (lastAlarm.current === undefined) { lastAlarm.current = t; return; }
     if (t && t !== lastAlarm.current) {
-      if (status.source === "live" || status.source === "replay") setSrc(status.source);
       setTick((n) => n + 1);
     }
     lastAlarm.current = t;
@@ -131,8 +129,9 @@ export function App() {
   // ---------- 標題列 ----------
   const s = day?.stats;
   const title = page === "report" && date ? `${mdw(date)}的作息報告` : PAGES[page][0];
-  const sub = page === "report" ? (src === "simulated" ? "示範資料" : SRC_NOTE[src]) + (s?.baseline ? `・和前 ${s.baseline.days} 天的平均比較` : "")
-    : page === "week" && src === "simulated" ? PAGES.week[1] + "（示範資料）" : PAGES[page][1];
+  const note = s?.sources?.includes("simulated") ? "模擬資料" : s?.sources?.includes("replay") ? "重播展示" : "";
+  const sub = page === "report" ? [note, s?.baseline ? `和前 ${s.baseline.days} 天的平均比較` : ""].filter(Boolean).join("・")
+    : PAGES[page][1];
   const alarm = !!(status.running && status.recent_alarm), lv = liveView(status);
   const pend = alerts.filter((x) => x.review === "pending").length;
 
@@ -153,12 +152,6 @@ export function App() {
           ))}
         </nav>
         <div className="grow" />
-        <div className="srcbox" role="group" aria-label="資料來源">
-          <div className="lb">資料來源</div>
-          <div className="opts">
-            {SOURCES.map((x) => <button key={x} aria-pressed={src === x} onClick={() => setSrc(x)}><i /><span>{SRC_LABEL[x]}<small>{SRC_SMALL[x]}</small></span></button>)}
-          </div>
-        </div>
         <a className="home" href="/"><Icon name="back" />回到首頁</a>
       </aside>
 
@@ -166,9 +159,6 @@ export function App() {
         <header className="top">
           <div className="in">
             <div className="tl"><h1>{title}</h1><p className="sub">{sub}</p></div>
-            <select className="msrc" aria-label="資料來源" value={src} onChange={(e) => setSrc(e.target.value as Source)}>
-              {SOURCES.map((x) => <option key={x} value={x}>{SRC_LABEL[x]}</option>)}
-            </select>
             {["overview", "report", "week"].includes(page) && <DatePicker src={src} date={date} dates={days.dates} flags={days.flags} onPick={setDate} />}
             <a className={`livechip${status.running ? " on" : ""}${alarm ? " alarm" : ""}`} href="#/overview"><i />
               <span>{!status.running ? "即時系統未連線" : alarm ? "可能跌倒！" : `浴室：${lv.sign}` + (status.source === "replay" ? "（重播）" : "")}</span></a>

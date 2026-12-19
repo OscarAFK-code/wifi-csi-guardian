@@ -31,6 +31,8 @@ ZH = {"empty": "無人", "active": "活動", "still": "靜止", "lying": "躺地
       "fall_alert": "疑似跌倒", "unavailable": "無法判定"}
 OCCUPIED = {"active", "still", "lying", "fall_alert"}       # 算「有人在浴室」的事件
 SOURCES = {"live": "即時", "replay": "重播展示", "simulated": "模擬資料"}
+ALL = "all"                 # 儀表板預設：所有來源的紀錄放在同一條時間軸（每筆事件仍保留自己的 source）
+VIEWS = {**SOURCES, ALL: "全部紀錄"}   # 查詢可以用的來源（ALL 只是檢視方式，不會寫進事件）
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS events (
@@ -80,8 +82,12 @@ def insert(con, ev):
 def fetch(con, source, t0, t1):
     """和 [t0, t1) 有重疊的事件（進行中的事件 end_ts 當成現在）"""
     now = time.time()
-    rows = con.execute("SELECT * FROM events WHERE source=? AND start_ts < ? AND COALESCE(end_ts, ?) >= ? "
-                       "ORDER BY start_ts", (source, t1, now, t0)).fetchall()
+    if source == ALL:
+        rows = con.execute("SELECT * FROM events WHERE start_ts < ? AND COALESCE(end_ts, ?) >= ? "
+                           "ORDER BY start_ts", (t1, now, t0)).fetchall()
+    else:
+        rows = con.execute("SELECT * FROM events WHERE source=? AND start_ts < ? AND COALESCE(end_ts, ?) >= ? "
+                           "ORDER BY start_ts", (source, t1, now, t0)).fetchall()
     out = []
     for r in rows:
         d = dict(r)

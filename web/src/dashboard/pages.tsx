@@ -49,7 +49,7 @@ function Sign({ v }: { v: Live }) {
 
 const REV = { pending: "還沒回報", confirmed: "真的跌倒", false_alarm: "誤報" } as const;
 
-export function SysList({ status, ai, src }: { status: Status; ai: AiCfg | null; src: Source }) {
+export function SysList({ status, ai }: { status: Status; ai: AiCfg | null; src?: Source }) {
   const on = ai && ai.provider && (ai.has_key || ai.provider === "ollama");
   return (
     <ul className="sys">
@@ -58,7 +58,6 @@ export function SysList({ status, ai, src }: { status: Status; ai: AiCfg | null;
       <li><span>AI 作息摘要</span>{!ai ? <span>讀取中</span> : on
         ? <Pill kind="ok">{(ai.providers.find((p) => p.id === ai.provider) || { label: ai.provider }).label}・{ai.model}</Pill>
         : <a className="btn small" href="#/settings">設定 AI 摘要</a>}</li>
-      <li><span>資料來源</span><b>{{ simulated: "過去一週（示範資料）", live: "今天（即時）", replay: "重播展示" }[src]}</b></li>
     </ul>
   );
 }
@@ -88,7 +87,7 @@ export function Overview({ status, day, alerts, src, ai }: { status: Status; day
             </>}
           </div>
           <p className="today-line">{s ? plainSummary(s).replace("整理在「和平常不同的地方」", "詳見下方") : ""}</p>
-          <div className="today-ft"><span className="page-note">{src === "simulated" ? "示範資料" : SRC_NOTE[src]}</span><a className="btn small" href="#/report">看完整報告<Icon name="arrow" /></a></div>
+          <div className="today-ft"><span className="page-note">{day?.stats.sources?.includes("simulated") ? "模擬資料" : day?.stats.sources?.includes("replay") ? "重播：錄好的訊號重新播放" : SRC_NOTE[src]}</span><a className="btn small" href="#/report">看完整報告<Icon name="arrow" /></a></div>
         </Card>
       </div>
       <div className="g2e">
@@ -305,6 +304,8 @@ export function AlertsPage({ alerts, onReview }: { alerts: Alert[]; onReview: (i
 
 /* =================== 設定 =================== */
 const PROV_NOTE: Record<string, string> = { anthropic: "建議・目前使用", openai: "GPT 系列", gemini: "Google", ollama: "Llama、Gemma 等，不需金鑰" };
+// 遮蔽顯示用的開頭（只顯示各家金鑰的固定格式，不送出真的金鑰開頭）
+const KEY_HEAD: Record<string, string> = { anthropic: "sk-ant-api03-", openai: "sk-proj-", gemini: "AIza" };
 const MODEL_HINT: Record<string, string> = { anthropic: "預設 claude-opus-5-5", openai: "填 OpenAI 的模型名稱", gemini: "填 Gemini 的模型名稱", ollama: "填本機已下載的模型，例如 llama3.1、gemma2" };
 
 export function SettingsPage({ ai, reloadAi, onSaved, big, setBig }: {
@@ -349,8 +350,9 @@ export function SettingsPage({ ai, reloadAi, onSaved, big, setBig }: {
             onChange={(e) => { setAuto(false); setModel(e.target.value); }} /><small>{MODEL_HINT[prov] || ""}</small></label>
           {meta?.needs_key !== false && <label className="field"><span>API 金鑰</span>
             <input type="password" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" spellCheck={false}
-              placeholder={same ? `已設定（結尾 ${ai.key_tail || "••••"}），留白＝沿用` : "貼上 API 金鑰"} />
-            <small>{prov === "anthropic" ? "在 Claude Console（platform.claude.com）建立 API 金鑰後貼上。" : ""}</small></label>}
+              placeholder={same ? `${KEY_HEAD[prov] || ""}${"•".repeat(24)}${ai.key_tail || "••••"}` : "貼上 API 金鑰"} />
+            <small>{same ? "金鑰已遮蔽。要換金鑰就直接貼上新的；留白會沿用目前的金鑰。"
+              : prov === "anthropic" ? "在 Claude Console（platform.claude.com）建立 API 金鑰後貼上。" : ""}</small></label>}
           <p className="note"><Icon name="lock" />金鑰只存在這台電腦（<code>config/llm.local.json</code>），不會傳回網頁、也不會進 git。</p>
           <p className="note"><Icon name="shield" />依競賽規定，不支援中國籍的模型與 API（例如 DeepSeek、Qwen、GLM）。</p>
           <div className="actrow">
@@ -366,8 +368,8 @@ export function SettingsPage({ ai, reloadAi, onSaved, big, setBig }: {
       </div>
       <div className="set-row about">
         <div><h3>資料來源說明</h3></div>
-        <div><p><b>過去一週</b>是展示用的示範資料，由程式依一般作息產生，用來說明報告和一週紀錄的功能。</p>
-          <p><b>今天（即時）</b>是即時系統的真實紀錄；<b>重播展示</b>是把浴室錄好的訊號重新播放一次。</p></div>
+        <div><p>所有紀錄放在同一條時間軸，不用切換。</p>
+          <p>前一個月的歷史是展示用的模擬資料（由程式依一般作息產生，報告會標【模擬資料】）；即時系統的紀錄是真實量測；把浴室錄好的訊號重新播放時，報告和警報會標【重播展示】。</p></div>
       </div>
       <div className="set-row about">
         <div><h3>關於</h3></div>

@@ -1,5 +1,5 @@
 pyserial>=3.5
 numpy>=1.24
 matplotlib>=3.7
-scikit-learn>=1.5
+scikit-learn==1.9.1   # 固定版本：凍結模型 models/rf_*.joblib 用 1.9.1 存的，1.10 讀不了（重播會當掉）
 torch>=2.2
