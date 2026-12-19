@@ -268,6 +268,12 @@ def test_lan_mode_passcode(tmp_path):
         assert req(ip, "/api/detect/stop", "POST", js, "{}")[0] == 200
         assert req(ip, "/api/detect/stop", "POST", {**js, "Origin": "http://evil.example"}, "{}")[0] == 403
         assert req(ip, "/api/detect/stop", "POST", {**js, "Cookie": ""}, "{}")[0] == 401
+        st, h, body = req(ip, "/")                          # 從首頁進來：輸入通行碼後回首頁
+        assert st == 200 and 'name="next" value="/"' in body
+        st, h, _ = req(ip, "/login?next=/&k=abc234")
+        assert st == 303 and h["Location"] == "/"
+        assert req(ip, "/login?next=https://evil.example&k=abc234")[1]["Location"] == "/app"   # 不能被拿去轉址到外站
+        assert req(ip, "/", headers={"Cookie": cookie})[0] == 200
         assert req("127.0.0.1", "/api/settings")[0] == 200   # 這台 Mac 自己不用通行碼
         assert req(ip, "/api/settings", headers={"Host": f"evil.example:{port}", "Cookie": cookie})[0] == 403
     finally:

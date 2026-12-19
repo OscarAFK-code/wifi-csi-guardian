@@ -237,7 +237,7 @@ input{width:100%;box-sizing:border-box;font-size:24px;letter-spacing:.3em;text-a
 button{margin-top:14px;width:100%;font-size:17px;padding:12px;border:0;border-radius:12px;background:#2c4f7c;color:#fff}
 .err{color:#b3261e;margin-top:10px;font-size:15px}</style></head><body>
 <form method="get" action="/login"><h1>浴室守護</h1><p>請輸入電腦上顯示的 6 碼通行碼</p>
-<input name="k" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="12" autofocus>
+<input type="hidden" name="next" value="%NEXT%"><input name="k" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="12" autofocus>
 <button>進入</button>%ERR%</form></body></html>"""
 
 
@@ -289,19 +289,22 @@ def make_handler(api):
                     return True
             return False
 
-        def _login(self, q):
+        def _login(self, q, path="/app"):
             code = getattr(self.server, "passcode", None)
             given = (q.get("k") or "").strip().lower()
+            nxt = q.get("next") or path                # 輸入通行碼後回到原本要開的頁面（只收站內的幾個頁面）
+            nxt = nxt if nxt in ("/", "/index.html", "/app", "/app/") else "/app"
             if code and given and hmac.compare_digest(given.encode(), code.encode()):
                 self.send_response(303)
                 self.send_header("Set-Cookie", f"{LAN_COOKIE}={code}; Path=/; HttpOnly; SameSite=Strict; Max-Age=86400")
-                self.send_header("Location", "/app")
+                self.send_header("Location", nxt)
                 self.end_headers()
                 return None
             if given:
                 time.sleep(1.0)                    # 猜錯慢一點，不能一秒猜幾千次
             err = '<p class="err">通行碼不對，再試一次</p>' if given else ""
-            return self._send(401 if given else 200, LOGIN_PAGE.replace("%ERR%", err).encode(), "text/html; charset=utf-8")
+            return self._send(401 if given else 200, LOGIN_PAGE.replace("%ERR%", err).replace("%NEXT%", nxt).encode(),
+                              "text/html; charset=utf-8")
 
         def do_GET(self):
             if not self._host_ok():
@@ -311,7 +314,7 @@ def make_handler(api):
             if not self._authed():
                 if u.path.startswith("/api/") or u.path.startswith("/assets/"):
                     return self._send(401, {"error": "passcode"})
-                return self._login(q)
+                return self._login(q, u.path)
             if u.path == "/login":                 # 已經通過（或本機）：直接進儀表板
                 self.send_response(303)
                 self.send_header("Location", "/app")
@@ -400,7 +403,7 @@ def main():
     print(f"首頁：{url}　儀表板：{url}app（Ctrl+C 結束）｜報告：{a.llm}")
     if ip:
         print("\n" + "=" * 52)
-        print(f"  📱 手機（連同一個 Wi-Fi）打開：http://{ip}:{a.port}/app")
+        print(f"  📱 手機（連同一個 Wi-Fi）打開：http://{ip}:{a.port}/　（首頁；儀表板在 /app）")
         print(f"     通行碼：{srv.passcode}　（每次啟動都會換）")
         print("  macOS 問「要允許接受連入連線嗎？」→ 選允許")
         print("  連不到：場地 Wi-Fi 可能擋裝置互連 → Mac 改連手機熱點，重開儀表板")
