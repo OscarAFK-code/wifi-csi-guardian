@@ -108,6 +108,7 @@ python docs/finals/poster/build_poster.py       # → docs/finals/poster/out/pos
 - 向 GitHub Support 申請清除舊 commit `a9e1e3a`（repo 擁有者送出）
 
 ## 工作紀錄（新的寫在最上面）
+- **12/19 GitHub Release `finals-data-20261219`（公開，使用者同意）**：https://github.com/OscarAFK-code/wifi-csi-guardian/releases/tag/finals-data-20261219 ，兩個檔：凍結模型 zip（13 MB，解壓到 `models/`）、`data/raw/` 全部原始量測 zip（316 MB，解壓到 `data/`）。**已移除 3 個 `B_flash*.bin`**（組員燒進 B 的 Arduino 程式備份，內含 ssid/password 字串，可能有 WiFi 密碼，不能公開，只留在開發機）。組員沒有開發機也能重現與重播
 - **12/19 早 `finals/replay-demo-data`（未合）**：S03b 重播看起來太像測試 → 改用**兩次 demo 影片的浴室實機原始紀錄**當重播資料，放進 git（`data/replay/`，gzip，共約 6 MB），另一台 Mac clone 下來就能重播。儀表板重播清單最前面：12/16 決賽影片那次（約第 112 秒警報，P 0.50，截到第 165 秒、避開第 182 秒那次可能誤報）、12/01 初賽影片那次（約第 125 秒，P 0.69）。**凍結模型 `models/rf_S01+S02_to_S03+S03b.joblib`（48 MB）也進 git**：沒有模型時只能用展場規則，這兩段不會觸發。`load_csv` 支援 .csv.gz；重播檔說明改由 `detector.REPLAY_NOTES` 提供。64 passed；離線重播兩檔各 1 次警報，與當晚一致
 - 12/17（MickXie 的 Mac）：分支 `finals/devproxy-origin`（從 main `6b85c06` 開）：修自動安全檢查指出的問題。`web/vite.config.ts` 開發伺服器（`npm run dev`）的 /api 轉送原本**任何** Origin 都改成 Python 認得的值，等於繞過 CSRF 檢查；改成只有開發伺服器自己的頁面（`127.0.0.1:5173`、`localhost:5173`）才改寫，別的 Origin 原封不動轉過去讓 Python 擋；另外只開在 127.0.0.1、固定埠、關掉 CORS。實測：自己的頁面 200、外站 Origin 403、沒有 Origin 403。展場用的 `python app/dashboard.py` 不受影響（不經過開發伺服器）。**12/17 使用者同意，已快轉合回 main**
 - 12/17：使用者同意 → `finals/alert-refresh` 快轉合回 main（`5921718`，無衝突，62 passed）。展示影片已上傳 YouTube（不公開），海報 QR code 用本機 `docs/finals/poster/team.local.json` 的 `video_url` 產生（不進 git）
