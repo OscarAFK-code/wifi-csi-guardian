@@ -305,6 +305,8 @@ export function AlertsPage({ alerts, onReview }: { alerts: Alert[]; onReview: (i
 
 /* =================== 設定 =================== */
 const PROV_NOTE: Record<string, string> = { anthropic: "建議・目前使用", openai: "GPT 系列", gemini: "Google", ollama: "Llama、Gemma 等，不需金鑰" };
+// 遮蔽顯示用的開頭（只顯示各家金鑰的固定格式，不送出真的金鑰開頭）
+const KEY_HEAD: Record<string, string> = { anthropic: "sk-ant-api03-", openai: "sk-proj-", gemini: "AIza" };
 const MODEL_HINT: Record<string, string> = { anthropic: "預設 claude-opus-5-5", openai: "填 OpenAI 的模型名稱", gemini: "填 Gemini 的模型名稱", ollama: "填本機已下載的模型，例如 llama3.1、gemma2" };
 
 export function SettingsPage({ ai, reloadAi, onSaved, big, setBig }: {
@@ -349,8 +351,9 @@ export function SettingsPage({ ai, reloadAi, onSaved, big, setBig }: {
             onChange={(e) => { setAuto(false); setModel(e.target.value); }} /><small>{MODEL_HINT[prov] || ""}</small></label>
           {meta?.needs_key !== false && <label className="field"><span>API 金鑰</span>
             <input type="password" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" spellCheck={false}
-              placeholder={same ? `已設定（結尾 ${ai.key_tail || "••••"}），留白＝沿用` : "貼上 API 金鑰"} />
-            <small>{prov === "anthropic" ? "在 Claude Console（platform.claude.com）建立 API 金鑰後貼上。" : ""}</small></label>}
+              placeholder={same ? `${KEY_HEAD[prov] || ""}${"•".repeat(24)}${ai.key_tail || "••••"}` : "貼上 API 金鑰"} />
+            <small>{same ? "金鑰已遮蔽。要換金鑰就直接貼上新的；留白會沿用目前的金鑰。"
+              : prov === "anthropic" ? "在 Claude Console（platform.claude.com）建立 API 金鑰後貼上。" : ""}</small></label>}
           <p className="note"><Icon name="lock" />金鑰只存在這台電腦（<code>config/llm.local.json</code>），不會傳回網頁、也不會進 git。</p>
           <p className="note"><Icon name="shield" />依競賽規定，不支援中國籍的模型與 API（例如 DeepSeek、Qwen、GLM）。</p>
           <div className="actrow">
