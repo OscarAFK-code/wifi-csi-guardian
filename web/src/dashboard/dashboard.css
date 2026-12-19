@@ -459,3 +459,10 @@ h1, h2, h3, h4 { letter-spacing: 0; }
   .lv-mon .card-hd { flex-wrap: wrap; } .lv-mon .card-hd .lv-dim { margin-top: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .lv-orb::after, .lv-mi .ring { animation: none !important; } }
+
+/* 設定頁：手機觀看（網址＋通行碼） */
+.lan-box { display: grid; gap: 10px; }
+.lan-box > div { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.lan-lb { color: var(--muted, #6b7785); font-size: 14px; min-width: 3.5em; }
+.lan-url { font-size: 18px; word-break: break-all; }
+.lan-code { font-size: 30px; letter-spacing: .28em; font-family: ui-monospace, "SF Mono", monospace; }

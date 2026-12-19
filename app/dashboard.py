@@ -337,6 +337,12 @@ def make_handler(api):
                     return self._send(404, {"error": "not found"})
                 with open(path, "rb") as f:
                     return self._send(200, f.read(), ASSET_TYPES[ext])
+            if u.path == "/api/lan":                # 手機網址與通行碼：只給這台 Mac 自己看（手機上不會顯示）
+                ip, code = getattr(self.server, "lan_ip", None), getattr(self.server, "passcode", None)
+                if not (self._local() and ip and code):
+                    return self._send(200, {"enabled": False})
+                port = self.server.server_address[1]
+                return self._send(200, {"enabled": True, "url": f"http://{ip}:{port}/", "passcode": code})
             fn = {"/api/days": api.days, "/api/day": api.day, "/api/week": api.week, "/api/report": api.report,
                   "/api/alerts": api.alerts, "/api/status": api.status, "/api/settings": api.settings,
                   "/api/live": api.det.live, "/api/detect": api.det.status}.get(u.path)

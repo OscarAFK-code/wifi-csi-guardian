@@ -274,6 +274,9 @@ def test_lan_mode_passcode(tmp_path):
         assert st == 303 and h["Location"] == "/"
         assert req(ip, "/login?next=https://evil.example&k=abc234")[1]["Location"] == "/app"   # 不能被拿去轉址到外站
         assert req(ip, "/", headers={"Cookie": cookie})[0] == 200
+        lan = json.loads(req("127.0.0.1", "/api/lan")[2])   # 設定頁的手機網址／通行碼：只給這台 Mac
+        assert lan == {"enabled": True, "url": f"http://{ip}:{port}/", "passcode": "abc234"}
+        assert json.loads(req(ip, "/api/lan", headers={"Cookie": cookie})[2]) == {"enabled": False}
         assert req("127.0.0.1", "/api/settings")[0] == 200   # 這台 Mac 自己不用通行碼
         assert req(ip, "/api/settings", headers={"Host": f"evil.example:{port}", "Cookie": cookie})[0] == 403
     finally:
