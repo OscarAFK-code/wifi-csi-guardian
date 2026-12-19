@@ -19,6 +19,7 @@ prep.py — 前處理（訓練、評估、即時推論共用同一份）
 """
 import argparse
 import glob
+import gzip
 import json
 import os
 import sys
@@ -39,10 +40,11 @@ PROCESSED = os.path.join(ROOT, "data", "processed")
 
 # ---------------- 讀檔 ----------------
 def load_csv(path):
-    """快速讀 csi.csv（csi_recv_custom 格式）。回傳 dict：th, lts, ids, agc, fft, raw(N×256 int16)"""
+    """快速讀 csi.csv（csi_recv_custom 格式；.csv.gz 也可以）。回傳 dict：th, lts, ids, agc, fft, raw(N×256 int16)"""
     th, lts, ids, agc, fft, raws = [], [], [], [], [], []
     n_bad = 0
-    with open(path, encoding="utf-8") as f:
+    opener = gzip.open if str(path).endswith(".gz") else open     # data/replay/ 的展示用重播檔是壓縮過的
+    with opener(path, "rt", encoding="utf-8") as f:
         cols = None
         for line in f:
             if line.startswith("#"):

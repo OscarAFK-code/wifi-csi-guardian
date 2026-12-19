@@ -30,6 +30,8 @@ secrets.*
 
 # scikit-learn 模型
 models/*.joblib
+# 例外：最終版凍結模型進 git（12/19 決賽：任何一台 Mac clone 下來就能用模型重播 data/replay/）
+!models/rf_S01+S02_to_S03+S03b.joblib
 video/
 
 # 決賽（2026/12/15 起）：事件資料庫、本機設定、金鑰

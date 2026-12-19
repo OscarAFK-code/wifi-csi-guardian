@@ -7,7 +7,7 @@ detector.py — 儀表板用按鈕啟動／停止即時偵測（ml/realtime.py�
     儀表板正常結束時才把它好好停掉（送 SIGINT，讓它把事件紀錄收尾）
   - 儀表板當掉、偵測還在跑：pid 記在 data/detect.pid，重開儀表板會接手（可以停止、看狀態）
   - 外面已經有偵測在跑（例如 tools/demo_launcher.py 開的）：不重複啟動，避免兩個程式搶同一個 USB 埠
-只接受固定幾種模式；重播檔只能從 data/raw/ 底下挑（網頁不能叫它跑任意指令或讀任意檔案）
+只接受固定幾種模式；重播檔只能從 data/replay/（進 git 的展示用資料）或 data/raw/ 底下挑（網頁不能叫它跑任意指令或讀任意檔案）
 """
 import os
 import signal
@@ -22,9 +22,17 @@ REALTIME = os.path.join(ROOT, "ml", "realtime.py")
 LIVE_PATH = os.path.join(ROOT, "data", "live_frame.json")
 PID_PATH = os.path.join(ROOT, "data", "detect.pid")
 RAW_DIR = os.path.join(ROOT, "data", "raw")
+DEMO_DIR = os.path.join(ROOT, "data", "replay")   # 進 git 的展示用重播檔（任何一台 Mac clone 下來就有）
+DEMO_PREFIX = "replay/"                            # 清單裡 data/replay/ 的檔案用這個開頭，和 data/raw/ 的區分
 LOG_DIR = os.path.join(ROOT, "data", "demo_logs")
 MODEL = os.path.join(ROOT, "models", "rf_S01+S02_to_S03+S03b.joblib")
-DEFAULT_REPLAY = os.path.join("nb", "S03b_20261201", "csi.csv")   # 期末考 S03b：第 28 秒開始，約第 134 秒警報
+DEFAULT_REPLAY = DEMO_PREFIX + "demo_20261216_2148.csv.gz"     # 決賽影片那次的浴室實機紀錄
+# 重播檔的建議開始秒數與說明（網頁的下拉選單照這份顯示）
+REPLAY_NOTES = {
+    DEMO_PREFIX + "demo_20261216_2148.csv.gz": {"from_sec": 0, "note": "決賽影片那次（12/16 浴室實機）：校正 60 秒，約第 104 秒倒下、第 112 秒警報"},
+    DEMO_PREFIX + "demo_20261201_2123.csv.gz": {"from_sec": 0, "note": "初賽影片那次（12/01 浴室實機）：校正 60 秒，約第 117 秒倒下、第 125 秒警報"},
+    os.path.join("nb", "S03b_20261201", "csi.csv"): {"from_sec": 28, "note": "期末考 S03b（語音帶動作）：約第 134 秒警報"},
+}
 FRESH_SEC = 3.0          # 即時畫面超過這麼久沒更新 = 偵測沒在跑
 
 MODES = {
@@ -51,9 +59,10 @@ def _alive(pid):
 
 class Detector:
     def __init__(self, live_path=LIVE_PATH, python=sys.executable, script=REALTIME, raw_dir=RAW_DIR,
-                 model=MODEL, log_dir=LOG_DIR, pid_path=PID_PATH):
+                 model=MODEL, log_dir=LOG_DIR, pid_path=PID_PATH, demo_dir=DEMO_DIR):
         self.live_path, self.python, self.script = live_path, python, script
         self.raw_dir, self.model, self.log_dir, self.pid_path = raw_dir, model, log_dir, pid_path
+        self.demo_dir = demo_dir
         self.proc, self.pid, self.opts, self.started, self.log_path, self.exit = None, None, None, None, None, None
         self.lock = threading.RLock()            # stop() 裡面會呼叫 status()：同一個執行緒要能再拿一次
         self._adopt()
@@ -98,7 +107,11 @@ class Detector:
             return None
 
     def replay_files(self):
-        """data/raw/ 底下的 csv（最新的在前），相對路徑"""
+        """展示用 data/replay/ 在前（決賽影片那次最前面），再來是 data/raw/ 底下的 csv（最新的在前）"""
+        demo = []
+        if os.path.isdir(self.demo_dir):
+            demo = sorted((DEMO_PREFIX + f for f in os.listdir(self.demo_dir) if f.endswith((".csv", ".csv.gz"))),
+                          key=lambda r: (r != DEFAULT_REPLAY, r not in REPLAY_NOTES, r))
         out = []
         if os.path.isdir(self.raw_dir):
             for d, _, fs in os.walk(self.raw_dir):
@@ -106,11 +119,14 @@ class Detector:
                     if f.endswith(".csv"):
                         full = os.path.join(d, f)
                         out.append((os.path.getmtime(full), os.path.relpath(full, self.raw_dir)))
-        files = [r for _, r in sorted(out, reverse=True)][:60]
-        if DEFAULT_REPLAY in files:                # 期末考 S03b 放最前面（展示用）
-            files.remove(DEFAULT_REPLAY)
-            files.insert(0, DEFAULT_REPLAY)
-        return files
+        raw = [r for _, r in sorted(out, reverse=True)][:60]
+        known = [r for r in raw if r in REPLAY_NOTES]          # 期末考 S03b 這類有說明的放前面
+        return demo + known + [r for r in raw if r not in REPLAY_NOTES]
+
+    def replay_path(self, rel):
+        if rel.startswith(DEMO_PREFIX):
+            return os.path.join(self.demo_dir, rel[len(DEMO_PREFIX):])
+        return os.path.join(self.raw_dir, rel)
 
     def _tail(self, n=14):
         if not self.log_path or not os.path.exists(self.log_path):
@@ -136,6 +152,7 @@ class Detector:
                 "modes": MODES,
                 "has_model": os.path.exists(self.model),
                 "files": self.replay_files(),
+                "file_notes": REPLAY_NOTES,
             }
 
     # ---------------- 啟動／停止 ----------------
@@ -152,13 +169,13 @@ class Detector:
         if mode == "replay":
             rel = str(body.get("file") or "")
             if rel not in self.replay_files():
-                raise ValueError("重播檔要從 data/raw/ 的清單裡選")
+                raise ValueError("重播檔要從清單裡選（data/replay/ 或 data/raw/）")
             start = float(body.get("from_sec") or 0)
             speed = float(body.get("speed") or 1)
             if not 0 <= start <= 36000 or not 0.25 <= speed <= 8:
                 raise ValueError("開始秒數或倍速不正確")
             rule = bool(body.get("booth_rule")) or not os.path.exists(self.model)
-            cmd += ["--simulate", os.path.join(self.raw_dir, rel), "--from-sec", f"{start:g}", "--speed", f"{speed:g}"]
+            cmd += ["--simulate", self.replay_path(rel), "--from-sec", f"{start:g}", "--speed", f"{speed:g}"]
             if rule:
                 cmd += ["--mode", "booth"]
             opts.update(file=rel, from_sec=start, speed=speed, rule="booth" if rule else "model",

@@ -180,3 +180,40 @@ def test_dashboard_detect_endpoints_need_same_origin(tmp_path):
 def test_realtime_cli_has_live_json_flag():
     src = open(rt.__file__, encoding="utf-8").read()
     assert '"--live-json"' in src and np.isfinite(rt.LIVE_SPAN)
+
+
+def test_demo_replay_dir(tmp_path):
+    """data/replay/（進 git 的展示用重播檔）排在最前面，決賽影片那次第一個；指令指到 data/replay/ 的檔案"""
+    import gzip
+
+    from detector import DEFAULT_REPLAY, DEMO_PREFIX
+    demo = tmp_path / "replay"
+    demo.mkdir()
+    for name in ("a_other.csv.gz", DEFAULT_REPLAY[len(DEMO_PREFIX):]):
+        with gzip.open(demo / name, "wt") as f:
+            f.write("x")
+    raw = tmp_path / "raw" / "s1"
+    raw.mkdir(parents=True)
+    (raw / "csi.csv").write_text("x", encoding="utf-8")
+    d = Detector(live_path=str(tmp_path / "live.json"), raw_dir=str(tmp_path / "raw"), demo_dir=str(demo),
+                 log_dir=str(tmp_path), pid_path=str(tmp_path / "pid"), model=str(tmp_path / "m.joblib"))
+    files = d.replay_files()
+    assert files == [DEFAULT_REPLAY, DEMO_PREFIX + "a_other.csv.gz", os.path.join("s1", "csi.csv")]
+    cmd, opts = d.command({"mode": "replay", "file": DEFAULT_REPLAY})
+    assert cmd[cmd.index("--simulate") + 1] == str(demo / DEFAULT_REPLAY[len(DEMO_PREFIX):])
+    with pytest.raises(ValueError):
+        d.command({"mode": "replay", "file": DEMO_PREFIX + "../raw/s1/csi.csv"})
+
+
+def test_load_csv_gz(tmp_path):
+    """重播檔可以是 .csv.gz，讀出來和 .csv 一樣"""
+    import gzip
+
+    from prep import load_csv
+    row = "1.0,100,1,-50,40,-30,None," + " ".join(["1"] * 256) + "\n"
+    text = "# name=t\nt_host,local_ts,id,rssi,agc_gain,fft_gain,comp_gain,raw\n" + row + row.replace("1.0,100,1", "1.01,200,2")
+    (tmp_path / "a.csv").write_text(text, encoding="utf-8")
+    with gzip.open(tmp_path / "a.csv.gz", "wt", encoding="utf-8") as f:
+        f.write(text)
+    a, b = load_csv(str(tmp_path / "a.csv")), load_csv(str(tmp_path / "a.csv.gz"))
+    assert (a["raw"] == b["raw"]).all() and list(b["ids"]) == [1, 2]

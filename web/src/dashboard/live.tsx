@@ -5,7 +5,6 @@ import { Icon } from "../shared/Icon";
 import { api, post, type DetectMode, type DetectStatus, type LiveFrame, type Phase } from "./api";
 import { Pill } from "./parts";
 
-const S03B = "nb/S03b_20261201/csi.csv";       // 期末考 S03b：第 28 秒開始（沒人），約第 134 秒警報
 
 const PH: Record<Phase | "off" | "starting", { word: string; tone: string; say: string }> = {
   off: { word: "未啟動", tone: "off", say: "選好模式後按「開始偵測」。偵測是另一個程式，這個網頁關掉也不會中斷。" },
@@ -78,10 +77,12 @@ function MiChart({ fr }: { fr: LiveFrame }) {
 /* ---------- 啟動／停止 ---------- */
 function Controls({ det, reload }: { det: DetectStatus; reload: () => void }) {
   const [mode, setMode] = useState<DetectMode>("replay");
-  const [file, setFile] = useState(""), [from, setFrom] = useState(28), [speed, setSpeed] = useState(1);
+  const [file, setFile] = useState(""), [from, setFrom] = useState(0), [speed, setSpeed] = useState(1);
   const [calib, setCalib] = useState<number | "">(""), [rule, setRule] = useState(false), [quiet, setQuiet] = useState(false);
   const [busy, setBusy] = useState(false), [err, setErr] = useState("");
-  useEffect(() => { if (!file && det.files.length) { setFile(det.files[0]); setFrom(det.files[0] === S03B ? 28 : 0); } }, [det.files, file]);
+  // 每個重播檔的建議開始秒數與說明由 app/detector.py 的 REPLAY_NOTES 提供（改說明不用重新建置網頁）
+  const fromOf = (f: string) => det.file_notes?.[f]?.from_sec ?? 0;
+  useEffect(() => { if (!file && det.files.length) { setFile(det.files[0]); setFrom(fromOf(det.files[0])); } }, [det.files, file]);
   const need = (m: DetectMode) => m === "bathroom" && !det.has_model;
   const go = async (path: string, body: object) => {
     setBusy(true); setErr("");
@@ -118,9 +119,9 @@ function Controls({ det, reload }: { det: DetectStatus; reload: () => void }) {
         ))}
       </div>
       {mode === "replay" && (det.files.length ? <>
-        <label className="field"><span>重播檔（data/raw/）</span>
-          <select value={file} onChange={(e) => { setFile(e.target.value); setFrom(e.target.value === S03B ? 28 : 0); }}>
-            {det.files.map((f) => <option key={f} value={f}>{f}{f === S03B ? "（期末考，約第 134 秒警報）" : ""}</option>)}
+        <label className="field"><span>重播檔（data/replay/、data/raw/）</span>
+          <select value={file} onChange={(e) => { setFile(e.target.value); setFrom(fromOf(e.target.value)); }}>
+            {det.files.map((f) => <option key={f} value={f}>{det.file_notes?.[f] ? `${det.file_notes[f].note}｜${f}` : f}</option>)}
           </select></label>
         <div className="lv-row">
           <label className="field"><span>從第幾秒開始</span><input type="number" min={0} step={1} value={from} onChange={(e) => setFrom(Number(e.target.value))} /></label>

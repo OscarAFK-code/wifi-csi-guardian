@@ -79,4 +79,5 @@ export type DetectStatus = {
   running: boolean; external: boolean; started: number | null; exit: number | null; log: string[];
   opts: { mode: DetectMode | "adopted"; label: string; file?: string } | null;
   modes: Record<DetectMode, string>; has_model: boolean; files: string[];
+  file_notes?: Record<string, { from_sec: number; note: string }>;
 };
